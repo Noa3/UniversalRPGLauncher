@@ -14,7 +14,19 @@ public partial class RgssAudioOutput : Node, IRgssAudioSink
     private readonly List<AudioStreamPlayer> _se = new();
     private readonly ConcurrentQueue<Action> _queue = new();
     private readonly Dictionary<string, Tween> _fades = new();
+    private readonly Dictionary<string, MidiVoice> _midi = new();
     public event Action<string>? Finished;
+
+    public bool Supports(RgssAudioFormat f) => f is RgssAudioFormat.Ogg or RgssAudioFormat.Wav or RgssAudioFormat.Mp3 || (f == RgssAudioFormat.Midi && MidiVoice.Available);
+    public string WhyUnsupported(RgssAudioFormat f) => f == RgssAudioFormat.Midi ? "put a SoundFont (.sf2) into " + MidiVoice.SoundFontFolders()[0] : "";
+
+    private MidiVoice Voice(string channel)
+    {
+        if (_midi.TryGetValue(channel, out var v)) return v;
+        v = new MidiVoice { Name = "midi-" + channel }; AddChild(v); _midi[channel] = v;
+        var ch = channel; v.Finished += () => Finished?.Invoke(ch);
+        return v;
+    }
 
     private bool _built;
     private void Build()
@@ -69,20 +81,31 @@ public partial class RgssAudioOutput : Node, IRgssAudioSink
     public void Start(string channel, byte[] data, RgssAudioFormat format, double volume, double pitch, bool loop, double positionSeconds)
         => _queue.Enqueue(() =>
         {
+            if (format == RgssAudioFormat.Midi)
+            {
+                StopMidi(channel);
+                var vm = Voice(channel);
+                vm.Play(data, loop, volume, pitch, out _);
+                return;
+            }
             AudioStream? stream;
             try { stream = Decode(data, format, loop); } catch (Exception) { stream = null; }
             if (stream == null) return;
             var p = channel == "se" ? _se.Find(x => !x.Playing) ?? _se[0] : _single.GetValueOrDefault(channel);
             if (p == null) return;
+            StopMidi(channel);
             KillFade(channel == "se" ? p.GetPath().ToString() : channel);
             p.Stop(); p.StreamPaused = false; p.Stream = stream;
             p.VolumeDb = volume <= 0.0001 ? -80f : (float)Mathf.LinearToDb(volume); p.PitchScale = (float)Math.Clamp(pitch, 0.5, 1.5);
             p.Play((float)positionSeconds);
         });
 
+    private void StopMidi(string channel) { if (_midi.TryGetValue(channel, out var v) && v.Running) v.Stop(0); }
+
     public void Stop(string channel, int fadeMs)
         => _queue.Enqueue(() =>
         {
+            if (_midi.TryGetValue(channel, out var mv)) mv.Stop(fadeMs);
             var targets = channel == "se" ? _se : (_single.TryGetValue(channel, out var one) ? new List<AudioStreamPlayer> { one } : new List<AudioStreamPlayer>());
             foreach (var p in targets)
             {
@@ -97,7 +120,7 @@ public partial class RgssAudioOutput : Node, IRgssAudioSink
         });
 
     public void Pause(string channel, bool paused)
-        => _queue.Enqueue(() => { if (_single.TryGetValue(channel, out var p)) p.StreamPaused = paused; });
+        => _queue.Enqueue(() => { if (_single.TryGetValue(channel, out var p)) p.StreamPaused = paused; if (_midi.TryGetValue(channel, out var mv)) mv.SetPaused(paused); });
 
     private void KillFade(string key) { if (_fades.Remove(key, out var t) && t.IsValid()) t.Kill(); }
 

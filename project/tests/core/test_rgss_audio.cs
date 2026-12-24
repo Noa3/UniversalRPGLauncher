@@ -16,6 +16,9 @@ public partial class TestRgssAudio : TestBase
         public void Start(string c, byte[] d, RgssAudioFormat f, double v, double p, bool loop, double pos) => Log.Add($"start {c} {f} v={v:0.00} p={p:0.00} loop={loop} pos={pos:0.0}");
         public void Stop(string c, int fade) => Log.Add($"stop {c} fade={fade}");
         public void Pause(string c, bool paused) => Log.Add($"{(paused ? "pause" : "resume")} {c}");
+        public bool MidiOk;
+        public bool Supports(RgssAudioFormat f) => f is RgssAudioFormat.Ogg or RgssAudioFormat.Wav or RgssAudioFormat.Mp3 || (f == RgssAudioFormat.Midi && MidiOk);
+        public string WhyUnsupported(RgssAudioFormat f) => f == RgssAudioFormat.Midi ? "no SoundFont" : "";
         public void End(string c) => Finished?.Invoke(c);
     }
 
@@ -77,7 +80,7 @@ public partial class TestRgssAudio : TestBase
         m.Play("bgm", "Audio/BGM/Old", 100, 100, 0); m.Play("bgm", "Audio/BGM/W", 100, 100, 0); m.Play("se", "Audio/SE/Nope", 100, 100, 0);
         AssertTrue(!s.Log.Any(l => l.StartsWith("start")));
         AssertEq(m.Problems.Count, 3);
-        AssertTrue(m.Problems[0].Contains("MIDI") && m.Problems[1].Contains("WMA") && m.Problems[2].Contains("not found"), string.Join("; ", m.Problems));
+        AssertTrue(m.Problems[0].Contains("MIDI") && m.Problems[0].Contains("no SoundFont") && m.Problems[1].Contains("WMA") && m.Problems[2].Contains("not found"), string.Join("; ", m.Problems));
     }
 
     public void Test_FormatDetectionAndWavDecoding()
@@ -110,5 +113,37 @@ public partial class TestRgssAudio : TestBase
             node.Stop("bgm", 0); node.Pump(); AssertFalse(node.Peek("bgm")!.Value.playing);
         }
         finally { node.QueueFree(); }
+    }
+
+    public void Test_MidiPlaysWhenASoundFontIsAvailable()
+    {
+        var (m, s, f) = Make(); s.MidiOk = true;
+        f.Files["Audio/BGM/Old.mid"] = new byte[] { (byte)'M', (byte)'T', (byte)'h', (byte)'d', 0, 0, 0, 6 };
+        m.Play("bgm", "Audio/BGM/Old", 90, 100, 0);
+        AssertEq(s.Log[0], "start bgm Midi v=0.90 p=1.00 loop=True pos=0.0");
+        AssertEq(m.Problems.Count, 0);
+    }
+
+    public void Test_MidiVoiceStreamsThroughGodotWhenASoundFontIsConfigured()
+    {
+        var sf = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "urpg-voice-" + Guid.NewGuid().ToString("N") + ".sf2");
+        System.IO.File.WriteAllBytes(sf, TestMidiSynth.MakeSoundFont());
+        var old = Environment.GetEnvironmentVariable(UniversalRPG.Audio.MidiSoundFonts.EnvironmentVariable);
+        Environment.SetEnvironmentVariable(UniversalRPG.Audio.MidiSoundFonts.EnvironmentVariable, sf);
+        var node = new RgssAudioOutput(); var tree = (Godot.SceneTree)Godot.Engine.GetMainLoop();
+        tree.Root.AddChild(node);
+        try
+        {
+            AssertTrue(node.Supports(RgssAudioFormat.Midi), "MIDI is supported once a SoundFont exists");
+            var voice = new MidiVoice(); node.AddChild(voice);
+            AssertTrue(voice.Play(TestMidiSynth.MakeMidi(), true, 0.8, 1.0, out var problem), problem);
+            AssertTrue(voice.Running);
+            voice.Pump();
+            voice.Stop(0);
+            AssertFalse(voice.Running);
+            Environment.SetEnvironmentVariable(UniversalRPG.Audio.MidiSoundFonts.EnvironmentVariable, "/nonexistent.sf2");
+            AssertFalse(voice.Play(TestMidiSynth.MakeMidi(), true, 1, 1, out var why) && false, why);
+        }
+        finally { Environment.SetEnvironmentVariable(UniversalRPG.Audio.MidiSoundFonts.EnvironmentVariable, old); node.QueueFree(); System.IO.File.Delete(sf); }
     }
 }

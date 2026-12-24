@@ -21,18 +21,16 @@ The following components are **planned** but not yet included:
 
 ### Ruby VM (for RGSS support)
 
-**Candidates:**
-- **mruby** — MIT License
-  - Small footprint, embeddable Ruby implementation
-  - Suitable for RGSS1/2/3 compatibility
-  - [https://mruby.org/](https://mruby.org/)
+- **Component:** own managed Ruby VM in `project/src/rubyvm` (no third-party Ruby code; mruby was evaluated and rejected, see `docs/RGSS_VM.md`).
+- **License:** the project's own license.
 
-- **Rubinius** — Apache License 2.0
-  - More complete Ruby implementation
-  - Larger footprint
-  - [https://rubini.us/](https://rubini.us/)
+### MeltySynth (MIDI synthesizer)
 
-**Decision pending:** Will be evaluated based on RGSS compatibility requirements.
+- **Component:** NuGet package `MeltySynth` 2.4.1, used by `project/src/audio/MidiSynthHost.cs` to play MIDI files for every engine.
+- **Author:** Nobuaki Tanaka
+- **Source:** [github.com/sinshu/meltysynth](https://github.com/sinshu/meltysynth)
+- **License:** MIT (the package's `LICENSE.txt` also carries the MIT notice of the C# Synth project it builds on, Copyright (C) 2014 Alex Veltsistas, and of the SoundFont code it used)
+- **SoundFont:** none is bundled. MIDI plays only when the player puts a `.sf2` file into `user://soundfonts` (or sets `URPG_SOUNDFONT`). A freely redistributable one may be added to `assets/soundfonts` later, with its own entry here.
 
 ### JavaScript Engine (for MV/MZ support)
 

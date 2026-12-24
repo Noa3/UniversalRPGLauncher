@@ -12,6 +12,10 @@ public interface IRgssAudioSink
     void Start(string channel, byte[] data, RgssAudioFormat format, double volume, double pitch, bool loop, double positionSeconds);
     void Stop(string channel, int fadeMs);
     void Pause(string channel, bool paused);
+    /// <summary>Whether this sink can play the format right now (MIDI needs a SoundFont).</summary>
+    bool Supports(RgssAudioFormat format);
+    /// <summary>Why a format is not supported (shown to the player), or empty.</summary>
+    string WhyUnsupported(RgssAudioFormat format);
     /// <summary>Raised by the sink when a non-looping sound on the channel ends (used to resume BGM after ME).</summary>
     event Action<string>? Finished;
 }
@@ -78,9 +82,10 @@ public sealed class RgssAudioMixer : IRgssAudio
             var data = Find(name);
             if (data == null) { Problem($"{kind}: '{name}' was not found"); return; }
             var fmt = Detect(data);
-            if (fmt is RgssAudioFormat.Midi or RgssAudioFormat.Wma or RgssAudioFormat.Unknown)
+            if (fmt is RgssAudioFormat.Wma or RgssAudioFormat.Unknown || !_sink.Supports(fmt))
             {
-                Problem($"{kind}: '{name}' is {(fmt == RgssAudioFormat.Midi ? "MIDI" : fmt == RgssAudioFormat.Wma ? "WMA" : "an unknown format")}, which this launcher cannot play");
+                var why = _sink.WhyUnsupported(fmt);
+                Problem($"{kind}: '{name}' is {(fmt == RgssAudioFormat.Midi ? "MIDI" : fmt == RgssAudioFormat.Wma ? "WMA" : "an unknown format")}, which this launcher cannot play{(why.Length > 0 ? " (" + why + ")" : "")}");
                 if (kind == "bgm") { _bgmPlaying = false; _bgmName = ""; _sink.Stop("bgm", 0); }
                 return;
             }
