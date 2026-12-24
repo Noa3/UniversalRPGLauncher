@@ -50,7 +50,36 @@ public partial class EngineFlowProbe : Node
                 {
                     var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
                     var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
-                    GD.Print(rt == null ? "RM2K INFO: no runtime" : $"RM2K INFO: titleName='{rt.TitleImageName}' titleVisible={rt.TitleVisible} problem='{rt.TitleProblem}' menu={rt.MenuVisible} commands=[{string.Join(",", rt.MenuCommands)}] titleCmds=[{string.Join(",", rt.TitleCommands)}] report='{rt.MenuReport}' pos=({rt.Simulation.MapX},{rt.Simulation.MapY}) map={rt.Simulation.MapId} hp={rt.Simulation.GetActorCurrentHp(1)} sp={rt.Simulation.GetActorCurrentSp(1)} weapon={rt.Simulation.GetEquipment(1, UniversalRPG.Rm2k.Simulation.GameSimulationState.EquipmentSlot.Weapon)} club={(rt.Simulation.ItemCounts.TryGetValue(17, out var c17) ? c17 : 0)} potion={(rt.Simulation.ItemCounts.TryGetValue(1, out var c1) ? c1 : 0)}");
+                    GD.Print(rt == null ? "RM2K INFO: no runtime" : $"RM2K INFO: titleName='{rt.TitleImageName}' titleVisible={rt.TitleVisible} problem='{rt.TitleProblem}' menu={rt.MenuVisible} commands=[{string.Join(",", rt.MenuCommands)}] titleCmds=[{string.Join(",", rt.TitleCommands)}] report='{rt.MenuReport}' party={string.Join(",", rt.Simulation.PartyMemberIds)} hp2={(rt.Simulation.PartyMemberIds.Count > 1 ? rt.Simulation.GetActorCurrentHp(rt.Simulation.PartyMemberIds[1]) : -1)} pos=({rt.Simulation.MapX},{rt.Simulation.MapY}) map={rt.Simulation.MapId} hp={rt.Simulation.GetActorCurrentHp(1)} sp={rt.Simulation.GetActorCurrentSp(1)} weapon={rt.Simulation.GetEquipment(1, UniversalRPG.Rm2k.Simulation.GameSimulationState.EquipmentSlot.Weapon)} club={(rt.Simulation.ItemCounts.TryGetValue(17, out var c17) ? c17 : 0)} potion={(rt.Simulation.ItemCounts.TryGetValue(1, out var c1) ? c1 : 0)}");
+                }
+                else if (s == "pad")
+                {
+                    var ps = typeof(Main).GetField("_playerSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    ps.GetType().GetProperty("Gamepad")!.SetValue(ps, Enum.Parse(ps.GetType().GetProperty("Gamepad")!.PropertyType, "Always"));
+                    Invoke("UpdateGamepadVisibility"); await Frames(5);
+                }
+                else if (s.StartsWith('t') && Enum.TryParse<GamepadTarget>(s[1..].Split(':')[0], out var target))
+                {
+                    var size = GetViewport().GetVisibleRect().Size;
+                    var pos = target is GamepadTarget.Up or GamepadTarget.Down or GamepadTarget.Left or GamepadTarget.Right
+                        ? VirtualGamepadLayout.DpadCenter(size, 1f, false) + target switch
+                        {
+                            GamepadTarget.Up => new Vector2(0, -1), GamepadTarget.Down => new Vector2(0, 1),
+                            GamepadTarget.Left => new Vector2(-1, 0), _ => new Vector2(1, 0),
+                        } * VirtualGamepadLayout.DpadRadius(size, 1f) * 0.7f
+                        : VirtualGamepadLayout.ButtonCenter(target, size, 1f, false);
+                    var after = s.Contains(':') ? int.Parse(s.Split(':')[1]) : 25;
+                    Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = pos, Pressed = true });
+                    await Frames(3);
+                    Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = pos, Pressed = false });
+                    await Frames(after);
+                }
+                else if (s == "rm2kko")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = (UniversalRPG.Plugins.Rm2kEngineRuntime)l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)!;
+                    var sim = rt.Simulation; var h = sim.PartyMemberIds[0];
+                    sim.CurrentHp[h] = 0; sim.ConditionsOf(h).Add(1);
                 }
                 else if (s == "rm2kgive")
                 {
@@ -65,6 +94,13 @@ public partial class EngineFlowProbe : Node
                         if (t == 1 && !wpn) { sim.ItemCounts[id] = 2; wpn = true; }
                         if (t == 2 && !shield) { sim.ItemCounts[id] = 1; shield = true; }
                     }
+                    foreach (var rawKo in sim.DatabaseData["items"].AsGodotArray())
+                    {
+                        var ko = rawKo.AsGodotDictionary();
+                        if (ko.ContainsKey("type") && ko["type"].AsInt32() == 6 && ko.ContainsKey("ko_only") && ko["ko_only"].AsInt32() != 0) { sim.ItemCounts[ko["id"].AsInt32()] = 2; GD.Print("RM2K KO item " + ko["id"] + " " + ko["name"]); break; }
+                    }
+                    if (sim.PartyMemberIds.Count > 1) { var h2 = sim.PartyMemberIds[1]; sim.CurrentHp[h2] = 0; sim.ConditionsOf(h2).Add(1); }
+                    GD.Print("RM2K PARTY " + string.Join(",", sim.PartyMemberIds));
                     var hero = sim.PartyMemberIds[0]; sim.CurrentHp[hero] = 1;
                     foreach (var rawSk in sim.DatabaseData["skills"].AsGodotArray())
                     {

@@ -86,6 +86,17 @@ public sealed partial class Rm2kEngineRuntime
             if (pSymbol.StartsWith("i:")) { UseItemOn(pSymbol); return true; }
             if (pSymbol.StartsWith("h:")) { ApplyItemToHero(int.Parse(pSymbol[2..])); return true; }
         }
+        else if (CurrentMenu == Rm2kMenuState.Status)
+        {
+            if (pSymbol == "status") { ShowHeroList("status", true); return true; }
+            if (pSymbol.StartsWith("h:")) { ShowStatus(int.Parse(pSymbol[2..])); return true; }
+            return pSymbol == "none";
+        }
+        else if (CurrentMenu == Rm2kMenuState.Formation)
+        {
+            if (pSymbol == "formation") { ShowFormation(-1, false); return true; }
+            if (pSymbol.StartsWith("h:")) { PickFormation(int.Parse(pSymbol[2..])); return true; }
+        }
         else if (CurrentMenu == Rm2kMenuState.Skill)
         {
             if (pSymbol == "skills") { ShowHeroList("skill", true); return true; }
@@ -98,9 +109,8 @@ public sealed partial class Rm2kEngineRuntime
             if (pSymbol == "equip") { ShowHeroList("equip", true); return true; }
             if (pSymbol == "optimize" || pSymbol == "clear")
             {
-                // Clear: everything goes back to the inventory. Optimize is not implemented (no stat comparison yet).
-                if (pSymbol == "clear") foreach (var id in Simulation.PartyMemberIds) ClearEquipment(id);
-                else Simulation.AddDiagnostic("Optimize is not implemented");
+                foreach (var id in Simulation.PartyMemberIds) { if (pSymbol == "clear") ClearEquipment(id); else OptimizeEquipment(id); }
+                Simulation.AddDiagnostic(pSymbol == "clear" ? "equipment cleared" : "equipment optimized");
                 return true;
             }
             if (pSymbol.StartsWith("h:") && _fieldKind == "equip") { _fieldHero = int.Parse(pSymbol[2..]); ShowSlotList(true); return true; }
@@ -154,10 +164,19 @@ public sealed partial class Rm2kEngineRuntime
         var hp = Simulation.GetActorCurrentHp(heroId); var sp = Simulation.GetActorCurrentSp(heroId);
         var healHp = Fld(item, "recover_hp") + values.BaseMaxHp * Fld(item, "recover_hp_rate") / 100;
         var healSp = Fld(item, "recover_sp") + values.BaseMaxSp * Fld(item, "recover_sp_rate") / 100;
-        var newHp = hp <= 0 && Fld(item, "ko_only") == 0 ? hp : Math.Clamp(hp + healHp, hp, Math.Max(hp, values.BaseMaxHp));
-        var newSp = Math.Clamp(sp + healSp, sp, Math.Max(sp, values.BaseMaxSp));
-        if (newHp == hp && newSp == sp) { Simulation.AddDiagnostic("no effect"); return; }
+        var koOnly = Fld(item, "ko_only") != 0;
+        var dead = hp <= 0;
+        if (!UsableBy(item, heroId) || dead != koOnly && (dead || koOnly)) { Simulation.AddDiagnostic("no effect"); return; }
+        var cure = StatesFromFlags(RawItemField(item, 0x40));
+        var conditions = Simulation.ConditionsOf(heroId);
+        var cured = cure.Where(st => conditions.Contains(st)).ToList();
+        int newHp, newSp = Math.Clamp(sp + healSp, sp, Math.Max(sp, values.BaseMaxSp));
+        if (dead) newHp = Math.Clamp(Math.Max(1, healHp), 1, Math.Max(1, values.BaseMaxHp));   // revive: at least 1 HP
+        else newHp = Math.Clamp(hp + healHp, hp, Math.Max(hp, values.BaseMaxHp));
+        if (newHp == hp && newSp == sp && cured.Count == 0) { Simulation.AddDiagnostic("no effect"); return; }
         Simulation.CurrentHp[heroId] = newHp; Simulation.CurrentSp[heroId] = newSp;
+        foreach (var st in cured) conditions.Remove(st);
+        if (dead) conditions.Remove(1);
         Simulation.ItemCounts[_fieldItem] = count - 1;
         Simulation.AddDiagnostic($"{DbName("items", _fieldItem)} used: HP {hp}->{newHp}, SP {sp}->{newSp}");
         RefreshHeroTargetList(pIndex);
@@ -201,10 +220,19 @@ public sealed partial class Rm2kEngineRuntime
         if (skill == null || pTargetIndex < 0 || pTargetIndex >= Simulation.PartyMemberIds.Count) return;
         var casterId = Simulation.PartyMemberIds[_fieldHero];
         var casterValues = Simulation.GetOrCreateActorValues(casterId);
-        // Only normal skills that restore HP of the party can be used on the field (teleport/escape/switch skills are not implemented).
-        if (Fld(skill, "type") != 0 || Fld(skill, "affect_hp") == 0 || Rm2kFertigkeitZiel.ZieltAufGegner(Fld(skill, "scope")))
+        // Normal skills on allies: HP recovery, curing states, reviving (teleport/escape/switch skills are not implemented).
+        var reverse = Fld(skill, "reverse_state_effect") != 0;
+        var skillStates = StatesFromFlags(RawItemField(skill, 0x2A));
+        var restoresHp = Fld(skill, "affect_hp") != 0;
+        if (Fld(skill, "type") != 0 || Rm2kFertigkeitZiel.ZieltAufGegner(Fld(skill, "scope")) || !(restoresHp || reverse && skillStates.Count > 0))
         {
             Simulation.AddDiagnostic(DbName("skills", _fieldSkill) + " cannot be used here"); return;
+        }
+        var revives = reverse && skillStates.Contains(1);
+        var targetDead = Simulation.GetActorCurrentHp(Simulation.PartyMemberIds[pTargetIndex]) <= 0;
+        if (targetDead && !revives || !targetDead && revives && skillStates.Count == 1 && !restoresHp)
+        {
+            Simulation.AddDiagnostic("no effect"); return;
         }
         var cost = Rm2kFertigkeitKosten.Kosten(skill, casterValues.BaseMaxSp);
         var sp = Simulation.GetActorCurrentSp(casterId);
@@ -216,7 +244,10 @@ public sealed partial class Rm2kEngineRuntime
         {
             var id = Simulation.PartyMemberIds[t];
             var hp = Simulation.GetActorCurrentHp(id); var max = Simulation.GetOrCreateActorValues(id).BaseMaxHp;
-            if (hp > 0) Simulation.CurrentHp[id] = Math.Clamp(hp + heal, hp, Math.Max(hp, max));
+            var cond = Simulation.ConditionsOf(id);
+            if (hp > 0 && restoresHp) Simulation.CurrentHp[id] = Math.Clamp(hp + heal, hp, Math.Max(hp, max));
+            else if (hp <= 0 && revives) { Simulation.CurrentHp[id] = Math.Clamp(Math.Max(1, restoresHp ? heal : 1), 1, Math.Max(1, max)); cond.Remove(1); }
+            if (reverse) foreach (var st in skillStates) if (st != 1) cond.Remove(st);
         }
         Simulation.CurrentSp[casterId] = sp - cost;
         Simulation.AddDiagnostic($"{DbName("skills", _fieldSkill)} used, +{heal} HP");
@@ -247,8 +278,8 @@ public sealed partial class Rm2kEngineRuntime
         {
             if (entry.Value <= 0) continue;
             var item = DbEntry("items", entry.Key);
-            if (Fld(item, "type") != _fieldSlot + 1) continue;
-            cmds.Add($"{DbName("items", entry.Key)}  x{entry.Value}"); syms.Add("q:" + entry.Key);
+            if (Fld(item, "type") != _fieldSlot + 1 || !UsableBy(item, Simulation.PartyMemberIds[_fieldHero])) continue;
+            cmds.Add($"{DbName("items", entry.Key)} x{entry.Value}  {Delta(Simulation.GetEquipment(Simulation.PartyMemberIds[_fieldHero], (GameSimulationState.EquipmentSlot)_fieldSlot), entry.Key)}"); syms.Add("q:" + entry.Key);
         }
         ShowList(cmds, syms, true);
     }
@@ -260,7 +291,7 @@ public sealed partial class Rm2kEngineRuntime
         var old = Simulation.GetEquipment(heroId, slot);
         if (pItemId > 0)
         {
-            if (!Simulation.ItemCounts.TryGetValue(pItemId, out var have) || have <= 0) return;
+            if (!Simulation.ItemCounts.TryGetValue(pItemId, out var have) || have <= 0 || !UsableBy(DbEntry("items", pItemId), heroId)) return;
             Simulation.ItemCounts[pItemId] = have - 1;
         }
         if (old > 0) Simulation.ItemCounts[old] = (Simulation.ItemCounts.TryGetValue(old, out var c) ? c : 0) + 1;
@@ -286,4 +317,115 @@ public sealed partial class Rm2kEngineRuntime
             Simulation.ChangeEquipment(pHeroId, slot, 0);
         }
     }
+
+    // ---- helpers for the extra menus ----------------------------------------
+
+    private static byte[]? RawItemField(Godot.Collections.Dictionary? pEntry, int pField)
+    {
+        if (pEntry == null || !pEntry.ContainsKey("unknown_fields")) return null;
+        foreach (var raw in pEntry["unknown_fields"].AsGodotArray())
+        {
+            var f = raw.AsGodotDictionary();
+            if (f["id"].AsInt32() == pField) return (byte[])f["data"];
+        }
+        return null;
+    }
+
+    private static List<int> StatesFromFlags(byte[]? pFlags)
+    {
+        var list = new List<int>();
+        for (var i = 0; pFlags != null && i < pFlags.Length; i++) if (pFlags[i] != 0) list.Add(i + 1);
+        return list;
+    }
+
+    /// <summary>Who may use or wear an item: the item's actor list (field 0x3E); no list means everybody.</summary>
+    private static bool UsableBy(Godot.Collections.Dictionary? pItem, int pActorId)
+    {
+        var set = RawItemField(pItem, 0x3E);
+        return set == null || set.Length == 0 || !set.Any(b => b != 0) || pActorId - 1 < set.Length && set[pActorId - 1] != 0;
+    }
+
+    private static readonly string[] PointKeys = { "atk_points1", "def_points1", "spi_points1", "agi_points1" };
+
+    private int Points(int pItemId, string pKey) => pItemId > 0 ? Fld(DbEntry("items", pItemId), pKey) : 0;
+
+    private string Delta(int pOldId, int pNewId)
+        => string.Join(" ", PointKeys.Select((k, i) => { var d = Points(pNewId, k) - Points(pOldId, k); return "ADSG"[i] + (d >= 0 ? "+" : "") + d; }));
+
+    private int EquipBonus(int pHeroId, string pKey)
+    {
+        var total = 0;
+        foreach (GameSimulationState.EquipmentSlot slot in new[] { GameSimulationState.EquipmentSlot.Weapon, GameSimulationState.EquipmentSlot.Shield, GameSimulationState.EquipmentSlot.Armor, GameSimulationState.EquipmentSlot.Helmet, GameSimulationState.EquipmentSlot.Accessory })
+            total += Points(Simulation.GetEquipment(pHeroId, slot), pKey);
+        return total;
+    }
+
+    private void ShowStatus(int pIndex)
+    {
+        if (pIndex < 0 || pIndex >= Simulation.PartyMemberIds.Count) return;
+        var id = Simulation.PartyMemberIds[pIndex];
+        var v = Simulation.GetOrCreateActorValues(id);
+        var name = Simulation.GetActorName(id); if (string.IsNullOrEmpty(name)) name = "Hero " + id;
+        var states = Simulation.ConditionsOf(id).OrderBy(x => x).Select(x => DbName("states", x)).ToList();
+        var lines = new List<string>
+        {
+            name + "  Lv " + Simulation.GetActorLevel(id),
+            $"HP {Simulation.GetActorCurrentHp(id)}/{v.BaseMaxHp}   SP {Simulation.GetActorCurrentSp(id)}/{v.BaseMaxSp}",
+            "Attack  " + (v.GetParameter(Rm2kActorValues.ParameterAttack) + EquipBonus(id, "atk_points1")),
+            "Defense " + (v.GetParameter(Rm2kActorValues.ParameterDefense) + EquipBonus(id, "def_points1")),
+            "Spirit  " + (v.GetParameter(Rm2kActorValues.ParameterSpirit) + EquipBonus(id, "spi_points1")),
+            "Agility " + (v.GetParameter(Rm2kActorValues.ParameterAgility) + EquipBonus(id, "agi_points1")),
+            "Condition: " + (states.Count == 0 ? "Normal" : string.Join(", ", states)),
+        };
+        for (var s = 0; s < SlotNames.Length; s++)
+        {
+            var e = Simulation.GetEquipment(id, (GameSimulationState.EquipmentSlot)s);
+            lines.Add($"{SlotNames[s]}: {(e > 0 ? DbName("items", e) : "-")}");
+        }
+        ShowList(lines, lines.Select(_ => "none").ToList(), true);
+    }
+
+    private void ShowFormation(int pMarked, bool pPush)
+    {
+        _fieldKind = "formation"; _fieldHero = pMarked;
+        var cmds = new List<string>(); var syms = new List<string>();
+        for (var i = 0; i < Simulation.PartyMemberIds.Count; i++) { cmds.Add((i == pMarked ? "* " : "") + HeroLabel(Simulation.PartyMemberIds[i])); syms.Add("h:" + i); }
+        var keep = _subMenuIndex;
+        ShowList(cmds, syms, pPush);
+        _subMenuIndex = Math.Clamp(keep, 0, Math.Max(0, cmds.Count - 1));
+    }
+
+    private void PickFormation(int pIndex)
+    {
+        if (_fieldHero < 0) { ShowFormation(pIndex, false); return; }
+        if (pIndex != _fieldHero && _fieldHero < Simulation.PartyMemberIds.Count && pIndex < Simulation.PartyMemberIds.Count)
+        {
+            (Simulation.PartyMemberIds[_fieldHero], Simulation.PartyMemberIds[pIndex]) = (Simulation.PartyMemberIds[pIndex], Simulation.PartyMemberIds[_fieldHero]);
+            Simulation.AddDiagnostic("party order changed");
+        }
+        ShowFormation(-1, false);
+    }
+
+    private void OptimizeEquipment(int pHeroId)
+    {
+        for (var s = 0; s < SlotNames.Length; s++)
+        {
+            var slot = (GameSimulationState.EquipmentSlot)s;
+            var current = Simulation.GetEquipment(pHeroId, slot);
+            var best = current; var bestScore = Score(current);
+            foreach (var entry in Simulation.ItemCounts.OrderBy(e => e.Key))
+            {
+                if (entry.Value <= 0) continue;
+                var item = DbEntry("items", entry.Key);
+                if (Fld(item, "type") != s + 1 || !UsableBy(item, pHeroId)) continue;
+                if (Score(entry.Key) > bestScore) { best = entry.Key; bestScore = Score(entry.Key); }
+            }
+            if (best == current) continue;
+            Simulation.ItemCounts[best] = Simulation.ItemCounts[best] - 1;
+            if (current > 0) Simulation.ItemCounts[current] = (Simulation.ItemCounts.TryGetValue(current, out var c) ? c : 0) + 1;
+            Simulation.ChangeEquipment(pHeroId, slot, best);
+        }
+    }
+
+    private int Score(int pItemId) => PointKeys.Sum(k => Points(pItemId, k));
 }

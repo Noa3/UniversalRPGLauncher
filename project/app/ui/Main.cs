@@ -1063,7 +1063,7 @@ _mzAudio = new MzAudioOutput();
 			else if (pAction == Rm2kInputAction.Cancel) pRuntime.BackMenu();
 			return true;
 		}
-		if (pAction == Rm2kInputAction.Cancel && pRuntime.Simulation.WaitingFor == UniversalRPG.Rm2k.Simulation.GameSimulationState.WaitReason.None
+		if (pAction is Rm2kInputAction.Cancel or Rm2kInputAction.Menu && pRuntime.Simulation.WaitingFor == UniversalRPG.Rm2k.Simulation.GameSimulationState.WaitReason.None
 			&& !pRuntime.Simulation.IsBattleActive && pRuntime.MenuCommands.Count > 0)
 		{
 			pRuntime.OpenMenu();
@@ -1240,6 +1240,7 @@ _mzAudio = new MzAudioOutput();
                 rm2k.EncryptionKey);
             _rm2kAudio.SetzeKanaele(rm2k.Simulation.Audio);
 
+            if (rm2k.ExitRequested) { rm2k.ExitRequested = false; StopActiveRuntime(); return; }
             UpdatePresentationControls(rm2k);
 			var presentation = rm2k.Presentation;
 			if (presentation.MessageVisible)

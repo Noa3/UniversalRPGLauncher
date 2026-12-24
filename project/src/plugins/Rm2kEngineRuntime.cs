@@ -70,6 +70,9 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
     /// <summary>The project's own game title from the system chunk.</summary>
     public string GameTitle { get; private set; } = "";
 
+    /// <summary>Set when the player chose "Exit Game" on the title; the host closes the game.</summary>
+    public bool ExitRequested { get; set; }
+
     /// <summary>Whether the title screen is currently shown.</summary>
     public bool TitleVisible { get; private set; }
 
@@ -3028,9 +3031,9 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
         if (MenuCommands.Count == 0)
         {
             // A database without its own list uses the engine's default menu (a game still needs Save and Quit).
-            MenuCommands = new[] { "Item", "Skill", "Equip", "Save", "Quit" };
+            MenuCommands = new[] { "Item", "Skill", "Equip", "Status", "Formation", "Save", "Quit" };
             _menuCommandSymbols.Clear();
-            _menuCommandSymbols.AddRange(new[] { "item", "skill", "equip", "save", "quit" });
+            _menuCommandSymbols.AddRange(new[] { "item", "skill", "equip", "status", "formation", "save", "quit" });
             MenuIndex = 0;
         }
     }
@@ -3184,9 +3187,9 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
             symbole.Add("continue");
         }
 
-        // Options - always available
-        befehle.Add("Options");
-        symbole.Add("options");
+        // RM2000/2003 have no options scene; the third title entry is "Exit Game".
+        befehle.Add("Exit Game");
+        symbole.Add("exit");
 
         TitleCommands = befehle;
         _titleCommandSymbols.Clear();
@@ -3256,12 +3259,10 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
         }
 
         if (TitleIndex >= 0 && TitleIndex < _titleCommandSymbols.Count
-            && _titleCommandSymbols[TitleIndex] == "options")
+            && _titleCommandSymbols[TitleIndex] == "exit")
         {
-            // Options - not implemented yet
-            TitleProblem = $"The title offers \"{TitleSelection}\", and that "
-                + "command has no scene in this runtime yet.";
-            return false;
+            ExitRequested = true;
+            return true;
         }
 
         return false;
@@ -3492,19 +3493,23 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
 
     private void OpenStatusMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Status" };
         _subMenuSymbols = new[] { "status" };
         CurrentMenu = Rm2kMenuState.Status;
         _subMenuIndex = 0;
+        ShowHeroList("status", false);
         Simulation.AddDiagnostic("opened Status menu");
     }
 
     private void OpenFormationMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Formation" };
         _subMenuSymbols = new[] { "formation" };
         CurrentMenu = Rm2kMenuState.Formation;
         _subMenuIndex = 0;
+        ShowFormation(-1, false);
         Simulation.AddDiagnostic("opened Formation menu");
     }
 
