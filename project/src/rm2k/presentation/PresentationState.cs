@@ -1294,18 +1294,14 @@ public sealed class PresentationState
         // Every bound here is the reference's own clamp, not one this
         // repository chose: magnify 0..2000, transparency 0..100 percent,
         // saturation 0..200, effect power 0..100.
-        // **Und der Beleg dafuer ist EasyRPG `game_interpreter.cpp`
-        // Zeile 2949, und nicht meine Regel.** Der einzige Sanitize-Block,
-        // den die Referenz fuer `CommandShowPicture` hat:
+        // **Und die Quelle dafuer ist das Verhalten der Referenz, und nicht
+        // meine Regel**: Beim Befehl "Bild zeigen" begrenzt EasyRPG genau
+        // vier Werte -- Breite und Hoehe der Vergroesserung auf 0 bis 2000
+        // und die beiden Transparenzwerte (oben und unten) auf 0 bis 100.
+        // (Beschrieben, nicht zitiert: der Wortlaut dort steht unter der
+        // GPL.)
         //
-        // ```cpp
-        // params.magnify_width = std::max(0, std::min(params.magnify_width, 2000));
-        // params.magnify_height = std::max(0, std::min(params.magnify_height, 2000));
-        // params.top_trans = std::max(0, std::min(params.top_trans, 100));
-        // params.bottom_trans = std::max(0, std::min(params.bottom_trans, 100));
-        // ```
-        //
-        // **Drei Clamps, und sonst nichts.** Kein Kanal, keine
+        // **Vier Clamps, und sonst nichts.** Kein Kanal, keine
         // Saettigung, kein Effektmodus, kein Effektgrad, **und kein
         // Name.**
         //

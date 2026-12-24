@@ -3,23 +3,24 @@ using System;
 namespace UniversalRPG.Rm2k.Rendering;
 
 /// <summary>
-/// The airship shadow, from <c>Sprite_AirshipShadow</c>.
+/// The airship shadow of the RPG Maker 2000/2003 map screen.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The shadow is not part of the airship sprite and not a generic drop shadow.
-/// It is its own sprite, built from two 16 by 16 patches of the System graphic
-/// at <c>(128, 32)</c> and <c>(144, 32)</c>, blitted together and drawn at 26
-/// percent opacity. The Player notes in a comment that 26 percent looks right
-/// but is not what RPG_RT does, and this repository reproduces the Player's
-/// value rather than guessing at an inaccuracy that cannot be measured without
-/// a real game.
+/// It is built from two 16 by 16 patches of the System graphic, side by side,
+/// and drawn semi-transparent one level below the airship, and only while the
+/// player is in the airship.
 /// </para>
 /// <para>
-/// It is only visible while the player is in the airship, and it is drawn one
-/// below the airship's own screen z so the airship covers it. Without the
-/// shadow an airship a screen tile up looks like it is floating over the wrong
-/// part of the map.
+/// <strong>Provenance of the numbers.</strong> The patch positions
+/// (<c>(128, 32)</c> and <c>(144, 32)</c>) are the layout of the original
+/// System graphic, and the opacity of about 26 percent is the value the
+/// EasyRPG project documents as looking right. Neither could be derived or
+/// measured independently here, because the repository holds no original
+/// System graphic or RPG_RT screenshot; they are therefore marked as taken
+/// over from EasyRPG's documented behaviour (constants only, no code), and
+/// should be re-measured against a real game when one is available.
 /// </para>
 /// </remarks>
 public static class Rm2kAirshipShadow
@@ -37,9 +38,8 @@ public static class Rm2kAirshipShadow
     public const int PatchY = 32;
 
     /// <summary>
-    /// The opacity the Player uses, <c>Opacity(0.26 * 255)</c> truncated to an
-    /// integer, which is 66 and not 67. Rounding up would make the shadow
-    /// slightly darker than the Player draws it.
+    /// The shadow opacity: 26 percent of 255, truncated to 66 (rounding up to
+    /// 67 would make the shadow slightly darker than the reference).
     /// </summary>
     public const int Opacity255 = 66;
 
@@ -55,9 +55,8 @@ public static class Rm2kAirshipShadow
     }
 
     /// <summary>
-    /// The screen z the shadow is drawn at, from <c>SetZ(airship-&gt;GetScreenZ()
-    /// - 1)</c>. The minus one is what puts the shadow behind the airship
-    /// instead of in front of it.
+    /// The screen z the shadow is drawn at: one below the airship's, which puts
+    /// the shadow behind the airship instead of in front of it.
     /// </summary>
     public static int ScreenZ(int pAirshipScreenZ)
     {
@@ -65,8 +64,7 @@ public static class Rm2kAirshipShadow
     }
 
     /// <summary>
-    /// Whether the shadow is drawn, from <c>Sprite_AirshipShadow::Update</c>:
-    /// only while the player is in the airship.
+    /// Whether the shadow is drawn: only while the player is in the airship.
     /// </summary>
     public static bool IsVisible(bool pPlayerInAirship)
     {

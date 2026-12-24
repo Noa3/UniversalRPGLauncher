@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using UniversalRPG.Core;
 using UniversalRPG.Rm2k.Parser;
 using UniversalRPG.Rm2k.Presentation;
 using UniversalRPG.Rm2k.Simulation;
@@ -24,7 +25,10 @@ public static class Rm2kSimulationSaveCodec
     /// listing that guesses the extension hides every slot the game wrote.
     /// </para>
     /// </remarks>
-    public const string SlotExtension = ".json";
+    public const string SlotExtension = UniversalRPG.Core.GameSaveStore.Extension;
+
+    /// <summary>Engine id in the shared save container.</summary>
+    public const string EngineId = "rm2k";
 
     private const int CurrentVersion = 1;
 
@@ -541,8 +545,14 @@ public static class Rm2kSimulationSaveCodec
         {
             ArgumentNullException.ThrowIfNull(pState);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(temporary, Serialize(pState), System.Text.Encoding.UTF8);
-            File.Move(temporary, path, true);
+            // The shared container (docs/SAVE_FORMAT.md): atomic, bounded, checksummed.
+            var envelope = new SaveEnvelope(
+                EngineId, CurrentVersion, "RM2K", 0, DateTime.UtcNow,
+                pState.FrameCount / 60, Serialize(pState));
+            if (!GameSaveStore.SaveFile(path, envelope, out pError))
+            {
+                return false;
+            }
             return true;
         }
         catch (IOException exception)
@@ -588,7 +598,16 @@ public static class Rm2kSimulationSaveCodec
                 pError = "Save slot does not exist.";
                 return false;
             }
-            return TryRestore(File.ReadAllText(path), pState, out pError);
+            if (!GameSaveStore.TryLoadFile(path, EngineId, out var envelope, out pError))
+            {
+                return false;
+            }
+            if (envelope!.PayloadSchema != CurrentVersion)
+            {
+                pError = $"Unsupported save version {envelope.PayloadSchema}.";
+                return false;
+            }
+            return TryRestore(envelope.PayloadJson, pState, out pError);
         }
         catch (IOException exception)
         {

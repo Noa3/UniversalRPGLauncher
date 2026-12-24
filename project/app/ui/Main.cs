@@ -1669,17 +1669,15 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 			// Spiel unter seinem eigenen Datenverzeichnis.
 			if (_launcher.ActiveRuntime is MzEngineRuntime mzRuntime)
 			{
-				var saveDir = Path.Combine(
+				mzRuntime.SaveDirectory = Path.Combine(
 					GameLibrary.SaveRoot,
-					Uri.EscapeDataString(game.Path));
-				mzRuntime.SaveDirectory = saveDir;
+					UniversalRPG.Core.GameSaveStore.GameIdFor("mz", game.Title, game.Path));
 			}
 			else if (_launcher.ActiveRuntime is Rm2kEngineRuntime rm2kRuntime)
 			{
-				var saveDir = Path.Combine(
+				rm2kRuntime.SaveDirectory = Path.Combine(
 					GameLibrary.SaveRoot,
-					Uri.EscapeDataString(game.Path));
-				rm2kRuntime.SaveDirectory = saveDir;
+					UniversalRPG.Core.GameSaveStore.GameIdFor("rm2k", game.Title, game.Path));
 			}
 		}
 		catch (System.Exception exception)

@@ -40,4 +40,23 @@ public partial class TestRubyScriptLimits : TestBase
             Parse("$l = lambda { $l.call }\n$l.call")));
         AssertTrue(error != null);
     }
+
+    /// <summary>Before the limit, doubling a string consumed more than 3 GiB until the process was killed.</summary>
+    public void Test_StringDoublingStopsWithNoMemoryError()
+    {
+        var interpreter = New();
+        var error = FehlerAus<RubyRuntimeException>(() => interpreter.RunProgram(
+            Parse("s = 'a' * 1000\n40.times { s = s + s }")));
+        AssertTrue(error.Message.Contains("NoMemoryError"), error.Message);
+        System.GC.Collect();
+    }
+
+    public void Test_ManyMidSizedObjectsStopAtTheStepOrMemoryLimit()
+    {
+        var interpreter = New();
+        var error = FehlerAus<RubyRuntimeException>(() => interpreter.RunProgram(
+            Parse("a = []\nwhile true\n  a.push('x' * 2400)\nend")));
+        AssertTrue(error.Message.Contains("NoMemoryError") || error.Message.Contains("steps"), error.Message);
+        System.GC.Collect();
+    }
 }

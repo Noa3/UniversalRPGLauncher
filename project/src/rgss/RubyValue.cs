@@ -411,8 +411,17 @@ public sealed class RubyValue : IEquatable<RubyValue>
     public static RubyValue OfReal(double pValue) =>
         new(RubyValueKind.Float) { Real = pValue };
 
-    public static RubyValue OfBytes(byte[] pBytes) =>
-        new(RubyValueKind.String) { Bytes = pBytes };
+    /// <summary>Largest string a game script may build (doubling a string would otherwise eat all memory).</summary>
+    public const int MaxStringBytes = 32 * 1024 * 1024;
+
+    public static RubyValue OfBytes(byte[] pBytes)
+    {
+        if (pBytes.Length > MaxStringBytes)
+        {
+            throw new RubyRuntimeException("NoMemoryError", "failed to allocate memory: string too large");
+        }
+        return new(RubyValueKind.String) { Bytes = pBytes };
+    }
 
     public static RubyValue OfSymbol(string pName) =>
         new(RubyValueKind.Symbol) { Name = pName };

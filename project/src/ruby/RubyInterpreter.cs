@@ -528,6 +528,9 @@ public sealed class RubyInterpreter
     /// <summary>Deepest method nesting a game script may reach (conservative for a 1 MiB native stack).</summary>
     public int MaxCallDepth { get; init; } = 400;
 
+    /// <summary>Managed heap size above which a running script is stopped with NoMemoryError.</summary>
+    public long MaxManagedHeapBytes { get; init; } = 1536L * 1024 * 1024;
+
     private int _steps;
 
     internal System.Threading.CancellationToken ExecutionCancellation { get; set; }
@@ -815,6 +818,16 @@ public sealed class RubyInterpreter
     {
         ExecutionCancellation.ThrowIfCancellationRequested();
         _steps++;
+        // Every 4096 steps, check the managed heap: a script that builds many mid-sized
+        // objects must end with NoMemoryError instead of exhausting the machine.
+        if ((_steps & 0xFFF) == 0 && GC.GetTotalMemory(false) > MaxManagedHeapBytes)
+        {
+            GC.Collect();
+            if (GC.GetTotalMemory(true) > MaxManagedHeapBytes)
+            {
+                throw new RubyRuntimeException("NoMemoryError", "failed to allocate memory");
+            }
+        }
         if (_steps > StepLimit)
         {
             throw new RubyRuntimeException(
