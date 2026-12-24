@@ -1,8 +1,8 @@
 # Compatibility list (state of the integrated build, 2026-12-24)
 
-This list says what was actually checked, how, and what was not. **No commercial or third-party game has been run in the
-real app yet.** "Checked" below always means: our own generated or pinned test data, in the real launcher window under
-Xvfb (software OpenGL) on Linux, with the screenshots looked at. Please read "Not checked" as "unknown, may be broken".
+This list says what was actually checked, how, and what was not. Six third-party games were played a short way
+(see "Real games" at the end); everything else is our own generated or pinned test data. "Checked" below always means: in the real launcher
+window under Xvfb (software OpenGL) on Linux, with the screenshots looked at. Please read "Not checked" as "unknown, may be broken".
 
 How the checks were done: `scripts/engine_flow.sh` (probe `project/tests/EngineFlowProbe.cs`) imports a game folder, picks the
 engine, launches it, sends keys, takes screenshots, stops, launches again and continues from the save. Games:
@@ -47,3 +47,21 @@ title, map, walk, menu, save, quit, relaunch, Continue, hero at the saved place.
 Menu now complete (checked in the app, screenshots viewed): Status (level, HP/SP, stats incl. equipment, conditions, equipment), Formation (swap two heroes; with the one-hero test game only the list is shown), Equip with class/actor restriction and stat change (A/D/S/G) per candidate, Optimize (picked the club for an empty weapon slot), Clear, revive by item (Phoenix Down on a KO hero, KO state removed) and cure/revive by skill and item from the database fields. The title now offers "Exit Game" instead of "Options" (RPG Maker 2000/2003 has no options scene) and returns to the launcher.
 Touch gamepad only (checked in the app, `pad` + touch taps, no keyboard): RM2000/2003 title, walk, menu via the Menu button, submenus, Cancel, save, Exit Game; MV title, walk, choice, battle commands/target/log; XP title, walk, Cancel-to-menu/save, relaunch, Continue. Not checked by touch: RM2000/2003 battle, VX/VX Ace (same input path as XP), Wolf RPG, MZ. The D-pad overlaps the bottom message window and save slot list a little.
 Approximations: skill healing = power + spirit share (not measured), Optimize = highest sum of the four stat points among items the hero may use, revive HP and state cures follow the raw database fields (not compared with the original). Not checked: game over to title, real games.
+
+## Real games (24.12.2026, local test only; no game files or screenshots are in this repository)
+Played by script through the real launcher (keys and touch pad), a few minutes each, on Linux under Xvfb. "How far" is the honest limit of that session, not a verdict on the whole game.
+
+| Game | Engine | How far it got | What stopped it |
+|---|---|---|---|
+| Battle on Map demo (itch.io demo) | MZ | Title, intro cutscene (scripted camera, moving events), first battle started and won, event gone afterwards | Post-battle map, main menu, save/load and touch-only play not checked. Plugins `BgMap` and `ImprovedMenuTouchControl` need browser features this player does not emulate. The battle screen is the plain text style |
+| Dragon Destiny | RM2000/2003 | The game's own title menu (picture based, key input) renders and moves, "Confirm" leads to its text pages | The first real map is black: the game needs the RM2000/2003 RTP (charsets such as `Future1`), which is not shipped with the game and not with this launcher |
+| MicroQuest - Beneath Brimestone | XP | Title (JPEG picture), New Game starts the scripts | `Graphics/Windowskins/001-Blue01` is missing: needs the XP RTP, which is not bundled. Nothing further seen |
+| LegalTruck | MV (`www/` layout, encrypted images) | Title with picture stack and tween, choice "Start", map change, parallax background, HUD pictures | Gameplay is mouse and plugin driven (`GALV_EventSpawner` fails on `overrideMimeType`), so nothing happens by keyboard after the first scene. Not played further |
+| The Princess and the Rose Knight | VX (unencrypted) | Title, intro text, first map, the game's own pause menu (Items, Weapon Arts, Equipment, Options), walking | Battle, save and the rest of the story not played |
+| Dreaming Mary | VX Ace (`Game.rgss3a`) | Archive read, title, intro dialogue (about twenty pages), first map, walking | Nothing further played. The game's text effects look wavy; unknown whether that is intended |
+
+Defects found by these games and fixed in the integrated build (each is a general bug, not game specific):
+RM2000/2003: event page conditions were never decoded; Show/Move Picture were not drawn (position, magnify, transparency); Key Input Processing never received keys and re-opened after delivery; Tint/Erase/Show Screen with wait never advanced.
+MV/MZ: `www/` project layout not found; Control Variables script operands (`$gameMap.displayX()` etc.) and Get Game Data for characters; Set Event Location on other events; the autorun of a map reached by an event transfer never started; the screen was not lightened after a faded transfer; picture moves only ticked while no page ran; a message holding a choice swallowed the confirm key and never ran the chosen branch; parallax pictures were not painted; screen state changes (pictures, tone, fades) did not repaint.
+XP/VX/VX Ace: built-in `RPG` module missing (all three), `Fiber` missing (VX Ace event interpreter), `Game.ini` library path with a backslash rejected, missing `rgss*.dll` aborted the launch, JPEG pictures, Marshal of binary data tagged as UTF-8 and of floats with mantissa bytes, `x = G.new if cond` and `a && b = c` parsing, windows start with a contents bitmap (VX/Ace), classes reopened with another superclass no longer abort the game.
+Known limit: games that need an RTP only run as far as their own files go; the RTPs are not bundled (licence).

@@ -187,15 +187,17 @@ public partial class TestMzSetEventLocation : TestBase
     /// restriction is on the target, not on the caller.</strong>
     /// </para>
     /// <para>
-    /// <strong>And a map event's command naming a different event id
-    /// is a file this reader cannot answer</strong>, **because the
-    /// engine's <c>setLocation</c> is called on
-    /// <c>$gameMap.events(this.eventId())</c>** — **the event that is
-    /// running**, **and never on the one the number names.**
+    /// <strong>And a command naming a different event id moves that event</strong>:
+    /// the engine's <c>command203</c> is <c>this.character(params[0])</c>, so the
+    /// named event is the target and the running one stays.
     /// </para>
     /// </remarks>
     public void Test_EinEreignisDarfKeinAnderesVerschieben()
     {
+        // The engine's command203 is `const character = this.character(params[0])`:
+        // the event the number names moves, the running one stays. (An earlier
+        // version of this test claimed the opposite; real games, which move
+        // events from a controller event, showed it wrong.)
         var fakten = new MzBranchFacts();
         var laufendes = new MzCharacter();
         var fremdes = new MzCharacter();
@@ -207,15 +209,9 @@ public partial class TestMzSetEventLocation : TestBase
             new MzCommandEntry(203, ["11", "0", "3", "4", "2"], 0),
             new List<MzAction>(), fakten, new MzRandom());
 
-        AssertEq(fremdes.X, 0,
-            "**and the other event stays where it was** -- and the engine "
-                + "calls setLocation on the event that is running, and "
-                + "never on the one the number names");
-        AssertEq(laufendes.X, 0,
-            "**and so does the running one** -- and a reader that fell "
-                + "through to the running event when the number named "
-                + "another moved the wrong figure to the right tile");
-        AssertEq(fakten.Notices.Count, 1,
-            "**and the number is named**");
+        AssertEq(fremdes.X, 3, "**and the event the number names moves**");
+        AssertEq(fremdes.Y, 4, "**to the row asked for**");
+        AssertEq(laufendes.X, 0, "**and the running one stays where it was**");
+        AssertEq(fakten.Notices.Count, 0, "**and nothing is complained about**");
     }
 }

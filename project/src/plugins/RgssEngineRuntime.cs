@@ -161,7 +161,7 @@ public sealed class RgssEngineRuntime : IEngineRuntime
         var hasSystemData = files.Any(pFile =>
             GameInspectionSnapshot.NormalizeRelativePath(pFile.RelativePath)
                 .Equals(_systemDataPath, StringComparison.OrdinalIgnoreCase));
-        var libraryName = ReadIniValue(snapshot, "Library");
+        var libraryName = ReadIniValue(snapshot, "Library")?.Replace('\\', '/');
         var runtimeVersion = ParseRuntimeVersion(missingLibrary ? (Path.GetFileName(libraryName ?? "") is { Length: > 0 } ln ? ln : _runtimePrefix + ".dll") : Path.GetFileName(runtimeFile!.RelativePath));
         if (!string.IsNullOrEmpty(libraryName)
             && !Path.GetFileName(libraryName).StartsWith(_runtimePrefix, StringComparison.OrdinalIgnoreCase))

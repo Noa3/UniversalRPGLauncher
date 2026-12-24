@@ -170,6 +170,19 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
         _world.It.Steps = 0;
     }
 
+    private static string Where(Interp pIt, RubyError pError)
+    {
+        try
+        {
+            if (pIt.Send(pError.Exc, "backtrace") is RArray bt && bt.L.Count > 0 && bt.L[0] is RString first)
+            {
+                return " (at " + first.Value + ")";
+            }
+        }
+        catch (Exception) { }
+        return "";
+    }
+
     private void Problem(string text)
     {
         lock (_gate) if (_problems.Count < 64 && !_problems.Contains(text)) _problems.Add(text);
@@ -181,7 +194,7 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
         {
             _resume.Wait(_cts.Token);
             UniversalRPG.App.Ui.RgssGodotTextRenderer.GameFile = path => _files!.Read(path);
-            var it = new Interp { Cancellation = _cts.Token, StepLimit = StepsPerFrame };
+            var it = new Interp { Cancellation = _cts.Token, StepLimit = StepsPerFrame, LenientSuperclass = true };
             var w = _world!;
             it.Output = s => w.Message(s.TrimEnd('\n'));
             it.ErrOutput = it.Output;
@@ -240,6 +253,11 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
             try { it.Eval(UniversalRPG.RgssVm.RgssRpgModule.Xp, "RPG (built in)"); }
             catch (RubyError e) { Problem($"Built-in RPG module: {e.Message}"); return; }
         }
+        else
+        {
+            try { it.Eval(UniversalRPG.RgssVm.RgssRpgModule.VxAce, "RPG (built in)"); }
+            catch (RubyError e) { Problem($"Built-in RPG module: {e.Message}"); return; }
+        }
         for (var i = 0; i < scripts.Count; i++)
         {
             var (name, code) = scripts[i];
@@ -247,7 +265,7 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
             try { it.Eval(code, name); }
             catch (RgssQuitException) { return; }
             catch (RubyError e) when (e.Exc.Class == it.SystemExitClass) { return; }
-            catch (RubyError e) { Problem($"Script '{name}': {e.Message}"); return; }
+            catch (RubyError e) { Problem($"Script '{name}': {e.Message}{Where(it, e)}"); return; }
             catch (VmLimitException e) { Problem($"Script '{name}': {e.Message}"); return; }
         }
     }

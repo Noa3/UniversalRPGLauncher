@@ -83,6 +83,8 @@ public sealed partial class Interp
     public RString? MainToS;
 
     // sandbox
+    /// <summary>Game scripts that reopen a class with another superclass keep running (RGSS games ship such scripts).</summary>
+    public bool LenientSuperclass;
     public long StepLimit = long.MaxValue; public long Steps;
     public int MaxDepth = 3000; private int _depth;
     public CancellationToken Cancellation;

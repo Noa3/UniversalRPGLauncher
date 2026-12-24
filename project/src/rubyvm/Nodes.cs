@@ -881,7 +881,7 @@ public sealed class MlhsItem
 
 public sealed class DefNode : Node
 {
-    public string Name = ""; public ParamList Params = new(); public Node? Body; public int NumVars; public Node? Singleton;
+    public string Name = ""; public string? File; public ParamList Params = new(); public Node? Body; public int NumVars; public Node? Singleton;
     public override object? Eval(Env e)
     {
         var it = e.C.It;
@@ -933,7 +933,7 @@ public sealed class ClassNode : Node
             if (!IsModule && SuperExpr != null)
             {
                 var sup = SuperExpr.Eval(e) as RClass;
-                if (sup != null && !ReferenceEquals(cls.Super != null ? it.RealSuper(cls) : null, sup))
+                if (sup != null && !it.LenientSuperclass && !ReferenceEquals(cls.Super != null ? it.RealSuper(cls) : null, sup))
                     throw it.TypeError("superclass mismatch for class " + Name);
             }
         }
@@ -1019,6 +1019,8 @@ public sealed class UserMethod : RMethod
     public override object? Call(Interp it, object? self, object?[] args, RProc? blk)
     {
         it.EnterCall();
+        var savedFile = it.File;
+        if (Def.File != null) it.File = Def.File;
         var ctx = new Ctx { It = it, Self = self, Cref = Owner.IsSingleton && Owner.Attached is RClass ac ? ac : Owner, Lex = Lex, Method = this, MethodName = Name, MethodOwner = Owner, Args = args, Block = blk };
         ctx.ReturnTarget = ctx;
         if (Owner.IsSingleton && Owner.Attached is not RClass) ctx.Cref = Owner;
@@ -1036,6 +1038,6 @@ public sealed class UserMethod : RMethod
             return r;
         }
         catch (ReturnException re) when (ReferenceEquals(re.Target, ctx)) { return re.Value; }
-        finally { it.ExitCall(); }
+        finally { it.File = savedFile; it.ExitCall(); }
     }
 }

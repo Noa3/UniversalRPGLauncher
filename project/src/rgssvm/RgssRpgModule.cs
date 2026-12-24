@@ -362,4 +362,327 @@ module RPG
 end
 
 """;
+
+    /// <summary>
+    /// The "RPG" module of RPG Maker VX and VX Ace (one set of classes for both: the attributes
+    /// are a superset, and Marshal.load only fills in what the game's own data holds).
+    /// </summary>
+    public const string VxAce = """
+
+module RPG
+  class Map
+    def initialize(width, height)
+      @display_name = ""; @tileset_id = 1; @width = width; @height = height; @scroll_type = 0
+      @specify_battleback = false; @battleback_floor_name = ""; @battleback_wall_name = ""
+      @autoplay_bgm = false; @bgm = RPG::BGM.new; @autoplay_bgs = false; @bgs = RPG::BGS.new("", 80)
+      @disable_dashing = false; @encounter_list = []; @encounter_step = 30; @parallax_name = ""
+      @parallax_loop_x = false; @parallax_loop_y = false; @parallax_sx = 0; @parallax_sy = 0; @parallax_show = false
+      @note = ""; @data = Table.new(width, height, 4); @events = {}
+    end
+    attr_accessor :display_name, :tileset_id, :width, :height, :scroll_type, :specify_battleback, :battleback1_name, :battleback2_name, :battleback_floor_name, :battleback_wall_name, :autoplay_bgm, :bgm, :autoplay_bgs, :bgs, :disable_dashing, :encounter_list, :encounter_step, :parallax_name, :parallax_loop_x, :parallax_loop_y, :parallax_sx, :parallax_sy, :parallax_show, :note, :data, :events
+    class Encounter
+      def initialize; @troop_id = 1; @weight = 10; @region_set = []; end
+      attr_accessor :troop_id, :weight, :region_set
+    end
+  end
+  class MapInfo
+    def initialize; @name = ""; @parent_id = 0; @order = 0; @expanded = false; @scroll_x = 0; @scroll_y = 0; end
+    attr_accessor :name, :parent_id, :order, :expanded, :scroll_x, :scroll_y
+  end
+  class Area
+    def initialize; @id = 0; @name = ""; @map_id = 0; @rect = Rect.new(0, 0, 0, 0); @encounter_list = []; @order = 0; end
+    attr_accessor :id, :name, :map_id, :rect, :encounter_list, :order
+  end
+  class Event
+    def initialize(x, y); @id = 0; @name = ""; @x = x; @y = y; @pages = [RPG::Event::Page.new]; end
+    attr_accessor :id, :name, :x, :y, :pages
+    class Page
+      def initialize
+        @condition = RPG::Event::Page::Condition.new; @graphic = RPG::Event::Page::Graphic.new
+        @move_type = 0; @move_speed = 3; @move_frequency = 3; @move_route = RPG::MoveRoute.new
+        @walk_anime = true; @step_anime = false; @direction_fix = false; @through = false
+        @priority_type = 0; @trigger = 0; @list = [RPG::EventCommand.new]
+      end
+      attr_accessor :condition, :graphic, :move_type, :move_speed, :move_frequency, :move_route, :walk_anime, :step_anime, :direction_fix, :through, :priority_type, :trigger, :list
+      class Condition
+        def initialize
+          @switch1_valid = false; @switch2_valid = false; @variable_valid = false; @self_switch_valid = false
+          @item_valid = false; @actor_valid = false
+          @switch1_id = 1; @switch2_id = 1; @variable_id = 1; @variable_value = 0; @self_switch_ch = "A"
+          @item_id = 1; @actor_id = 1
+        end
+        attr_accessor :switch1_valid, :switch2_valid, :variable_valid, :self_switch_valid, :item_valid, :actor_valid, :switch1_id, :switch2_id, :variable_id, :variable_value, :self_switch_ch, :item_id, :actor_id
+      end
+      class Graphic
+        def initialize; @tile_id = 0; @character_name = ""; @character_index = 0; @direction = 2; @pattern = 0; end
+        attr_accessor :tile_id, :character_name, :character_index, :direction, :pattern
+      end
+    end
+  end
+  class EventCommand
+    def initialize(code = 0, indent = 0, parameters = []); @code = code; @indent = indent; @parameters = parameters; end
+    attr_accessor :code, :indent, :parameters
+  end
+  class MoveRoute
+    def initialize; @repeat = true; @skippable = false; @wait = false; @list = [RPG::MoveCommand.new]; end
+    attr_accessor :repeat, :skippable, :wait, :list
+  end
+  class MoveCommand
+    def initialize(code = 0, parameters = []); @code = code; @parameters = parameters; end
+    attr_accessor :code, :parameters
+  end
+  class BaseItem
+    def initialize
+      @id = 0; @name = ""; @icon_index = 0; @description = ""; @features = []; @note = ""
+    end
+    attr_accessor :id, :name, :icon_index, :description, :features, :note
+    class Feature
+      def initialize(code = 0, data_id = 0, value = 0); @code = code; @data_id = data_id; @value = value; end
+      attr_accessor :code, :data_id, :value
+    end
+  end
+  class UsableItem < BaseItem
+    def initialize
+      super
+      @scope = 0; @occasion = 0; @speed = 0; @animation_id = 0; @success_rate = 100; @repeats = 1
+      @tp_gain = 0; @hit_type = 0; @damage = RPG::UsableItem::Damage.new; @effects = []
+      @base_damage = 0; @variance = 20; @atk_f = 0; @spi_f = 0; @physical_attack = false; @damage_to_mp = false
+      @absorb_damage = false; @ignore_defense = false; @element_set = []; @plus_state_set = []; @minus_state_set = []
+      @animation_id = 0; @common_event_id = 0; @menu_se = RPG::SE.new("Decision2", 80)
+    end
+    attr_accessor :scope, :occasion, :speed, :animation_id, :success_rate, :repeats, :tp_gain, :hit_type, :damage, :effects,
+      :base_damage, :variance, :atk_f, :spi_f, :physical_attack, :damage_to_mp, :absorb_damage, :ignore_defense,
+      :element_set, :plus_state_set, :minus_state_set, :common_event_id, :menu_se, :hit, :mdef_f, :def_f
+    def for_opponent?; [1, 2, 3, 4, 5, 6].include?(@scope); end
+    def for_friend?; [7, 8, 9, 10, 11].include?(@scope); end
+    def for_dead_friend?; [9, 10].include?(@scope); end
+    def for_user?; @scope == 11; end
+    def for_one?; [1, 3, 4, 5, 6, 7, 9, 11].include?(@scope); end
+    def for_one_friend?; [7, 9, 11].include?(@scope); end
+    def for_two?; @scope == 5; end
+    def for_three?; @scope == 6; end
+    def for_random?; (RGSS_VERSION == "3.0.1" ? [3, 4, 5, 6] : [4, 5, 6]).include?(@scope); end
+    def for_all?; [2, 8, 10].include?(@scope); end
+    def dual?; @scope == 3; end
+    def need_selection?; [1, 3, 7, 9].include?(@scope); end
+    def battle_ok?; [0, 1].include?(@occasion); end
+    def menu_ok?; [0, 2].include?(@occasion); end
+    def certain?; @hit_type == 0; end
+    def physical?; @hit_type == 1; end
+    def magical?; @hit_type == 2; end
+    def number_of_targets; for_random? ? (RGSS_VERSION == "3.0.1" ? @scope - 2 : @scope - 3) : 1; end
+    class Damage
+      def initialize; @type = 0; @element_id = 0; @formula = "0"; @variance = 20; @critical = false; end
+      attr_accessor :type, :element_id, :formula, :variance, :critical
+    end
+    class Effect
+      def initialize(code = 0, data_id = 0, value1 = 0, value2 = 0); @code = code; @data_id = data_id; @value1 = value1; @value2 = value2; end
+      attr_accessor :code, :data_id, :value1, :value2
+    end
+  end
+  class Skill < UsableItem
+    def initialize
+      super
+      @scope = 1; @stype_id = 1; @mp_cost = 0; @tp_cost = 0; @message1 = ""; @message2 = ""; @required_wtype_id1 = 0; @required_wtype_id2 = 0
+    end
+    attr_accessor :stype_id, :mp_cost, :tp_cost, :message1, :message2, :required_wtype_id1, :required_wtype_id2
+  end
+  class Item < UsableItem
+    def initialize
+      super
+      @scope = 7; @itype_id = 1; @price = 0; @consumable = true
+      @recover_hp_rate = 0; @recover_hp = 0; @recover_mp_rate = 0; @recover_mp = 0; @parameter_type = 0; @parameter_points = 0
+    end
+    attr_accessor :itype_id, :price, :consumable, :recover_hp_rate, :recover_hp, :recover_mp_rate, :recover_mp, :parameter_type, :parameter_points
+  end
+  class EquipItem < BaseItem
+    def initialize; super; @price = 0; @etype_id = 0; @params = [0] * 8; @atk = 0; @def = 0; @spi = 0; @agi = 0; @two_handed = false; @fast_attack = false; @dual_attack = false; @critical_bonus = false; @element_set = []; @state_set = []; @prevent_critical = false; @half_mp_cost = false; @double_exp_gain = false; @auto_hp_recover = false; @kind = 0; @eva = 0; end
+    attr_accessor :price, :etype_id, :params, :atk, :def, :spi, :agi, :two_handed, :fast_attack, :dual_attack, :critical_bonus, :element_set, :state_set, :prevent_critical, :half_mp_cost, :double_exp_gain, :auto_hp_recover, :kind, :eva
+    def performance; (@params || [0]).inject(0) { |a, b| a + b } + (@features ? @features.size : 0); end
+  end
+  class Weapon < EquipItem
+    def initialize; super; @wtype_id = 0; @animation_id = 0; @hit = 95; @atk = 0; end
+    attr_accessor :wtype_id, :animation_id, :hit
+  end
+  class Armor < EquipItem
+    def initialize; super; @atype_id = 0; @etype_id = 1; @eva = 0; end
+    attr_accessor :atype_id
+  end
+  class Actor < BaseItem
+    def initialize
+      super
+      @nickname = ""; @class_id = 1; @initial_level = 1; @max_level = 99; @character_name = ""; @character_index = 0
+      @face_name = ""; @face_index = 0; @equips = [0, 0, 0, 0, 0]
+      @weapon_id = 0; @armor1_id = 0; @armor2_id = 0; @armor3_id = 0; @armor4_id = 0; @exp_basis = 25; @exp_inflation = 35
+      @parameters = Table.new(6, 100); @fix_equipment = false; @auto_battle = false; @critical_bonus = false; @two_swords_style = false; @super_guard = false; @pharmacology = false
+    end
+    attr_accessor :nickname, :class_id, :initial_level, :max_level, :character_name, :character_index, :face_name, :face_index, :equips, :weapon_id, :armor1_id, :armor2_id, :armor3_id, :armor4_id, :exp_basis, :exp_inflation, :parameters, :fix_equipment, :auto_battle, :critical_bonus, :two_swords_style, :super_guard, :pharmacology
+  end
+  class Class < BaseItem
+    def initialize
+      super
+      @exp_params = [30, 20, 30, 30]; @params = Table.new(8, 100); @learnings = []; @position = 0; @weapon_set = []; @armor_set = []
+      @element_ranks = Table.new(1); @state_ranks = Table.new(1); @skill_name_valid = false; @skill_name = ""
+    end
+    attr_accessor :exp_params, :params, :learnings, :position, :weapon_set, :armor_set, :element_ranks, :state_ranks, :skill_name_valid, :skill_name
+    def exp_for_level(level)
+      lv = level.to_f; basis = @exp_params[0].to_f; extra = @exp_params[1].to_f
+      acc_a = @exp_params[2].to_f; acc_b = @exp_params[3].to_f
+      return (basis * ((lv - 1) ** (0.9 + acc_a / 250)) * lv * (lv + 1) / (6 + lv ** 2 / 50.0 / acc_b) + (lv - 1) * extra).round.to_i
+    end
+    class Learning
+      def initialize; @level = 1; @skill_id = 1; @note = ""; end
+      attr_accessor :level, :skill_id, :note
+    end
+  end
+  class Enemy < BaseItem
+    def initialize
+      super
+      @battler_name = ""; @battler_hue = 0; @params = [100, 0, 10, 10, 10, 10, 10, 10]; @exp = 0; @gold = 0
+      @drop_items = [RPG::Enemy::DropItem.new, RPG::Enemy::DropItem.new, RPG::Enemy::DropItem.new]
+      @actions = [RPG::Enemy::Action.new]
+      @maxhp = 10; @maxmp = 10; @atk = 10; @def = 10; @spi = 10; @agi = 10; @hit = 95; @eva = 5
+      @drop_item1 = RPG::Enemy::DropItem.new; @drop_item2 = RPG::Enemy::DropItem.new
+      @levitate = false; @has_critical = false; @element_ranks = Table.new(1); @state_ranks = Table.new(1)
+    end
+    attr_accessor :battler_name, :battler_hue, :params, :exp, :gold, :drop_items, :actions, :maxhp, :maxmp, :atk, :def, :spi, :agi, :hit, :eva, :drop_item1, :drop_item2, :levitate, :has_critical, :element_ranks, :state_ranks
+    class DropItem
+      def initialize; @kind = 0; @data_id = 1; @denominator = 1; @item_id = 1; @weapon_id = 1; @armor_id = 1; end
+      attr_accessor :kind, :data_id, :denominator, :item_id, :weapon_id, :armor_id
+    end
+    class Action
+      def initialize; @condition_type = 0; @condition_param1 = 0; @condition_param2 = 0; @skill_id = 1; @rating = 5
+        @kind = 0; @basic = 0; @condition_turn_a = 0; @condition_turn_b = 1; @condition_hp = 100; @condition_level = 1; @condition_switch_id = 0; end
+      attr_accessor :condition_type, :condition_param1, :condition_param2, :skill_id, :rating, :kind, :basic, :condition_turn_a, :condition_turn_b, :condition_hp, :condition_level, :condition_switch_id
+    end
+  end
+  class State < BaseItem
+    def initialize
+      super
+      @restriction = 0; @priority = 50; @remove_at_battle_end = false; @remove_by_restriction = false
+      @auto_removal_timing = 0; @min_turns = 1; @max_turns = 1; @remove_by_damage = false; @chance_by_damage = 100
+      @remove_by_walking = false; @steps_to_remove = 100; @message1 = ""; @message2 = ""; @message3 = ""; @message4 = ""
+      @icon_index = 0; @nonresistance = false; @offset_by_opposite = false; @hold_turn = 0; @auto_release_prob = 0
+      @slip_damage = false; @reflect_slip = false; @battle_only = false; @release_by_damage = false; @atk_rate = 100
+      @def_rate = 100; @spi_rate = 100; @agi_rate = 100; @hit_rate = 100; @eva_rate = 100; @cri_rate = 100; @odds = 100
+      @element_set = []; @state_set = []; @plus_state_set = []; @minus_state_set = []; @animation_id = 0; @extension = 0; @special_flags = 0
+    end
+    attr_accessor :restriction, :priority, :remove_at_battle_end, :remove_by_restriction, :auto_removal_timing, :min_turns, :max_turns, :remove_by_damage, :chance_by_damage, :remove_by_walking, :steps_to_remove, :message1, :message2, :message3, :message4, :nonresistance, :offset_by_opposite, :hold_turn, :auto_release_prob, :slip_damage, :reflect_slip, :battle_only, :release_by_damage, :atk_rate, :def_rate, :spi_rate, :agi_rate, :hit_rate, :eva_rate, :cri_rate, :odds, :element_set, :state_set, :plus_state_set, :minus_state_set, :animation_id, :extension, :special_flags
+  end
+  class Troop
+    def initialize; @id = 0; @name = ""; @members = []; @pages = [RPG::Troop::Page.new]; end
+    attr_accessor :id, :name, :members, :pages
+    class Member
+      def initialize; @enemy_id = 1; @x = 0; @y = 0; @hidden = false; @immortal = false; end
+      attr_accessor :enemy_id, :x, :y, :hidden, :immortal
+    end
+    class Page
+      def initialize; @condition = RPG::Troop::Page::Condition.new; @span = 0; @list = [RPG::EventCommand.new]; end
+      attr_accessor :condition, :span, :list
+      class Condition
+        def initialize
+          @turn_ending = false; @turn_valid = false; @enemy_valid = false; @actor_valid = false; @switch_valid = false
+          @turn_a = 0; @turn_b = 0; @enemy_index = 0; @enemy_hp = 50; @actor_id = 1; @actor_hp = 50; @switch_id = 1
+        end
+        attr_accessor :turn_ending, :turn_valid, :enemy_valid, :actor_valid, :switch_valid, :turn_a, :turn_b, :enemy_index, :enemy_hp, :actor_id, :actor_hp, :switch_id
+      end
+    end
+  end
+  class Animation
+    def initialize
+      @id = 0; @name = ""; @animation1_name = ""; @animation1_hue = 0; @animation2_name = ""; @animation2_hue = 0
+      @position = 1; @frame_max = 1; @frames = [RPG::Animation::Frame.new]; @timings = []
+      @animation_name = ""; @animation_hue = 0; @speed = 4
+    end
+    attr_accessor :id, :name, :animation1_name, :animation1_hue, :animation2_name, :animation2_hue, :position, :frame_max, :frames, :timings, :animation_name, :animation_hue, :speed
+    class Frame
+      def initialize; @cell_max = 0; @cell_data = Table.new(0, 0); end
+      attr_accessor :cell_max, :cell_data
+    end
+    class Timing
+      def initialize; @frame = 0; @se = RPG::SE.new("", 80); @flash_scope = 0; @flash_color = Color.new(255, 255, 255, 255); @flash_duration = 5; end
+      attr_accessor :frame, :se, :flash_scope, :flash_color, :flash_duration
+    end
+  end
+  class Tileset
+    def initialize
+      @id = 0; @mode = 1; @name = ""; @tileset_names = Array.new(9).collect { "" }
+      @flags = Table.new(8192); @note = ""
+    end
+    attr_accessor :id, :mode, :name, :tileset_names, :flags, :note
+  end
+  class CommonEvent
+    def initialize; @id = 0; @name = ""; @trigger = 0; @switch_id = 1; @list = [RPG::EventCommand.new]; end
+    attr_accessor :id, :name, :trigger, :switch_id, :list
+    def autorun?; @trigger == 1; end
+    def parallel?; @trigger == 2; end
+  end
+  class System
+    def initialize
+      @game_title = ""; @version_id = 0; @japanese = true; @party_members = [1]; @currency_unit = ""
+      @elements = [nil, ""]; @skill_types = [nil, ""]; @weapon_types = [nil, ""]; @armor_types = [nil, ""]
+      @switches = [nil, ""]; @variables = [nil, ""]; @boat = RPG::System::Vehicle.new; @ship = RPG::System::Vehicle.new
+      @airship = RPG::System::Vehicle.new; @title1_name = ""; @title2_name = ""; @opt_draw_title = true
+      @opt_use_midi = false; @opt_transparent = false; @opt_followers = true; @opt_slip_death = false
+      @opt_floor_death = false; @opt_display_tp = true; @opt_extra_exp = false; @window_tone = Tone.new(0, 0, 0)
+      @title_bgm = RPG::BGM.new; @battle_bgm = RPG::BGM.new; @battle_end_me = RPG::ME.new; @gameover_me = RPG::ME.new
+      @sounds = Array.new(24) { RPG::SE.new }; @test_battlers = []; @test_troop_id = 1; @start_map_id = 1
+      @start_x = 0; @start_y = 0; @terms = RPG::System::Terms.new; @battler_name = ""; @battler_hue = 0
+      @edit_map_id = 1; @magic_number = 0; @passages = Table.new(8192); @words = nil
+    end
+    attr_accessor :game_title, :version_id, :japanese, :party_members, :currency_unit, :elements, :skill_types, :weapon_types, :armor_types, :switches, :variables, :boat, :ship, :airship, :title1_name, :title2_name, :opt_draw_title, :opt_use_midi, :opt_transparent, :opt_followers, :opt_slip_death, :opt_floor_death, :opt_display_tp, :opt_extra_exp, :window_tone, :title_bgm, :battle_bgm, :battle_end_me, :gameover_me, :sounds, :test_battlers, :test_troop_id, :start_map_id, :start_x, :start_y, :terms, :battler_name, :battler_hue, :edit_map_id, :magic_number, :passages, :words, :battleback1_name, :battleback2_name, :battleback_name, :airship_name
+    class Vehicle
+      def initialize; @character_name = ""; @character_index = 0; @bgm = RPG::BGM.new; @start_map_id = 0; @start_x = 0; @start_y = 0; end
+      attr_accessor :character_name, :character_index, :bgm, :start_map_id, :start_x, :start_y
+    end
+    class Terms
+      def initialize
+        @basic = Array.new(8) { "" }; @params = Array.new(8) { "" }; @etypes = Array.new(5) { "" }; @commands = Array.new(23) { "" }
+      end
+      attr_accessor :basic, :params, :etypes, :commands
+    end
+    class TestBattler
+      def initialize; @actor_id = 1; @level = 1; @equips = [0, 0, 0, 0, 0]; end
+      attr_accessor :actor_id, :level, :equips
+    end
+  end
+  class AudioFile
+    def initialize(name = "", volume = 100, pitch = 100); @name = name; @volume = volume; @pitch = pitch; end
+    attr_accessor :name, :volume, :pitch
+  end
+  class BGM < AudioFile
+    @@last = RPG::BGM.allocate rescue nil
+    def self.stop; Audio.bgm_stop; @@last = RPG::BGM.new; end
+    def self.fade(time); Audio.bgm_fade(time); @@last = RPG::BGM.new; end
+    def self.last; @@last ||= RPG::BGM.new; end
+    def play(pos = 0)
+      if @name.empty? then Audio.bgm_stop; @@last = RPG::BGM.new
+      else Audio.bgm_play("Audio/BGM/" + @name, @volume, @pitch, pos); @@last = self.clone end
+    end
+    def replay; play(@pos || 0); end
+    def pos; @pos || 0; end
+  end
+  class BGS < AudioFile
+    @@last = nil
+    def self.stop; Audio.bgs_stop; @@last = RPG::BGS.new; end
+    def self.fade(time); Audio.bgs_fade(time); @@last = RPG::BGS.new; end
+    def self.last; @@last ||= RPG::BGS.new; end
+    def play(pos = 0)
+      if @name.empty? then Audio.bgs_stop; @@last = RPG::BGS.new
+      else Audio.bgs_play("Audio/BGS/" + @name, @volume, @pitch, pos); @@last = self.clone end
+    end
+    def replay; play(@pos || 0); end
+    def pos; @pos || 0; end
+  end
+  class ME < AudioFile
+    def self.stop; Audio.me_stop; end
+    def self.fade(time); Audio.me_fade(time); end
+    def play; if @name.empty? then Audio.me_stop else Audio.me_play("Audio/ME/" + @name, @volume, @pitch) end; end
+  end
+  class SE < AudioFile
+    def self.stop; Audio.se_stop; end
+    def play; unless @name.empty? then Audio.se_play("Audio/SE/" + @name, @volume, @pitch) end; end
+  end
+end
+""";
 }

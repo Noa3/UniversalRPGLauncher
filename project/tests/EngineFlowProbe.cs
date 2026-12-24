@@ -45,6 +45,11 @@ public partial class EngineFlowProbe : Node
             {
                 var s = raw.Trim();
                 if (s == "launch") { Invoke("LaunchSelectedGame"); await Frames(30); }
+                else if (s == "status")
+                {
+                    var st = typeof(Main).GetField("_status", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main) as Godot.Label;
+                    GD.Print("STATUS: " + st?.Text);
+                }
                 else if (s == "stop") { Invoke("StopActiveRuntime"); await Frames(30); GD.Print("STOPPED"); }
                 else if (s == "rm2kinfo")
                 {

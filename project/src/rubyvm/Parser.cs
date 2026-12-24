@@ -424,6 +424,23 @@ public sealed class Parser
             // `foo -1` style handled earlier (command-arg detection); here it's a binary op
             _p++; SkipNl();
             var right = ParseBinary(level + 1);
+            // `a && b = 1` and `a || b += 1`: an assignment may stand on the right
+            // of a boolean operator (the whole assignment is the operand).
+            if (level <= 1 && Cur.K == T.Op && IsAssignable(right))
+            {
+                if (Cur.S == "=")
+                {
+                    _p++; SkipNl();
+                    right = BuildAssign(right, ParseAssignment(false), line);
+                }
+                else if (OpAssignOps.Contains(Cur.S))
+                {
+                    var aop = Cur.S.Substring(0, Cur.S.Length - 1);
+                    _p++; SkipNl();
+                    var arhs = ParseAssignment(false);
+                    right = At(new OpAsgnNode(right, aop, arhs, right is CallNode ? null : MakeStore(right)), line);
+                }
+            }
             left = MakeBinary(op, left, right, line);
             if (level == 2 && Cur.K == T.Op && Array.IndexOf(Levels[2], Cur.S) >= 0) { /* non-associative in Ruby; accept left-assoc */ }
         }
@@ -627,7 +644,7 @@ public sealed class Parser
         {
             case T.Int: case T.Float: case T.Str: case T.Sym: case T.DSym: case T.Regex: case T.Ident: case T.Const:
             case T.IVar: case T.GVar: case T.CVar: case T.Words: case T.Symbols: case T.Label: case T.XStr: return true;
-            case T.Kw: return t.S is "nil" or "true" or "false" or "self" or "not" or "defined?" or "__FILE__" or "__LINE__" or "case" or "yield" or "super" or "def" or "if" or "begin";
+            case T.Kw: return t.S is "nil" or "true" or "false" or "self" or "not" or "defined?" or "__FILE__" or "__LINE__" or "case" or "yield" or "super" or "def" or "begin";
             case T.Op:
                 switch (t.S)
                 {
@@ -1361,7 +1378,7 @@ public sealed class Parser
     private Node ParseDef()
     {
         var line = Cur.Line; _p++;
-        var def = new DefNode { Line = line };
+        var def = new DefNode { Line = line, File = _file };
         // name forms: name | self.name | Const.name | ident.name | operator
         string name; Node? singleton = null;
         var t = Cur;

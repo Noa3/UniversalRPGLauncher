@@ -271,7 +271,7 @@ public sealed partial class Interp
                     return Post(o);
                 }
                 case '"': { var s = Reg(new RString(Latin1(Bytes())) { Binary = true }); return Post(s); }
-                case 'f': { var s = Encoding.ASCII.GetString(Bytes()); var f = s == "nan" ? double.NaN : s == "inf" ? double.PositiveInfinity : s == "-inf" ? double.NegativeInfinity : double.Parse(s, CultureInfo.InvariantCulture); return Post(Reg(f)); }
+                case 'f': { var s = Encoding.ASCII.GetString(Bytes()); var nul = s.IndexOf('\0'); if (nul >= 0) s = s.Substring(0, nul); var f = s == "nan" ? double.NaN : s == "inf" ? double.PositiveInfinity : s == "-inf" ? double.NegativeInfinity : double.Parse(s, CultureInfo.InvariantCulture); return Post(Reg(f)); }
                 case 'l':
                 {
                     var sign = (char)Byte(); var n = (int)Long() * 2; var raw = new byte[n]; for (var i = 0; i < n; i++) raw[i] = Byte();
@@ -342,7 +342,7 @@ public sealed partial class Interp
             for (var i = 0; i < n; i++)
             {
                 var k = ReadSym(); var v = Read0(null);
-                if (o is RString rs && (k == "E" || k == "encoding")) { var utf = k == "E" ? Truthy(v) : v is RString es && es.Value.Equals("UTF-8", StringComparison.OrdinalIgnoreCase); if (utf) { rs.Value = Encoding.UTF8.GetString(rs.ToBytesFromLatin1()); rs.Binary = false; } else if (k == "E") { rs.Value = rs.Value; rs.Binary = false; } }
+                if (o is RString rs && (k == "E" || k == "encoding")) { var utf = k == "E" ? Truthy(v) : v is RString es && es.Value.Equals("UTF-8", StringComparison.OrdinalIgnoreCase); if (utf) { var raw8 = rs.ToBytesFromLatin1(); try { rs.Value = new UTF8Encoding(false, true).GetString(raw8); rs.Binary = false; } catch (ArgumentException) { /* bytes that are no UTF-8 (compressed script data) stay as bytes */ } } else if (k == "E") { rs.Value = rs.Value; rs.Binary = false; } }
                 else if (o is RObject ro) ro.SetIvar(k, v);
             }
             return o;
@@ -364,6 +364,7 @@ public sealed partial class Interp
     private void InitMisc()
     {
         InitSet();
+        InitFiber();
         {
             var Bd = NewBuiltinClass("Binding", ObjectClass);
             DefPrivate(KernelModule, "binding", 0, (it, self, a, b) => new RObject(Bd) { Data = new BindingBox { Self = self } });

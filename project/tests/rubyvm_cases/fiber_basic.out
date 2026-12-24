@@ -1,0 +1,13 @@
+start 10
+1
+got 20
+2
+true
+got 30
+:done
+false
+FiberError
+attempt to resume a terminated fiber
+ArgumentError
+boom
+[1, 2, 3]

@@ -174,7 +174,13 @@ public sealed partial class RgssBinder
             if (a.Length == 1 || (a.Length > 0 && a[0] is RObject { Data: ViewportData })) wd.Viewport = VpArg(a[0]);
             else if (a.Length >= 4) { wd.X = I(a[0]); wd.Y = I(a[1]); wd.Width = I(a[2]); wd.Height = I(a[3]); }
             wd.Padding = 12; wd.PaddingBottom = 12; wd.Z = w.Gen == RgssGen.Xp ? 0 : 100;
-            if (w.Gen != RgssGen.Xp) wd.Opacity = 255;
+            if (w.Gen != RgssGen.Xp)
+            {
+                wd.Opacity = 255;
+                // VX and Ace start a window with an empty contents bitmap (XP with none).
+                var bmp = (RObject)NewBitmapObj(new Surface(Math.Max(1, wd.Width - 2 * wd.Padding), Math.Max(1, wd.Height - 2 * wd.PaddingBottom)))!;
+                wd.ContentsObj = bmp; wd.Contents = BmpArg(bmp);
+            }
             w.Register(wd); return null;
         });
         AttrD<WindowData>(WindowC, "windowskin", x => x.SkinObj, (x, o) => { x.SkinObj = o as RObject; x.Skin = BmpArg(o); });

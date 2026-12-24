@@ -3931,6 +3931,7 @@ case MzCommandTable.ChangeExp:
                 else
                 {
                     pFacts.Notices.Add($"event location of event {zielId} keeps its place: the setting {ortArt} is one this reader cannot answer");
+                    pActions.Add(new MzAction(pCommand, $"event {zielId} keeps its place: the setting {ortArt} is one this reader cannot answer"));
                     return true;
                 }
                 var richtungNeu = At(pCommand, 4);
