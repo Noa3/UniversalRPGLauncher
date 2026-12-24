@@ -607,6 +607,12 @@ _mzAudio = new MzAudioOutput();
 
 	private void OnGameContinue()
 	{
+		// MZ/MV: a tap on the message box is the confirm key (messages, battle log).
+		if (_launcher.ActiveRuntime is MzEngineRuntime mzTap)
+		{
+			mzTap.SubmitInput(Rm2kInputAction.Confirm);
+			return;
+		}
 		if (_launcher.ActiveRuntime is Rm2kEngineRuntime rm2k)
 		{
 			rm2k.DrueckeFort();
