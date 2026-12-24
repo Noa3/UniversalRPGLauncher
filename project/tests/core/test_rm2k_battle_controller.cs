@@ -126,4 +126,63 @@ public partial class TestRm2kBattleController : TestBase
         }
         AssertEq(c.Outcome, Rm2kBattleController.Result.Escape, "a fast party gets away");
     }
+
+    public void Test_AnEnemyUsesItsListedSkill()
+    {
+        var s = Battle(1000, 0);
+        // count 1, entry 1: kind 1 (skill), skill 3, condition 0 (always).
+        var bytes = new byte[] { 1, 1, 0x01, 0x01, 0x01, 0x03, 0x01, 0x03, 0x05, 0x01, 0x00, 0x00 };
+        var enemy = s.DatabaseData["enemies"].AsGodotArray()[0].AsGodotDictionary();
+        enemy["unknown_fields"] = new Godot.Collections.Array
+        {
+            new Godot.Collections.Dictionary { ["id"] = 0x2A, ["data"] = bytes },
+        };
+        var c = new Rm2kBattleController(s, 1);
+        Play(c, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        AssertEq(s.GetActorCurrentHp(1), 50, "the listed skill (power 50) hit the hero: " + string.Join("|", c.Log));
+    }
+
+    public void Test_EveryEnemyActionListOfBothPinnedGamesDecodes()
+    {
+        foreach (var dir in new[] { "rm2000", "rm2003" })
+        {
+            var bank = new UniversalRPG.Rm2k.Parser.Rm2kParser().ParseDatabase(
+                "res://tests/fixtures/easyrpg-testgame/" + dir + "/RPG_RT.ldb").GetData();
+            var withActions = 0;
+            foreach (var e in bank["enemies"].AsGodotArray())
+            {
+                var list = UniversalRPG.Rm2k.Parser.Rm2kEnemyActions.OfEntry(e.AsGodotDictionary());
+                if (list.Count > 0) withActions++;
+                foreach (var a in list)
+                {
+                    AssertTrue(a.Kind is 0 or 1 && a.Basic is >= 0 and <= 7, dir + ": action values in range");
+                }
+            }
+            AssertTrue(withActions > 5, dir + ": enemies with action lists (" + withActions + ")");
+        }
+    }
+
+    public void Test_EquipmentPointsCountInBattle()
+    {
+        var s = Battle(1000, 0);
+        s.DatabaseData["items"].AsGodotArray().Add(Row(("id", 9), ("type", 1), ("atk_points1", 30)));
+        s.ActorEquipment[1] = new System.Collections.Generic.Dictionary<GameSimulationState.EquipmentSlot, int>
+        {
+            [GameSimulationState.EquipmentSlot.Weapon] = 9,
+        };
+        var c = new Rm2kBattleController(s, 1);
+        AssertEq(c.Stat(1, Rm2kActorValues.ParameterAttack), 70, "base 40 + sword 30");
+        AssertEq(c.Stat(1, Rm2kActorValues.ParameterDefense), 20, "other stats stay");
+    }
+
+    public void Test_ASkillWithZeroHitChanceAlwaysMisses()
+    {
+        var s = Battle(1000, 0);
+        s.DatabaseData["skills"].AsGodotArray()[0].AsGodotDictionary()["hit"] = 0;
+        s.SkillsOf(1).Add(3);
+        var c = new Rm2kBattleController(s, 1);
+        Play(c, Rm2kInputAction.MoveDown, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        AssertEq(s.MonsterHp(0), 1000, "no damage on a miss");
+        AssertEq(s.GetActorCurrentSp(1), 15, "the SP is still spent");
+    }
 }

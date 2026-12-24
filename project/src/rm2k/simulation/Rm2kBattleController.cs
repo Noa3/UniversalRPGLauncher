@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UniversalRPG.Rm2k.Input;
+using UniversalRPG.Rm2k.Parser;
 
 namespace UniversalRPG.Rm2k.Simulation;
 
@@ -88,7 +89,7 @@ public sealed class Rm2kBattleController
 
     private sealed record PlannedAction(
         bool IsHero, int Slot, Command Kind, int SkillId, int ItemId,
-        int TargetIndex, bool TargetIsHero, int Speed);
+        int TargetIndex, bool TargetIsHero, int Speed, Rm2kEnemyAction? EnemyAction = null);
 
     /// <summary>Starts a controller on a state whose battle is active.</summary>
     public Rm2kBattleController(GameSimulationState pState, int pSeed = 1)
@@ -371,7 +372,7 @@ public sealed class Rm2kBattleController
     private void Plan(int pTarget, bool pTargetIsHero, int pA, int pB)
     {
         var heroId = CurrentHeroId;
-        var speed = _state.GetOrCreateActorValues(heroId).BaseAgility;
+        var speed = Stat(heroId, Rm2kActorValues.ParameterAgility);
         _plan.Add(new PlannedAction(
             true, HeroSlot, _pendingCommand,
             _pendingCommand == Command.Skill ? _pendingSkillId : 0,
@@ -433,7 +434,8 @@ public sealed class Rm2kBattleController
             var target = heroes[_random.Next(heroes.Count)];
             var agility = Int(_state.TroopMembers[i], "agility");
             _plan.Add(new PlannedAction(
-                false, i, Command.Attack, 0, 0, target, true, agility));
+                false, i, Command.Attack, 0, 0, target, true, agility,
+                ChooseEnemyAction(i)));
         }
     }
 
@@ -479,7 +481,7 @@ public sealed class Rm2kBattleController
                 }
 
                 var damage = Rm2kSimulatedAttack.Compute(
-                    values.BaseAttack / 2, EnemyStat(target, "defense"), 100,
+                    Stat(heroId, Rm2kActorValues.ParameterAttack) / 2, EnemyStat(target, "defense"), 100,
                     0, 0, 4, _random);
                 HurtEnemy(target, damage, name);
                 break;
@@ -519,8 +521,8 @@ public sealed class Rm2kBattleController
         var physical = Field(skill, "physical_rate", 0);
         var magical = Field(skill, "magical_rate", 3);
         var baseValue = power
-            + pValues.BaseAttack * physical / 20
-            + pValues.BaseSpirit * magical / 40;
+            + Stat(pHeroId, Rm2kActorValues.ParameterAttack) * physical / 20
+            + Stat(pHeroId, Rm2kActorValues.ParameterSpirit) * magical / 40;
         Say(pName + " uses " + skillName + ".");
         if (Field(skill, "affect_hp", 0) == 0)
         {
@@ -535,6 +537,12 @@ public sealed class Rm2kBattleController
                 : new List<int> { FirstLivingEnemyFrom(pAction.TargetIndex) };
             foreach (var victim in victims.Where(v => v >= 0))
             {
+                if (!Hits(skill))
+                {
+                    Say(_state.TroopMembers[victim]["name"].AsString() + " dodges.");
+                    continue;
+                }
+
                 var damage = Rm2kSimulatedAttack.Compute(
                     baseValue, EnemyStat(victim, "defense"), physical,
                     EnemyStat(victim, "spirit"), magical, variance, _random);
@@ -575,6 +583,73 @@ public sealed class Rm2kBattleController
         HealHero(pAction.TargetIndex, heal);
     }
 
+    /// <summary>
+    /// Picks one of the enemy's listed actions whose condition holds, weighted
+    /// by rating; with no list or no eligible entry it uses the basic attack.
+    /// Condition types other than always, switch and turn are not judged yet,
+    /// so such entries are never chosen (and say so once).
+    /// </summary>
+    private Rm2kEnemyAction? ChooseEnemyAction(int pIndex)
+    {
+        var enemy = FindEnemy(Int(_state.TroopMembers[pIndex], "enemy_id"));
+        var eligible = new List<Rm2kEnemyAction>();
+        foreach (var a in Rm2kEnemyActions.OfEntry(enemy))
+        {
+            switch (a.ConditionType)
+            {
+                case Rm2kEnemyAction.ConditionAlways:
+                    eligible.Add(a);
+                    break;
+                case Rm2kEnemyAction.ConditionSwitch:
+                    if (a.SwitchId >= 1 && a.SwitchId <= _state.Switches.Count
+                        && _state.Switches[a.SwitchId - 1])
+                    {
+                        eligible.Add(a);
+                    }
+                    break;
+                case Rm2kEnemyAction.ConditionTurn:
+                    var turn = _state.BattleTurn;
+                    if (a.Param2 <= 0 ? turn == a.Param1
+                        : turn >= a.Param1 && (turn - a.Param1) % a.Param2 == 0)
+                    {
+                        eligible.Add(a);
+                    }
+                    break;
+                default:
+                    if (_unjudged.Add(a.ConditionType))
+                    {
+                        _state.AddDiagnostic("[Battle] enemy action condition type "
+                            + a.ConditionType + " is not judged yet; such actions are never chosen");
+                    }
+                    break;
+            }
+        }
+
+        var total = eligible.Sum(a => Math.Max(1, a.Rating));
+        if (total <= 0)
+        {
+            return null;
+        }
+
+        var roll = _random.Next(total);
+        foreach (var a in eligible)
+        {
+            roll -= Math.Max(1, a.Rating);
+            if (roll < 0)
+            {
+                return a;
+            }
+        }
+
+        return eligible[^1];
+    }
+
+    private readonly HashSet<int> _unjudged = new();
+
+    /// <summary>A skill's own hit chance (percent, default 100).</summary>
+    private bool Hits(Godot.Collections.Dictionary pSkill)
+        => _random.Next(100) < Field(pSkill, "hit", 100);
+
     private void ExecuteEnemy(PlannedAction pAction)
     {
         if (!_state.CanMonsterAct(pAction.Slot))
@@ -588,22 +663,132 @@ public sealed class Rm2kBattleController
             return;
         }
 
-        var slot = heroes.Contains(pAction.TargetIndex)
-            ? pAction.TargetIndex : heroes[0];
-        var heroId = _state.PartyMemberIds[slot];
         var enemy = _state.TroopMembers[pAction.Slot];
-        var values = _state.GetOrCreateActorValues(heroId);
-        var damage = Rm2kSimulatedAttack.Compute(
-            Int(enemy, "attack") / 2, values.BaseDefense, 100, 0, 0, 4, _random);
-        if (_defending.Contains(heroId))
+        var enemyName = enemy["name"].AsString();
+        var action = pAction.EnemyAction;
+        if (action != null && action.Kind == Rm2kEnemyAction.KindSkill)
         {
-            damage /= 2;
+            ExecuteEnemySkill(pAction, action.SkillId, enemy, enemyName, heroes);
+            return;
         }
 
-        var hp = Math.Max(0, _state.GetActorCurrentHp(heroId) - damage);
-        _state.CurrentHp[heroId] = hp;
-        Say(enemy["name"].AsString() + " attacks " + HeroName(heroId)
-            + " for " + damage + (hp == 0 ? " and defeats them." : "."));
+        var basic = action?.Basic ?? Rm2kEnemyAction.BasicAttack;
+        switch (basic)
+        {
+            case Rm2kEnemyAction.BasicAttack:
+                EnemyStrike(pAction, enemy, enemyName, heroes);
+                break;
+            case Rm2kEnemyAction.BasicDualAttack:
+                EnemyStrike(pAction, enemy, enemyName, heroes);
+                heroes = LivingHeroSlots();
+                if (heroes.Count > 0)
+                {
+                    EnemyStrike(pAction with { TargetIndex = -1 }, enemy, enemyName, heroes);
+                }
+                break;
+            case Rm2kEnemyAction.BasicDefend:
+                Say(enemyName + " defends.");
+                break;
+            case Rm2kEnemyAction.BasicObserve:
+                Say(enemyName + " watches.");
+                break;
+            case Rm2kEnemyAction.BasicCharge:
+                Say(enemyName + " gathers power.");
+                break;
+            case Rm2kEnemyAction.BasicEscape:
+                enemy["hidden"] = true;
+                Say(enemyName + " flees.");
+                break;
+            case Rm2kEnemyAction.BasicSelfDestruct:
+                _state.SetMonsterHp(pAction.Slot, 0);
+                Say(enemyName + " blows itself up.");
+                break;
+            default:
+                Say(enemyName + " does nothing.");
+                break;
+        }
+    }
+
+    private void EnemyStrike(
+        PlannedAction pAction, Godot.Collections.Dictionary pEnemy,
+        string pEnemyName, List<int> pHeroes)
+    {
+        var slot = pHeroes.Contains(pAction.TargetIndex)
+            ? pAction.TargetIndex : pHeroes[_random.Next(pHeroes.Count)];
+        var heroId = _state.PartyMemberIds[slot];
+        var values = _state.GetOrCreateActorValues(heroId);
+        var damage = Rm2kSimulatedAttack.Compute(
+            Int(pEnemy, "attack") / 2, Stat(heroId, Rm2kActorValues.ParameterDefense), 100, 0, 0, 4, _random);
+        HurtHero(heroId, damage, pEnemyName + " attacks " + HeroName(heroId));
+    }
+
+    private void ExecuteEnemySkill(
+        PlannedAction pAction, int pSkillId, Godot.Collections.Dictionary pEnemy,
+        string pEnemyName, List<int> pHeroes)
+    {
+        var skill = FindSkill(pSkillId);
+        if (skill == null || Field(skill, "affect_hp", 0) == 0)
+        {
+            Say(pEnemyName + " does nothing.");
+            return;
+        }
+
+        var skillName = skill.ContainsKey("name") ? skill["name"].AsString() : "a skill";
+        var scope = Field(skill, "scope", 0);
+        var physical = Field(skill, "physical_rate", 0);
+        var magical = Field(skill, "magical_rate", 3);
+        var variance = Field(skill, "variance", 4);
+        var baseValue = Field(skill, "power", 0)
+            + Int(pEnemy, "attack") * physical / 20
+            + Int(pEnemy, "spirit") * magical / 40;
+        Say(pEnemyName + " uses " + skillName + ".");
+        if (Rm2kFertigkeitZiel.ZieltAufGegner(scope))
+        {
+            // From the enemy's side "enemy" means the party.
+            var victims = scope == Rm2kFertigkeitZiel.ScopeEnemies
+                ? pHeroes
+                : new List<int> { pHeroes[_random.Next(pHeroes.Count)] };
+            foreach (var slot in victims)
+            {
+                var heroId = _state.PartyMemberIds[slot];
+                if (!Hits(skill))
+                {
+                    Say(HeroName(heroId) + " dodges.");
+                    continue;
+                }
+
+                var v = _state.GetOrCreateActorValues(heroId);
+                var damage = Rm2kSimulatedAttack.Compute(
+                    baseValue, Stat(heroId, Rm2kActorValues.ParameterDefense), physical, Stat(heroId, Rm2kActorValues.ParameterSpirit), magical, variance, _random);
+                HurtHero(heroId, damage, HeroName(heroId));
+            }
+
+            return;
+        }
+
+        // Healing skills: the enemy's own side.
+        var allies = scope == Rm2kFertigkeitZiel.ScopeParty
+            ? LivingEnemies()
+            : new List<int> { scope == Rm2kFertigkeitZiel.ScopeSelf
+                ? pAction.Slot : LivingEnemies()[_random.Next(LivingEnemies().Count)] };
+        foreach (var e in allies)
+        {
+            var heal = Rm2kSimulatedAttack.VarianceAdjustEffect(Math.Max(0, baseValue), variance, _random);
+            _state.SetMonsterHp(e, Math.Min(_state.MonsterMaxHp(e), _state.MonsterHp(e) + heal));
+            Say(_state.TroopMembers[e]["name"].AsString() + " recovers " + heal + " HP.");
+        }
+    }
+
+    private void HurtHero(int pHeroId, int pDamage, string pPrefix)
+    {
+        if (_defending.Contains(pHeroId))
+        {
+            pDamage /= 2;
+        }
+
+        var hp = Math.Max(0, _state.GetActorCurrentHp(pHeroId) - pDamage);
+        _state.CurrentHp[pHeroId] = hp;
+        Say(pPrefix + " for " + pDamage + (hp == 0 ? ", defeating them." : "."));
     }
 
     private void TryEscape()
@@ -611,7 +796,7 @@ public sealed class Rm2kBattleController
         // The chance follows the usual rule of thumb: faster parties escape
         // more easily. It is an approximation, flagged in the class summary.
         var party = LivingHeroSlots()
-            .Select(s => _state.GetOrCreateActorValues(_state.PartyMemberIds[s]).BaseAgility)
+            .Select(s => Stat(_state.PartyMemberIds[s], Rm2kActorValues.ParameterAgility))
             .DefaultIfEmpty(1).Average();
         var enemies = LivingEnemies()
             .Select(e => EnemyStat(e, "agility"))
@@ -721,6 +906,31 @@ public sealed class Rm2kBattleController
     }
 
     // ---- lookups ---------------------------------------------------------
+
+    /// <summary>
+    /// A hero's battle value: the base plus the points of every equipped item.
+    /// </summary>
+    public int Stat(int pHeroId, int pParameter)
+    {
+        var total = _state.GetOrCreateActorValues(pHeroId).GetParameter(pParameter);
+        var key = pParameter switch
+        {
+            Rm2kActorValues.ParameterAttack => "atk_points1",
+            Rm2kActorValues.ParameterDefense => "def_points1",
+            Rm2kActorValues.ParameterSpirit => "spi_points1",
+            Rm2kActorValues.ParameterAgility => "agi_points1",
+            _ => null,
+        };
+        if (key != null && _state.ActorEquipment.TryGetValue(pHeroId, out var slots))
+        {
+            foreach (var itemId in slots.Values)
+            {
+                total += Field(FindItem(itemId), key, 0);
+            }
+        }
+
+        return Math.Clamp(total, 0, Rm2kActorValues.MaxStat);
+    }
 
     private List<int> UsableSkills(int pHeroId)
     {
