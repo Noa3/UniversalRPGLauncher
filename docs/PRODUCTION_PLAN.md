@@ -74,8 +74,16 @@ Rendering, audio, battle, plugin API surface inside the Jint sandbox, plugin com
 - Beta with external testers; triage; regression suite growth.
 - 1.0 criteria: every claimed engine has a verified complete-gameplay path, all M3 items closed, signed artifacts on every claimed platform.
 
-## Open questions for the owner
-1. Is iOS part of 1.0, or after Android/desktop?
-2. Which engines are mandatory for 1.0 if schedule slips (the plan keeps all, in the order M5, M6, M7)?
-3. Legally redistributable test games or devices you can supply (Android hardware, macOS machine)?
-4. Distribution channel: GitHub releases only, or stores (Play, Steam, App Store)?
+## Owner decisions (2026-12-24)
+- **iOS is out of scope** (not a priority, not required). The iOS export preset stays untouched; M9 covers Android, Windows, Linux, macOS.
+- **No mandatory engines.** Everything achievable is welcome; the bar is "runs safely and is usable". Milestone order M5 -> M6 -> M7 stays, and any engine that does not meet its acceptance game is shipped as "detection only" and labelled as such.
+- **Distribution is GitHub only:** GitHub Releases (signed/checksummed artifacts, release notes from the changelog) and, optionally, a **GitHub Pages** site (project page, download links, compatibility list, docs). Add this as M9b: release workflow on tags, Pages deployment from `docs/`, no store submissions.
+- **No test games on hand.** Candidates to research for legal use as fixtures (license must be verified per title before anything is committed):
+  - EasyRPG TestGame (already pinned as fixture for RM2000/2003).
+  - Official sample games published by RPG Maker Web (check their terms: usually allowed for testing, not for redistribution in the repo; download in CI/at test time instead of committing).
+  - itch.io games tagged RPG Maker with MIT/CC licences.
+  Rule: never commit third-party game assets unless the licence explicitly allows redistribution; otherwise tests download on demand and skip with a named reason when absent.
+
+## Remaining open questions
+1. Should the GitHub Pages site also host a web demo, or only documentation and downloads?
+2. Android: minimum supported version and device class to target?
