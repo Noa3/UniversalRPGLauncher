@@ -79,3 +79,7 @@ Third round (rc.7, tapping and the first RTP games):
 - The "Download and unpack" path needs the network; here the proxy refused the host (403), and the dialog showed that as an error. The three Inno Setup RTPs (2000, XP, VX Ace) need `tools/innoextract`, which is not shipped, so that download cannot work on a user's device yet; the ZIP RTPs (2003, VX) can.
 
 Known limit: games that need an RTP only run as far as their own files go; the RTPs are not bundled (licence).
+
+## RTP import (rc.8)
+
+Where an RTP cannot be downloaded on the device (the Inno Setup ones: RPG Maker 2000, XP, VX Ace need a tool that is not shipped), the dialog no longer offers a download. It offers "Import RTP folder or ZIP": pick an installed RTP folder, an unpacked installer, or a ZIP of it. The launcher looks up to five levels deep for the RTP folders (CharSet/ChipSet/Music/System, or Graphics/Audio) and copies them into the app's own data. Checked with the XP RTP as a folder and as a ZIP (MicroQuest starts and plays with it). In the app, tapping a spot on a free MZ map walks the player there (checked on the MZ demo); tapping menu rows, choices and battle commands is covered by unit tests only.

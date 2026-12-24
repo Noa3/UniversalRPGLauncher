@@ -393,3 +393,24 @@ msgstr "已导入 {count} 个存档位。"
 
 msgid "RTP_STILL_MISSING"
 msgstr "Started without the runtime package: missing pictures, maps or sounds are expected. Use Start game again and choose Download and unpack to fetch it."
+
+msgid "RTP_DIALOG_IMPORT"
+msgstr "Import RTP folder or ZIP..."
+
+msgid "RTP_DIALOG_BODY_IMPORT"
+msgstr "{game} was made with {engine} and needs the {rtp} runtime. This one cannot be downloaded from here. If you have it (installed on a PC, or unpacked from its installer), choose its folder or a ZIP of it with Import; the launcher only copies it. Without it, maps may stay black or the game may stop with a missing-file message."
+
+msgid "RTP_IMPORT_PICK"
+msgstr "Choose the RTP folder or ZIP"
+
+msgid "RTP_IMPORT_OK"
+msgstr "RTP imported."
+
+msgid "RTP_IMPORT_NORTP"
+msgstr "No RTP found there. Choose the folder that holds the RTP folders (CharSet and ChipSet, or Graphics and Audio), or a ZIP of it."
+
+msgid "RTP_IMPORT_NOTZIP"
+msgstr "That file is not a ZIP. Choose a folder, or a ZIP of the RTP folder."
+
+msgid "RTP_IMPORT_FAILED"
+msgstr "The RTP could not be imported."

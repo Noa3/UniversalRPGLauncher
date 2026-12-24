@@ -23,7 +23,7 @@ public static class Rm2kRtp
             {
                 var path = ort.StartsWith("user://", StringComparison.Ordinal)
                     ? Godot.ProjectSettings.GlobalizePath(ort) : ort;
-                if (Directory.Exists(path)) return path;
+                if (Directory.Exists(path)) return RtpImport.FindRoot(path, pGeneration) ?? path;
             }
         }
         catch (Exception) { }

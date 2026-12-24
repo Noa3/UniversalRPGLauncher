@@ -51,6 +51,8 @@ public static class RtpDialog
 		/// <summary>Und der Benutzer will die Laufzeit.</summary>
 		Laden,
 
+		Importieren,
+
 		/// <summary>Und der Benutzer startet ohne.</summary>
 		Trotzdem,
 
@@ -62,12 +64,20 @@ public static class RtpDialog
 		Node pParent, GameLibrary.GameEntry pSpiel, RtpPruefer.Ergebnis pBedarf)
 	{
 		// Test hook for scripted runs: answer without showing the dialog.
-		if (System.Environment.GetEnvironmentVariable("URPG_RTP_ANSWER") == "without") return Antwort.Trotzdem;
+		var hook = System.Environment.GetEnvironmentVariable("URPG_RTP_ANSWER");
+		if (hook == "without") return Antwort.Trotzdem;
+		if (hook == "import") return Antwort.Importieren;
 		var gewaehlt = Antwort.Abbrechen;
 		var dialog = new ConfirmationDialog();
 		dialog.Title = Tr("RTP_DIALOG_TITLE");
 		dialog.DialogText = Text(pSpiel, pBedarf);
 		dialog.OkButtonText = Tr("RTP_DIALOG_DOWNLOAD");
+		// A download that cannot work on this device is not offered: the three Inno Setup RTPs need a tool that is not shipped.
+		var kannLaden = !RtpArchivFakten.Alle().TryGetValue(pBedarf.EngineId, out var fakt)
+			|| fakt.Form == RtpArchivForm.Zip
+			|| System.IO.File.Exists(InnoAufbereiter.StandardPfad());
+		if (!kannLaden) dialog.GetOkButton().Visible = false;
+		dialog.AddButton(Tr("RTP_DIALOG_IMPORT"), false, "import");
 		dialog.CancelButtonText = Tr("RTP_DIALOG_CANCEL");
 
 		// **Und "trotzdem starten"  ist  ein  eigener  Knopf,  und
@@ -77,6 +87,7 @@ public static class RtpDialog
 		dialog.AddButton(Tr("RTP_DIALOG_START_WITHOUT"), false, "without");
 		dialog.CustomAction += pAction =>
 		{
+			if (pAction.ToString() == "import") { gewaehlt = Antwort.Importieren; dialog.Hide(); return; }
 			if (pAction.ToString() != "without") return;
 			gewaehlt = Antwort.Trotzdem;
 			dialog.Hide();
@@ -117,12 +128,17 @@ public static class RtpDialog
 			? $"{fakt.Bytes / 1024.0 / 1024.0:0.0} MB"
 			: "";
 
-		return Tr("RTP_DIALOG_BODY")
+		return Tr(KannLaden(pBedarf) ? "RTP_DIALOG_BODY" : "RTP_DIALOG_BODY_IMPORT")
 			.Replace("{game}", pSpiel.Title)
 			.Replace("{engine}", pSpiel.Detection.GetEngineName())
 			.Replace("{rtp}", FriendlyName(pBedarf.Nennung))
 			.Replace("{size}", groesse);
 	}
+
+	private static bool KannLaden(RtpPruefer.Ergebnis pBedarf) =>
+		!RtpArchivFakten.Alle().TryGetValue(pBedarf.EngineId, out var fakt)
+		|| fakt.Form == RtpArchivForm.Zip
+		|| System.IO.File.Exists(InnoAufbereiter.StandardPfad());
 
 	private static string FriendlyName(string pKey) => pKey switch
 	{

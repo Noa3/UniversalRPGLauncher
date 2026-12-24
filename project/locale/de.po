@@ -471,4 +471,25 @@ msgstr "{count} Spielstand-Platz/Plätze importiert."
 
 
 msgid "RTP_STILL_MISSING"
-msgstr "Ohne Laufzeitpaket gestartet: fehlende Bilder, Karten oder Töne sind zu erwarten. Mit \"Spiel starten\" erneut starten und \"Herunterladen und entpacken\" wählen."
+msgstr "Ohne Laufzeitpaket gestartet: fehlende Bilder, Karten oder Töne sind zu erwarten. Mit erneutem Start des Spiels können Sie \"RTP-Ordner oder ZIP importieren\" wählen (oder \"Herunterladen und entpacken\", wo angeboten)."
+
+msgid "RTP_DIALOG_IMPORT"
+msgstr "RTP-Ordner oder ZIP importieren..."
+
+msgid "RTP_DIALOG_BODY_IMPORT"
+msgstr "{game} wurde mit {engine} erstellt und braucht die Laufzeit {rtp}. Diese lässt sich von hier nicht herunterladen. Wenn Sie sie haben (auf einem PC installiert oder aus dem Installer entpackt), wählen Sie unter Import ihren Ordner oder eine ZIP davon; der Launcher kopiert sie nur. Ohne sie bleiben Karten eventuell schwarz, oder das Spiel bricht mit einer Meldung über fehlende Dateien ab."
+
+msgid "RTP_IMPORT_PICK"
+msgstr "RTP-Ordner oder ZIP wählen"
+
+msgid "RTP_IMPORT_OK"
+msgstr "RTP importiert."
+
+msgid "RTP_IMPORT_NORTP"
+msgstr "Dort wurde keine RTP gefunden. Wählen Sie den Ordner, der die RTP-Ordner enthält (CharSet und ChipSet, oder Graphics und Audio), oder eine ZIP davon."
+
+msgid "RTP_IMPORT_NOTZIP"
+msgstr "Diese Datei ist keine ZIP. Wählen Sie einen Ordner oder eine ZIP des RTP-Ordners."
+
+msgid "RTP_IMPORT_FAILED"
+msgstr "Die RTP konnte nicht importiert werden."

@@ -1091,6 +1091,27 @@ _mzAudio = new MzAudioOutput();
 
 	private string _rtpHint = "";
 
+	/// <summary>Lets the player pick the folder or ZIP of an RTP they already have.</summary>
+	private async System.Threading.Tasks.Task<string> PickRtpSource()
+	{
+		var hookPath = System.Environment.GetEnvironmentVariable("URPG_RTP_IMPORT");
+		if (!string.IsNullOrEmpty(hookPath)) return hookPath;
+		var tcs = new System.Threading.Tasks.TaskCompletionSource<string>();
+		var dialog = new FileDialog
+		{
+			Title = Tr("RTP_IMPORT_PICK"), FileMode = FileDialog.FileModeEnum.OpenAny,
+			Access = FileDialog.AccessEnum.Filesystem, UseNativeDialog = true,
+		};
+		dialog.FileSelected += p => tcs.TrySetResult(p);
+		dialog.DirSelected += p => tcs.TrySetResult(p);
+		dialog.Canceled += () => tcs.TrySetResult("");
+		AddChild(dialog);
+		dialog.PopupCenteredRatio(0.7f);
+		var result = await tcs.Task;
+		dialog.QueueFree();
+		return result;
+	}
+
 	private void ApplyRenderFrameRate(int pFramesPerSecond)
 	{
 		if (pFramesPerSecond <= 0 || _appliedRenderFps == pFramesPerSecond) return;
@@ -1725,7 +1746,22 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 			{
 				var gewaehlt = await RtpDialog.Fragen(this, game, bedarf);
 				if (_closing || gewaehlt == RtpDialog.Antwort.Abbrechen) return;
-				if (gewaehlt == RtpDialog.Antwort.Laden)
+				if (gewaehlt == RtpDialog.Antwort.Importieren)
+				{
+					var quelle = await PickRtpSource();
+					if (_closing || string.IsNullOrEmpty(quelle)) return;
+					var ziel = ProjectSettings.GlobalizePath(RtpAblage.Benutzer(bedarf.EngineId));
+					var fehler = await System.Threading.Tasks.Task.Run(() => RtpImport.Import(quelle, bedarf.EngineId, ziel));
+					if (fehler != null)
+					{
+						_status.Text = Tr(fehler.StartsWith("NORTP") ? "RTP_IMPORT_NORTP" : fehler.StartsWith("NOTZIP") ? "RTP_IMPORT_NOTZIP" : "RTP_IMPORT_FAILED")
+							+ (fehler.StartsWith("IO:") ? "\n" + fehler[3..] : "");
+						return;
+					}
+					_status.Text = Tr("RTP_IMPORT_OK");
+					if (RtpPruefer.Pruefe(game.Detection.RtpDependency).Fehlt) { _status.Text = Tr("RTP_IMPORT_NORTP"); return; }
+				}
+				else if (gewaehlt == RtpDialog.Antwort.Laden)
 				{
 					_status.Text = Tr("RTP_STATUS_WORKING");
 					var ziel = ProjectSettings.GlobalizePath(RtpAblage.Benutzer(bedarf.EngineId));

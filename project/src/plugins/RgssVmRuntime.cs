@@ -120,7 +120,7 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
                 foreach (var ort in UniversalRPG.Rtp.RtpAblage.Orte(rtpKey))
                 {
                     var path = ort.StartsWith("user://", StringComparison.Ordinal) ? Godot.ProjectSettings.GlobalizePath(ort) : ort;
-                    if (Directory.Exists(path)) found.Add(path);
+                    if (Directory.Exists(path)) found.Add(UniversalRPG.Rtp.RtpImport.FindRoot(path, rtpKey) ?? path);
                 }
                 RtpRoots = found;
             }
