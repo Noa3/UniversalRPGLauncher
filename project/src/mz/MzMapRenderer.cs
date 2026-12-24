@@ -210,7 +210,8 @@ public sealed class MzMapRenderer
         MzValue pMap,
         IReadOnlyList<Rm2kIndexedImage?> pBlätter,
         Rm2kPixelBuffer pPixels,
-        out string pWhy)
+        out string pWhy,
+        IReadOnlyList<MzRgbaImage?>? pTrueColour = null)
     {
         pWhy = "";
         if (pMap == null || pMap.Kind != MzKind.Object)
@@ -262,8 +263,9 @@ public sealed class MzMapRenderer
         // stepped six numbers per cell read the right tile for the first cell
         // and a different one for every cell after it.**
         //
-        // **And there are four tile layers, drawn bottom to top.** Measured
-        // at `Game_Map.prototype.layeredTiles`:
+        // **And there are four tile layers.** Measured
+        // at `Game_Map.prototype.layeredTiles` (top first, for passability;
+        // `ShaderTilemap._paintTiles` draws z0 to z3):
         //
         //     for (let i = 0; i < 4; i++) tiles.push(this.tileId(x, y, 3 - i));
         //
@@ -277,7 +279,11 @@ public sealed class MzMapRenderer
         {
             for (var x = 0; x < breite; x++)
             {
-                for (var ebene = 3; ebene >= 0; ebene--)
+                // Bottom to top: z0 (ground) first, z3 last. `layeredTiles`
+                // lists them top first, because the engine asks about
+                // passability that way; drawing in that order put the ground
+                // over every decoration and upper tile.
+                for (var ebene = 0; ebene <= 3; ebene++)
                 {
                     var kachel = felder[ebene * flaeche + y * breite + x].IntOr(0);
                     if (kachel <= 0)
@@ -293,13 +299,13 @@ public sealed class MzMapRenderer
                     {
                         BlitAutotile(
                             pBlätter, kachel, x * TilePixels, y * TilePixels,
-                            pPixels);
+                            pPixels, pTrueColour);
                     }
                     else
                     {
                         BlitTile(
                             pBlätter, kachel, x * TilePixels, y * TilePixels,
-                            pPixels);
+                            pPixels, pTrueColour);
                     }
                 }
             }
@@ -466,7 +472,8 @@ public sealed class MzMapRenderer
         int pTileId,
         int pX,
         int pY,
-        Rm2kPixelBuffer pPixels)
+        Rm2kPixelBuffer pPixels,
+        IReadOnlyList<MzRgbaImage?>? pTrueColour = null)
     {
         if (!IsAutotile(pTileId) || pTileId >= TileIdMax)
         {
@@ -546,12 +553,14 @@ public sealed class MzMapRenderer
             }
         }
 
-        if (blatt >= pBlätter.Count || pBlätter[blatt] == null)
+        var echt = pTrueColour != null && blatt < pTrueColour.Count
+            ? pTrueColour[blatt] : null;
+        if (blatt >= pBlätter.Count || (pBlätter[blatt] == null && echt == null))
         {
             return false;
         }
 
-        var bild = pBlätter[blatt]!;
+        var bild = pBlätter[blatt];
         var quadranten = tabelle[shape];
         var halb = TilePixels / 2;
         for (var i = 0; i < 4; i++)
@@ -560,7 +569,7 @@ public sealed class MzMapRenderer
             var qsy = quadranten[i * 2 + 1];
             BlitRect(
                 bild, (bx * 2 + qsx) * halb, (by * 2 + qsy) * halb,
-                pX + (i % 2) * halb, pY + (i / 2) * halb, halb, pPixels);
+                pX + (i % 2) * halb, pY + (i / 2) * halb, halb, pPixels, echt);
         }
 
         return true;
@@ -568,14 +577,34 @@ public sealed class MzMapRenderer
 
     /// <summary>And one square region of a sheet onto the buffer.</summary>
     private static void BlitRect(
-        Rm2kIndexedImage pBild,
+        Rm2kIndexedImage? pBild,
         int pQuelleX,
         int pQuelleY,
         int pZielX,
         int pZielY,
         int pKante,
-        Rm2kPixelBuffer pPixels)
+        Rm2kPixelBuffer pPixels,
+        MzRgbaImage? pEcht = null)
     {
+        if (pEcht != null)
+        {
+            for (var dy = 0; dy < pKante; dy++)
+            {
+                for (var dx = 0; dx < pKante; dx++)
+                {
+                    PutTrue(pEcht, pQuelleX + dx, pQuelleY + dy,
+                        pZielX + dx, pZielY + dy, pPixels);
+                }
+            }
+
+            return;
+        }
+
+        if (pBild == null)
+        {
+            return;
+        }
+
         for (var dy = 0; dy < pKante; dy++)
         {
             var quelleY = pQuelleY + dy;
@@ -602,13 +631,66 @@ public sealed class MzMapRenderer
         }
     }
 
+    /// <summary>
+    /// One pixel of a true colour sheet, composited over what is already
+    /// there. The indexed path has no alpha, so every transparent pixel of an
+    /// RGBA tileset became opaque (black boxes around trees and walls).
+    /// </summary>
+    private static void PutTrue(
+        MzRgbaImage pSheet, int pSx, int pSy, int pX, int pY, Rm2kPixelBuffer pPixels)
+    {
+        if (pSx < 0 || pSy < 0 || pSx >= pSheet.Width || pSy >= pSheet.Height
+            || pX < 0 || pY < 0 || pX >= pPixels.Width || pY >= pPixels.Height)
+        {
+            return;
+        }
+
+        var s = (pSy * pSheet.Width + pSx) * 4;
+        var alpha = pSheet.Pixels[s + 3];
+        if (alpha == 0)
+        {
+            return;
+        }
+
+        var d = (pY * pPixels.Width + pX) * 4;
+        var dst = pPixels.Pixels;
+        if (alpha == 255 || dst[d + 3] == 0)
+        {
+            dst[d] = pSheet.Pixels[s];
+            dst[d + 1] = pSheet.Pixels[s + 1];
+            dst[d + 2] = pSheet.Pixels[s + 2];
+            dst[d + 3] = alpha;
+            return;
+        }
+
+        var inv = 255 - alpha;
+        for (var c = 0; c < 3; c++)
+        {
+            dst[d + c] = (byte)((pSheet.Pixels[s + c] * alpha + dst[d + c] * inv) / 255);
+        }
+
+        dst[d + 3] = (byte)Math.Max((int)dst[d + 3], (int)alpha);
+    }
+
     private static void BlitTile(
         IReadOnlyList<Rm2kIndexedImage?> pBlätter,
         int pTileId,
         int pX,
         int pY,
-        Rm2kPixelBuffer pPixels)
+        Rm2kPixelBuffer pPixels,
+        IReadOnlyList<MzRgbaImage?>? pTrueColour = null)
     {
+        {
+            var (b0, c0, r0) = TileCell(pTileId);
+            if (pTrueColour != null && b0 >= 0 && b0 < pTrueColour.Count
+                && pTrueColour[b0] != null)
+            {
+                BlitRect(null, c0 * TilePixels, r0 * TilePixels, pX, pY,
+                    TilePixels, pPixels, pTrueColour[b0]);
+                return;
+            }
+        }
+
         // **And the tile number is decoded the way the engine decodes it.**
         // Measured at `Tilemap.prototype._addNormalTile`:
         //

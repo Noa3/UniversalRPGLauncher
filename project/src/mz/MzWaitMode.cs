@@ -187,4 +187,12 @@ public enum MzWaitMode
     /// </para>
     /// </remarks>
     Scroll = 8,
+
+    /// <summary>
+    /// Held while a choice is open. The engine's 102 sets the wait mode
+    /// <c>"message"</c>, whose condition is <c>$gameMessage.isBusy()</c> and
+    /// therefore includes the open choice; here the choice is its own
+    /// condition, because the answer also decides which branch runs next.
+    /// </summary>
+    Choice = 9,
 }

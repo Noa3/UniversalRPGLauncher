@@ -1118,7 +1118,7 @@ _mzAudio = new MzAudioOutput();
 			// steht (`Scene_Title.commandWindowRect`) und wie hoch eine Zeile
 			// ist (`Window_Base.lineHeight`), und die Ansicht skaliert es mit
 			// dem Bild.
-			if (mz.MenuVisible && mz.MenuCommands.Count > 0)
+			if (mz.MenuVisible && mz.CurrentMenuCommands.Count > 0)
 			{
 				// **Und das Menue hat ein eigenes Fenster, an der Stelle, die
 				// `Scene_Menu` ihm gibt** -- gemessen `(1040, 52, 240, 608)`
@@ -1127,7 +1127,7 @@ _mzAudio = new MzAudioOutput();
 					mz.MenuWindow.X, mz.MenuWindow.Y,
 					mz.MenuWindow.Width, mz.MenuWindow.Height,
 					MzEngineRuntime.WindowLineHeight,
-					mz.MenuCommands, mz.MenuIndex);
+					mz.CurrentMenuCommands, mz.CurrentMenuIndex);
 			}
 			else if (mz.TitleVisible && mz.TitleCommands.Count > 0)
 			{
@@ -1659,6 +1659,8 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 			// Spiel unter seinem eigenen Datenverzeichnis.
 			if (_launcher.ActiveRuntime is MzEngineRuntime mzRuntime)
 			{
+				// A player confirms every message; only audits let them close alone.
+				mzRuntime.AutoAdvanceDialogue = false;
 				mzRuntime.SaveDirectory = Path.Combine(
 					GameLibrary.SaveRoot,
 					UniversalRPG.Core.GameSaveStore.GameIdFor("mz", game.Title, game.Path));

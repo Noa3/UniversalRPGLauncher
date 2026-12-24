@@ -789,6 +789,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         }
 
         var ergebnis = new List<Rm2kIndexedImage?>();
+        var wahre = new Dictionary<int, MzRgbaImage?>();
         if (_tilesetNames.TryGetValue(pTilesetId, out var namen))
         {
             var schluessel = EncryptionKey();
@@ -811,6 +812,10 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
                         {
                             Rm2kIndexedImage.TryParse(
                                 bild, out decodiert, out var _);
+                            if (MzRgbaImage.TryParse(bild, out var echt, out var _))
+                            {
+                                wahre[ergebnis.Count] = echt;
+                            }
                         }
                         if (decodiert != null)
                         {
@@ -824,6 +829,8 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         }
 
         _tilesetSheets[pTilesetId] = ergebnis;
+        _tilesetTrueColour[pTilesetId] = Enumerable.Range(0, ergebnis.Count)
+            .Select(i => wahre.TryGetValue(i, out var w) ? w : null).ToList();
         return ergebnis;
     }
 
@@ -1232,11 +1239,25 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     public void ReadMenuWindows()
     {
         var kante = MainCommandWidth;
-        var oben = MenuButtonAreaHeight;
-        var hoehe = ScreenHeight - MenuButtonAreaHeight;
+        var mv = _generation.Contains("mv", StringComparison.OrdinalIgnoreCase)
+            && !_generation.Contains("mz", StringComparison.OrdinalIgnoreCase);
+
+        // MV's Scene_Menu has no button area on top and puts the command and
+        // gold windows on the left with the status window to their right; MZ
+        // reserves a button strip and mirrors the layout.
+        var oben = mv ? 0 : MenuButtonAreaHeight;
+        var hoehe = ScreenHeight - oben;
         // **Und `calcWindowHeight(1, true)` ist `Window_Selectable.fittingHeight(1)`**
         // und das ist `numLines * lineHeight + padding * 2`.
         var goldHoehe = WindowLineHeight + WindowPadding * 2;
+
+        if (mv)
+        {
+            MenuWindow = new Window(0, oben, kante, hoehe - goldHoehe);
+            MenuGoldWindow = new Window(0, oben + hoehe - goldHoehe, kante, goldHoehe);
+            MenuStatusWindow = new Window(kante, oben, ScreenWidth - kante, hoehe);
+            return;
+        }
 
         MenuWindow = new Window(
             ScreenWidth - kante, oben, kante, hoehe - goldHoehe);
@@ -1332,6 +1353,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     /// </remarks>
     public void CloseMenu()
     {
+        _saveFromEvent = false;
         BefehlsTatsachen.Menu = MzMenuState.Closed;
         MenuIndex = 0;
         _subMenuIndex = 0;
@@ -1400,6 +1422,37 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     private int _subMenuIndex = 0;
     private IReadOnlyList<string> _subMenuCommands = Array.Empty<string>();
     private IReadOnlyList<string> _subMenuSymbols = Array.Empty<string>();
+
+    private int MenuPageSize =>
+        Math.Max(1, (MenuWindow.Height - 2 * WindowPadding) / WindowLineHeight);
+
+    /// <summary>
+    /// The lines of the open menu or sub menu that fit its window, scrolled so
+    /// that the cursor is on screen.
+    /// </summary>
+    public IReadOnlyList<string> CurrentMenuCommands
+    {
+        get
+        {
+            var all = GetCurrentMenuCommands();
+            var size = MenuPageSize;
+            return all.Count <= size
+                ? all
+                : all.Skip(GetCurrentMenuIndex() / size * size).Take(size).ToList();
+        }
+    }
+
+    /// <summary>The cursor position inside <see cref="CurrentMenuCommands"/>.</summary>
+    public int CurrentMenuIndex
+    {
+        get
+        {
+            var size = MenuPageSize;
+            return GetCurrentMenuCommands().Count <= size
+                ? GetCurrentMenuIndex()
+                : GetCurrentMenuIndex() % size;
+        }
+    }
 
     private IReadOnlyList<string> GetCurrentMenuCommands()
     {
@@ -1487,36 +1540,21 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
             return true;
         }
 
-        // Handle Save submenu - slot selection and save/load
-        if (BefehlsTatsachen.Menu == MzMenuState.Save)
+        // Handle Save submenu: confirming a file saves into it.
+        if (BefehlsTatsachen.Menu == MzMenuState.Save && pSymbol.StartsWith("slot"))
         {
-            if (pSymbol.StartsWith("slot"))
+            _saveSlotIndex = int.Parse(pSymbol.Substring(4)) - 1;
+            var result = Speichern(_saveSlotIndex + 1);
+            Facts.Notices.Add(result);
+            MenuReport = SaveProblem.Length == 0
+                ? $"saved to file {_saveSlotIndex + 1}" : SaveProblem;
+            if (SaveProblem.Length == 0)
             {
-                // Slot selected - store which slot
-                _saveSlotIndex = int.Parse(pSymbol.Substring(4)) - 1;
-                return true;
+                // Scene_Save.onSaveSuccess pops the scene: back to the map.
+                CloseMenu();
             }
-            if (pSymbol == "save")
-            {
-                var result = Speichern(_saveSlotIndex + 1);
-                Facts.Notices.Add(result);
-                return true;
-            }
-            if (pSymbol == "load")
-            {
-                var result = Laden(_saveSlotIndex + 1);
-                if (!string.IsNullOrEmpty(result) && !result.StartsWith("saved"))
-                {
-                    Facts.Notices.Add(result);
-                }
-                else
-                {
-                    // Close menu and return to game
-                    CloseSubMenu();
-                    Facts.Notices.Add("game loaded from slot " + (_saveSlotIndex + 1));
-                }
-                return true;
-            }
+
+            return true;
         }
 
         // Handle GameEnd submenu
@@ -1540,6 +1578,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     }
 
     private int _saveSlotIndex = 0;
+    private bool _saveFromEvent;
 
     private void OpenItemMenu()
     {
@@ -1603,28 +1642,21 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
 
     private void OpenSaveMenu()
     {
-        // Scene_Save: save screen with slots from managed save directory
-        var saveDir = Path.Combine(
-            GameLibrary.SaveRoot,
-            Uri.EscapeDataString(_game.GameDirectory));
-        var slots = MzSaveStore.Slots(saveDir, _generation);
+        // Scene_Save: one line per file; confirming a line saves into it.
+        var slots = MzSaveStore.Slots(SaveDirectory, _generation);
         var cmds = new List<string>();
         var syms = new List<string>();
         for (int i = 1; i <= MzSaveStore.MaxSavefiles; i++)
         {
-            var hasSave = slots.Contains(i);
-            var label = hasSave ? $"Slot {i}" : $"Slot {i} (empty)";
-            cmds.Add(label);
+            cmds.Add(slots.Contains(i) ? $"File {i}" : $"File {i} (empty)");
             syms.Add("slot" + i);
         }
-        cmds.Add("Save");
-        cmds.Add("Load");
-        syms.Add("save");
-        syms.Add("load");
+
         _subMenuCommands = cmds.ToArray();
         _subMenuSymbols = syms.ToArray();
         BefehlsTatsachen.Menu = MzMenuState.Save;
-        _subMenuIndex = 0;
+        _subMenuIndex = Math.Min(Math.Max(0, slots.Count == 0 ? 0 : slots.Max()), cmds.Count - 1);
+        if (slots.Count == 0) _subMenuIndex = 0;
         _saveSlotIndex = 0;
         Facts.Notices.Add("opened Save menu");
     }
@@ -1868,10 +1900,9 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         TitleCommandSource = "the engine's own commands, and nothing else";
 
         // **Und "Continue" wird hinzugefuegt, wenn es Speicherstaende gibt.**
-        var saveDir = Path.Combine(
-            GameLibrary.SaveRoot,
-            Uri.EscapeDataString(_game.GameDirectory));
-        var saveSlots = MzSaveStore.Slots(saveDir, _generation);
+        // The same directory Speichern writes to; a different one here made
+        // "Continue" blind to every save the player had made.
+        var saveSlots = MzSaveStore.Slots(SaveDirectory, _generation);
         if (saveSlots.Count > 0)
         {
             befehle.Insert(1, Begriff(19, "Continue"));
@@ -2227,10 +2258,9 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
             return false;
         }
 
-        var saveDir = Path.Combine(
-            GameLibrary.SaveRoot,
-            Uri.EscapeDataString(_game.GameDirectory));
-        var saveSlots = MzSaveStore.Slots(saveDir, _generation);
+        // The same directory Speichern writes to; a different one here made
+        // "Continue" blind to every save the player had made.
+        var saveSlots = MzSaveStore.Slots(SaveDirectory, _generation);
         if (saveSlots.Count == 0)
         {
             TitleProblem = "no save to continue";
@@ -2240,9 +2270,9 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         // Load the most recent save (highest slot number with a save)
         var latestSlot = saveSlots.Max();
         var loadResult = Laden(latestSlot);
-        if (!string.IsNullOrEmpty(loadResult) && !loadResult.StartsWith("saved"))
+        if (SaveProblem.Length > 0)
         {
-            TitleProblem = loadResult;
+            TitleProblem = SaveProblem;
             return false;
         }
 
@@ -2377,6 +2407,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         // reason a game with 168 named sheets starts on the ones it
         // paints, and not on all of them.
         var blaetter = SheetsOf(tilesetId);
+        var wahreBlaetter = _tilesetTrueColour.GetValueOrDefault(tilesetId);
 
         var breite = karte.Root.Member("width")?.IntOr(0) ?? 0;
         var hoehe = karte.Root.Member("height")?.IntOr(0) ?? 0;
@@ -2390,7 +2421,8 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         var pixel = new Rm2kPixelBuffer(
             breite * MzMapRenderer.TilePixels,
             hoehe * MzMapRenderer.TilePixels);
-        if (!new MzMapRenderer().Paint(karte.Root, blaetter, pixel, out var warum))
+        if (!new MzMapRenderer().Paint(
+                karte.Root, blaetter, pixel, out var warum, wahreBlaetter))
         {
             PaintReason = warum;
             return false;
@@ -2681,6 +2713,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         }
 
         var ereignisse = karte.Root.Member("events")?.Items;
+
         if (ereignisse == null)
         {
             return "the map has no events, and a map with no events has no"
@@ -4021,8 +4054,30 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
             // Nachbarn gelegt hat.
             MzWaitMode.Animation =>
                 !AnimationLaeuft(pInterpretierer.AnimationCharacterId),
+            MzWaitMode.Choice => ChoiceAnswered(pInterpretierer),
             _ => WaitBeantwortet(pModus),
         };
+    }
+
+    /// <summary>
+    /// A page waiting on a choice resumes once the player has answered, at the
+    /// body of the option chosen.
+    /// </summary>
+    private bool ChoiceAnswered(MzInterpreter pInterpreter)
+    {
+        if (Facts.ChoicePending)
+        {
+            return false;
+        }
+
+        if (!pInterpreter.ApplyChoiceAnswer(Facts.ChoiceResult))
+        {
+            pInterpreter.Stop(
+                MzStep.Refused,
+                $"the answer {Facts.ChoiceResult} is not an option of the choice");
+        }
+
+        return true;
     }
 
     /// <summary>Whether any figure still has its route forced.</summary>
@@ -4413,8 +4468,27 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     /// that comes <em>after</em> the window opened.
     /// </para>
     /// </remarks>
+    /// <summary>
+    /// Whether a message closes itself a few frames after it opened. True is
+    /// what the automated audits need (nobody presses a key); an interactive
+    /// player sets it false, so a message stays until the player confirms.
+    /// </summary>
+    public bool AutoAdvanceDialogue { get; set; } = true;
+
+    /// <summary>Whether an event page is running right now.</summary>
+    public bool EventRunning => Laeufer.Count > 0;
+
+    /// <summary>What the running pages wait for, for diagnostics.</summary>
+    public string EventReport => string.Join("; ", Laeufer.Select(
+        p => $"event {p.Key}: index {p.Value.Index}, {p.Value.WaitMode}, {p.Value.Reason}"));
+
     private void LoeseDialoge()
     {
+        if (!AutoAdvanceDialogue)
+        {
+            return;
+        }
+
         if (!Laeufer.Values.Any(i => i != null
             && i.WaitMode == MzWaitMode.Message))
         {
@@ -4512,7 +4586,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
             // stehen bleibt, ist der Unterschied zwischen dem Motor und
             // diesem Leser.**
             var menueOffen = MenuVisible;
-            if (menueOffen && !_menueWarOffen)
+            if (menueOffen && !_menueWarOffen && MainMenuVisible)
             {
                 OpenMenu();
             }
@@ -4680,7 +4754,11 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
 
             if (liste == null)
             {
-                continue;
+                // The page started on another map and did a Transfer Player;
+                // the engine's one map interpreter survives the map change and
+                // goes on with its own list. Without this the rest of such an
+                // event never ran and blocked the menu for good.
+                liste = warte.Commands.ToArray();
             }
             var fort = _runner.Run(
                 liste, Facts, CurrentMapId, paar.Key, Random,
@@ -6656,7 +6734,17 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
                 case UniversalRPG.Rm2k.Input.Rm2kInputAction.Confirm:
                     return ChooseMenuCommand();
                 case UniversalRPG.Rm2k.Input.Rm2kInputAction.Cancel:
-                    CloseMenu();
+                    // A sub scene pops back to the main menu; the save screen an
+                    // event opened (352) pops back to the map.
+                    if (SubMenuVisible && !_saveFromEvent)
+                    {
+                        CloseSubMenu();
+                    }
+                    else
+                    {
+                        CloseMenu();
+                    }
+
                     return true;
                 case UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveDown:
                     return MoveMenuCursor(1);
@@ -6718,6 +6806,20 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
             // waere weg, bevor jemand ihn liest.
             _keys.Ok();
             return true;
+        }
+
+        // Scene_Map.updateCallMenu: the cancel key (or the menu key) opens the
+        // main menu when no event runs, nothing is said and the game allows it.
+        if (pAction is UniversalRPG.Rm2k.Input.Rm2kInputAction.Cancel
+            or UniversalRPG.Rm2k.Input.Rm2kInputAction.Menu)
+        {
+            if (Facts.Spiel.MenuEnabled && !EventRunning && !MessageHoldsPlayer)
+            {
+                OpenMenu();
+                return true;
+            }
+
+            return false;
         }
 
         var richtung = MzSpielerZug.RichtungFuer(pAction);
@@ -7015,8 +7117,22 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         var bestaetigt = _keys.Pressed.Contains("ok")
             || _keys.Pressed.Contains("cancel");
 
+        // A key that arrives while a page is running belongs to that page (it
+        // closes the message the page waits on). Without this, the same press
+        // that ended the last message also started the event again.
+        var seiteLief = Laeufer.Count > 0;
         var fort = Tick();
         _keys.FrameEnde();
+
+        // 352 Open Save Screen pushed Scene_Save; show the save menu and
+        // return to the scene it came from, so the player can come back out.
+        if (Facts.Szene.Current == "Scene_Save" && !Facts.MessageBusy
+            && !MenuVisible)
+        {
+            Facts.Szene.GeheZu("Scene_Map");
+            OpenSaveMenu();
+            _saveFromEvent = true;
+        }
 
         //
         // **Und nicht, solange ein Dialog offen ist** -- **denn dann
@@ -7037,7 +7153,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         // stopped: waiting 0 frames at code 101` 19.797 Mal**,
         // **wobei der Dialog die ganze Zeit offen und sichtbar war
         // (`busy=True vis=True`) und der Index nie vorrueckte.**
-        if (bestaetigt && !Facts.MessageBusy && !Facts.ChoicePending
+        if (bestaetigt && !seiteLief && !Facts.MessageBusy && !Facts.ChoicePending
             && Laeufer.Count == 0)
         {
             // **And this is `triggerButtonAction`, and it asks two tiles.**
@@ -7615,6 +7731,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     /// The decoded sheets, by tileset, filled the first time a map asks.
     /// </summary>
     private readonly Dictionary<int, List<Rm2kIndexedImage?>> _tilesetSheets = new();
+    private readonly Dictionary<int, List<MzRgbaImage?>> _tilesetTrueColour = new();
 
     private static bool IsMap(string pRelativePath)
     {

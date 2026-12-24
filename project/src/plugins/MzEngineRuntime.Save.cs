@@ -66,7 +66,16 @@ public sealed partial class MzEngineRuntime
     public string SaveDirectory
     {
         get => _saveDirectory ?? Path.Combine(GameDirectory, "save");
-        set => _saveDirectory = value;
+        set
+        {
+            _saveDirectory = value;
+            // The launcher assigns the managed directory after the runtime has
+            // started; the title's Continue entry depends on it.
+            if (TitleVisible)
+            {
+                ReadTitleCommands();
+            }
+        }
     }
 
     /// <summary>
