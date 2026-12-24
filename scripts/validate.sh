@@ -31,12 +31,12 @@ find_godot() {
   fi
 
   local candidates=(
-    "$ROOT_DIR/tools/godot/editors/4.7.2/linux-x86_64/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64"
-    "$ROOT_DIR/tools/godot/editors/4.7.2/linux-x86_64/Godot_v4.7.2-stable_linux.x86_64"
-    "$ROOT_DIR/tools/godot/editors/4.7.2/windows-x86_64/Godot_v4.7.2-stable_mono_win64_console.exe"
-    "$ROOT_DIR/tools/godot/editors/4.7.2/windows-x86_64/Godot_v4.7.2-stable_mono_win64.exe"
-    "$ROOT_DIR/Godot_v4.7.2/Godot_v4.7.2-stable_mono_win64_console.exe"
-    "$ROOT_DIR/Godot_v4.7.2/Godot_v4.7.2-stable_mono_win64.exe"
+    "$ROOT_DIR/tools/godot/editors/4.8/linux-x86_64/Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64"
+    "$ROOT_DIR/tools/godot/editors/4.8/linux-x86_64/Godot_v4.8-stable_linux.x86_64"
+    "$ROOT_DIR/tools/godot/editors/4.8/windows-x86_64/Godot_v4.8-stable_mono_win64_console.exe"
+    "$ROOT_DIR/tools/godot/editors/4.8/windows-x86_64/Godot_v4.8-stable_mono_win64.exe"
+    "$ROOT_DIR/Godot_v4.8/Godot_v4.8-stable_mono_win64_console.exe"
+    "$ROOT_DIR/Godot_v4.8/Godot_v4.8-stable_mono_win64.exe"
   )
   local candidate
   for candidate in "${candidates[@]}"; do
@@ -59,8 +59,8 @@ find_godot() {
 }
 
 if ! GODOT="$(find_godot)"; then
-  echo "ERROR: Godot 4.7.2 was not found." >&2
-  echo "Set GODOT_BIN=/absolute/path/to/Godot or install the editor under tools/godot/editors/4.7.2/." >&2
+  echo "ERROR: Godot 4.8 was not found." >&2
+  echo "Set GODOT_BIN=/absolute/path/to/Godot or install the editor under tools/godot/editors/4.8/." >&2
   exit 127
 fi
 

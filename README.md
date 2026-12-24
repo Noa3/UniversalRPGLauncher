@@ -43,16 +43,16 @@ The scanner checks the selected directory and up to two subdirectory levels. Sym
 
 ### Editor/tooling
 
-The repository is pinned to **Godot 4.7.2 stable**. Editor binaries are intentionally not included in the repository/ZIP. Optional local editor locations are documented in [`tools/godot/README.md`](tools/godot/README.md).
+The repository is pinned to **Godot 4.8 stable**. Editor binaries are intentionally not included in the repository/ZIP. Optional local editor locations are documented in [`tools/godot/README.md`](tools/godot/README.md).
 
-The validated/canonical implementation is pure C#/.NET under the Godot 4.7.2 .NET editor. The migration and plugin application wiring are covered by `dotnet build` and the headless C# suite (`151/151` tests passed).
+The validated/canonical implementation is pure C#/.NET under the Godot 4.8 .NET editor. The migration and plugin application wiring are covered by `dotnet build` and the headless C# suite (`151/151` tests passed).
 
 ### Run
 
 Open `project.godot`, then press F6/F5, or on Linux run:
 
 ```bash
-tools/godot/editors/4.7.2/linux-x86_64/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64 --path .
+tools/godot/editors/4.8/linux-x86_64/Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64 --path .
 ```
 
 ### Headless Validation

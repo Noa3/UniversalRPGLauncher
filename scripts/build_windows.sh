@@ -8,13 +8,13 @@ EVIDENCE_DIR="$ROOT_DIR/build/verification"
 
 if [[ -z "${GODOT_BIN:-}" ]]; then
   for candidate in \
-    "$ROOT_DIR/tools/godot/editors/4.7.2/windows-x86_64/Godot_v4.7.2-stable_mono_win64_console.exe" \
-    "$ROOT_DIR/tools/godot/editors/4.7.2/linux-x86_64/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64"; do
+    "$ROOT_DIR/tools/godot/editors/4.8/windows-x86_64/Godot_v4.8-stable_mono_win64_console.exe" \
+    "$ROOT_DIR/tools/godot/editors/4.8/linux-x86_64/Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64"; do
     if [[ -x "$candidate" ]]; then GODOT_BIN="$candidate"; break; fi
   done
 fi
 if [[ -z "${GODOT_BIN:-}" || ! -x "$GODOT_BIN" ]]; then
-  printf '%s\n' 'Set GODOT_BIN to the Godot 4.7.2 .NET editor executable.' >&2
+  printf '%s\n' 'Set GODOT_BIN to the Godot 4.8 .NET editor executable.' >&2
   exit 2
 fi
 export GODOT_BIN

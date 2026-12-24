@@ -1,0 +1,81 @@
+# UniversalRPG — Production Plan (draft for owner review)
+
+> Drafted 2026-12-24. Scope: everything still missing before UniversalRPG can be called production ready.
+> Owner guidance: no strict priorities; the release bar is **safe to run** and **usable by players**.
+> This plan does not replace `KANBAN.md` (work queue) or `execplan/production-readiness.md` (acceptance gates). It groups them into milestones.
+
+## 0. Where the project stands (from README, ROADMAP, PROJECT_STATUS, execplan)
+
+- Godot **.NET** project in `project/`, pinned to Godot 4.7.2 / `net8.0`. Large automated suite (~3000 tests, headless runner, `scripts/validate.sh`).
+- Working: game library and folder scan, bounded ZIP inspection, engine detection (RM95, 2000/2003, XP, VX, VX Ace, MV, MZ, WOLF, Unite), persistence, 7 UI languages, hardened save store.
+- Partial: RM2000/2003 runtime (LCF parsing, events, rendering slices), RGSS (XP/VX/VX Ace) host with Ruby layer, MV/MZ runtime with Jint.
+- **Not playable end to end yet for any engine.** Save UI, battles, menus, audio and plugin/script coverage are incomplete (see `execplan/production-readiness.md`).
+- Release gaps not tracked as milestones elsewhere: Godot 4.8 / .NET 10 migration, Android storage import, signed packages, crash reporting, CI beyond one Linux job, no top-level `LICENSE` file, no release-tested exports.
+
+## Milestones
+
+Each milestone ends with: build + canonical `scripts/validate.sh` green, new tests observed RED then GREEN, README/PROJECT_STATUS claims updated to match reality (never advertise unsupported behaviour).
+
+### M1 — Toolchain: Godot 4.8 + .NET 10
+Godot 4.8 stable shipped 2026-12-10 and requires .NET 10 for C#.
+- `Godot.NET.Sdk/4.8.x`, `TargetFramework net10.0` (project and `tools/save-store-concurrency`), update `scripts/*.sh`, `tools/godot/README.md` (new SHA-256 values), `.github/workflows/validate.yml`, `AGENTS.md` pin, docs.
+- Re-run full suite; fix API changes and the existing 148 build warnings (treat new warnings as errors afterwards).
+- Re-validate export templates for all five platforms.
+- Exit: suite green on Windows and Linux CI, rendered OpenGL probes unchanged.
+- **Measured 2026-12-24 (Linux, headless):** build 0 errors / 148 warnings; 393 suites run. The same 64 suites fail on 4.7.2 + net8.0 (baseline `origin/main`) and on 4.8 + net10.0, so the upgrade introduces no regression. The 64 failures need real games at hard-coded Windows paths (`E:/RPGMakerGames`, `D:/Itch/...`) and are tracked in M2 (make the suite hermetic with redistributable fixtures, or skip with an explicit named reason instead of failing).
+
+### M2 — Engineering baseline (CI, quality, legal)
+- CI matrix: Linux + Windows validation, build artifacts per PR, cached Godot/.NET.
+- Add a root `LICENSE` and finish `THIRD_PARTY_LICENSES.md` (Jint, fonts, fixtures); confirm no Enterbrain/Kadokawa code or assets are bundled.
+- Make `scripts/validate.sh` hermetic: tests that read local commercial games from `E:/` and `D:/` must use bundled legal fixtures or report a named skip; right now 64 suites fail on any machine without those folders.
+- Fuzz harnesses for every binary parser (LCF, PNG, archives) with copyright-free corpora, run in CI.
+- Crash/diagnostic log in app-owned storage with a player-visible "copy report" action; no telemetry without explicit opt-in.
+
+### M3 — Security closure (imported games are untrusted)
+Close the open items in `docs/IMPORT_SECURITY.md` and PROJECT_STATUS risks:
+- Safe archive import: staging directory, path/collision/expansion limits, atomic registration.
+- Script sandboxes (Ruby layer, Jint): capability policy, instruction/memory/recursion limits, watchdog, no host file/network/process access; documented per-game opt-ins.
+- Race-free file confinement (hard links, concurrent replacement) beyond static path checks.
+- Independent security review of the import path and VMs before M9.
+
+### M4 — Persistence and player-facing save/load
+(`K-PROD-SAVE-STATE`, `K-PROD-SAVE-UI`)
+- Complete durable state (screen, timers, actors, party, pictures, vehicles) with refusal of malformed saves before touching live state.
+- Managed per-game save directory; original saves never overwritten; Continue only for loadable slots.
+- Save backup/export/import and conflict-safe device transfer.
+
+### M5 — RM2000/2003 playable end to end
+(`K-PROD-RM2K-RUNTIME`)
+LMT/LDB/LMU full decoding, map and character rendering, event interpreter parity, messages and windows, menus, inventory, battles, audio, transitions, save/load. Acceptance: two or more legally redistributable real games played start to finish, with golden-image and event-trace tests.
+
+### M6 — RGSS: XP, VX, VX Ace (three separate targets)
+(`K-PROD-XP-RUNTIME`, `K-PROD-VX-RUNTIME`, `K-PROD-VXACE-RUNTIME`; see `execplan/rgss-frame-presentation.md`)
+Continuous frame scheduling, rendered pixels, input, audio and saves; the standard scripts and Win32API surface that games actually use. Each engine has its own acceptance game and boundary list.
+
+### M7 — MV / MZ
+(`K-PROD-MVMZ-RUNTIME`)
+Rendering, audio, battle, plugin API surface inside the Jint sandbox, plugin compatibility profiles, durable state and save UI. Document unsupported plugins instead of silently failing.
+
+### M8 — Player experience (usable and accessible)
+(`K-PROD-GUI`)
+- Launcher: finish search/sort/cover/favorites/play time, first-run guidance, clear errors with next steps, localized in all 7 languages.
+- In-game UI: keyboard, mouse, controller and touch navigation; configurable virtual gamepad; scaling modes; pause/settings overlay; audio volume.
+- Accessibility: focus visibility, text scaling, contrast, remappable input.
+- Performance budgets on low-end Android (frame time, memory, load time).
+
+### M9 — Platform release engineering
+- **Android:** Storage Access Framework import (scoped storage), permissions review, keystore signing, AAB/APK, target SDK compliance, device test matrix (low/mid/high, phone and tablet).
+- **Windows / Linux / macOS:** installers or archives, code signing/notarization, update story, first-run test on clean machines.
+- **iOS:** document-picker import, signing and provisioning; decide whether iOS ships in 1.0 (App Store policy on script engines needs review).
+- Release candidate checklist, versioning, changelog, privacy statement.
+
+### M10 — Compatibility hardening and launch
+- Compatibility database from real-game testing; known-issue list shown to players.
+- Beta with external testers; triage; regression suite growth.
+- 1.0 criteria: every claimed engine has a verified complete-gameplay path, all M3 items closed, signed artifacts on every claimed platform.
+
+## Open questions for the owner
+1. Is iOS part of 1.0, or after Android/desktop?
+2. Which engines are mandatory for 1.0 if schedule slips (the plan keeps all, in the order M5, M6, M7)?
+3. Legally redistributable test games or devices you can supply (Android hardware, macOS machine)?
+4. Distribution channel: GitHub releases only, or stores (Play, Steam, App Store)?
