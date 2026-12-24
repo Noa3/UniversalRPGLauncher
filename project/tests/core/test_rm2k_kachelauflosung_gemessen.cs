@@ -37,6 +37,7 @@ namespace UniversalRPG.Tests.Core;
 /// 5143.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny/", "E:/RPGMakerGames/Dragon Destiny/RPG_RT.lmt")]
 public partial class TestRm2kKachelauflosungGemessen : TestBase
 {
     private const string Ldb =

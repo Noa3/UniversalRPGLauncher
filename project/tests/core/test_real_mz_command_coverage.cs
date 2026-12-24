@@ -31,6 +31,7 @@ namespace UniversalRPG.Tests.Core;
 /// the game writes ends in a command that runs.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestRealMzCommandCoverage : TestBase
 {
     private const string Wurzel = "E:/RPGMakerGames/CamelliaCoronation-Win";

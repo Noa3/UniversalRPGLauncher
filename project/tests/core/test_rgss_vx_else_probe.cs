@@ -15,6 +15,7 @@ namespace UniversalRPG.Tests.Core;
 /// 657 maps cannot run without this one script.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Random Dungeon -English Version-/Data")]
 public partial class TestRgssVxElseProbe : TestBase
 {
     private const string Skripte =

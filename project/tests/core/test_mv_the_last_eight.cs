@@ -32,6 +32,7 @@ namespace UniversalRPG.Tests.Core;
 /// third time in this table.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www")]
 public partial class TestMvTheLastEight : TestBase
 {
     private const string Projekt = "D:/Itch/sister/www";

@@ -25,6 +25,7 @@ namespace UniversalRPG.Tests.Core;
 /// a drawn rectangle.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny", "E:/RPGMakerGames/Dragon Destiny/ChipSet/")]
 public partial class TestRm2kAnimationZeichnetPixel : TestBase
 {
     private const string Ldb =

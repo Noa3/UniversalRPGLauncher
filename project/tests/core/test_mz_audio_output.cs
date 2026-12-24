@@ -27,6 +27,7 @@ namespace UniversalRPG.Tests.Core;
 /// it came from.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www")]
 public partial class TestMzAudioOutput : TestBase
 {
     private const string Spiel = "D:/Itch/sister/www";

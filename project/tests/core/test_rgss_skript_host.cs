@@ -29,6 +29,7 @@ namespace UniversalRPG.Tests.Core;
 /// parse and run. <strong>It does not assert a target. It measures.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0/Data")]
 public partial class TestRgssSkriptHost : TestBase
 {
     private const string XpSkripte =

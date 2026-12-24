@@ -25,6 +25,7 @@ namespace UniversalRPG.Tests.Core;
 /// one of the 792 play nothing.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kKampfanimationGemessen : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

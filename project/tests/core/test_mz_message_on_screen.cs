@@ -38,6 +38,7 @@ namespace UniversalRPG.Tests.Core;
 /// so a direction key must reach the player only when nothing is being said.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzMessageOnScreen : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

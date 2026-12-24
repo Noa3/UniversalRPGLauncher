@@ -153,6 +153,7 @@ public sealed class ZaehlHost : IRubyHost
 /// to know what that world needs is to let the scripts ask.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0/Data")]
 public partial class TestRgssHostDemand : TestBase
 {
     private const string XpSkripte =

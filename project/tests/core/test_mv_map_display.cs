@@ -46,6 +46,7 @@ namespace UniversalRPG.Tests.Core;
 /// abfragt.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/NextCloud/Games/Android Games/vhmv/VHMV")]
 public partial class TestMvMapDisplay : TestBase
 {
     private const string Projekt =

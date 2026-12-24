@@ -30,6 +30,7 @@ namespace UniversalRPG.Tests.Core;
 /// counted things.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/js/rpg_objects.js")]
 public partial class TestMvCommandTableAgainstTheEngine : TestBase
 {
     private const string Engine = "D:/Itch/sister/www/js/rpg_objects.js";

@@ -31,6 +31,7 @@ namespace UniversalRPG.Tests.Core;
 /// is a different format entirely.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Heartache 101 v2.5", "E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0")]
 public partial class TestRealXpEngineScripts : TestBase
 {
     private const string Klartext =

@@ -166,7 +166,7 @@ public sealed class RtpRegistry
             }
             matchingProfile = true;
             if (!TryConfinedPath(profile.RootPath, relativePath, out var candidatePath)
-                || !File.Exists(candidatePath)
+                || !TryExistingFile(profile.RootPath, ref candidatePath)
                 || HasReparsePointInPath(profile.RootPath, candidatePath))
             {
                 continue;
@@ -179,6 +179,66 @@ public sealed class RtpRegistry
             matchingProfile
                 ? "No registered RTP profile contains the requested asset."
                 : "No matching RTP profile is registered.");
+    }
+
+    /// <summary>
+    /// True when the file exists. RPG Maker games assume a case-insensitive file system, but
+    /// Linux and Android are case-sensitive, so when the exact spelling is missing each path
+    /// segment is matched ignoring case (exact spelling first, then ordinal order, so the
+    /// result is deterministic). The root itself is never altered, so confinement is unchanged.
+    /// </summary>
+    private static bool TryExistingFile(string pRootPath, ref string pCandidatePath)
+    {
+        if (File.Exists(pCandidatePath))
+        {
+            return true;
+        }
+        try
+        {
+            var root = Path.GetFullPath(pRootPath);
+            var relative = Path.GetRelativePath(root, pCandidatePath);
+            var current = root;
+            var segments = relative.Split(
+                new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                StringSplitOptions.RemoveEmptyEntries);
+            for (var index = 0; index < segments.Length; index++)
+            {
+                var last = index == segments.Length - 1;
+                string? match = null;
+                foreach (var entry in Directory.EnumerateFileSystemEntries(current)
+                    .Select(Path.GetFileName)
+                    .Where(pName => pName != null
+                        && string.Equals(pName, segments[index], StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(pName => pName, StringComparer.Ordinal))
+                {
+                    var full = Path.Combine(current, entry!);
+                    if (last ? File.Exists(full) : Directory.Exists(full))
+                    {
+                        match = full;
+                        break;
+                    }
+                }
+                if (match == null)
+                {
+                    return false;
+                }
+                current = match;
+            }
+            pCandidatePath = current;
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static bool TryGetDirectory(string pPath, out string pFullPath)

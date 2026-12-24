@@ -39,6 +39,7 @@ namespace UniversalRPG.Tests.Core;
 /// what this repository does.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data")]
 public partial class TestMzGameSystemOhneEngine : TestBase
 {
     private const string Wurzel = "D:/Itch/sister/www/data";

@@ -145,7 +145,7 @@ public partial class TestRtpZustimmungIstPflicht : TestBase
     public void Test_DerErsteParameterIstDieZustimmung()
     {
         var quelle = File.ReadAllText(
-            "E:/URPG/project/src/rm2k/rtp/RtpAblauf.cs");
+            ProjectDir + "src/rm2k/rtp/RtpAblauf.cs");
         var stelle = quelle.IndexOf(
             "public Ergebnis FuehreAus(", StringComparison.Ordinal);
         AssertTrue(stelle > 0,
@@ -166,7 +166,7 @@ public partial class TestRtpZustimmungIstPflicht : TestBase
         var aufrufer = 0;
         foreach (var datei in new[]
         {
-            "E:/URPG/project/app/ui/Main.cs",
+            ProjectDir + "app/ui/Main.cs",
         })
         {
             var t = File.ReadAllText(datei);

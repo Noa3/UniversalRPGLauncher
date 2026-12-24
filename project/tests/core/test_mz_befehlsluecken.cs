@@ -35,9 +35,10 @@ namespace UniversalRPG.Tests.Core;
 /// steps over it without naming it, exactly as the engine does.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data", "D:/Itch/sister/www/js/rpg_objects.js")]
 public partial class TestMzBefehlsluecken : TestBase
 {
-    private const string Quelle = "E:/URPG/project/src/mz/";
+    private static readonly string Quelle = ProjectDir + "src/mz/";
 
     private static HashSet<string> AlleNamenImOrdner()
     {

@@ -4,6 +4,8 @@ using UniversalRPG.Web;
 
 namespace UniversalRPG.Tests.Core;
 
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/js/rpg_sprites.js")]
+
 public partial class TestMzBalloonDuration : TestBase
 {
     private const string Spiel = @"D:\Itch\sister\www\js\rpg_sprites.js";

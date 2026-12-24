@@ -25,6 +25,7 @@ namespace UniversalRPG.Tests.Core;
 /// executed: the text is data.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath", "E:/RPGMakerGames/Random Dungeon")]
 public partial class TestRgssCommandSurvey : TestBase
 {
     private const string XpWurzel = "E:/RPGMakerGames/MicroQuest - Beneath"

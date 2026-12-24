@@ -55,6 +55,7 @@ namespace UniversalRPG.Tests.Core;
 /// from two strings this reader writes itself.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/NextCloud/Games/PornGames/SkiesInflateableAdventure", "E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzMenu : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

@@ -64,7 +64,7 @@ public partial class CSharpRunner : Node
 
 		if (_failures.Count == 0)
 		{
-			GD.Print($"All {_total} tests passed");
+			GD.Print($"All {_total} tests passed ({_skipped} suites skipped: external games not present)");
 			Cleanup(Root);
 			GetTree().Quit(0);
 			return;
@@ -77,6 +77,27 @@ public partial class CSharpRunner : Node
 		}
 		Cleanup(Root);
 		GetTree().Quit(_failures.Count);
+	}
+
+	private int _skipped;
+
+	/// <summary>The first path a suite requires that does not exist here, or null.</summary>
+	private static string MissingExternalPath(Type pSuite)
+	{
+		var attribute = (RequiresExternalPathsAttribute)Attribute.GetCustomAttribute(
+			pSuite, typeof(RequiresExternalPathsAttribute));
+		if (attribute == null)
+		{
+			return null;
+		}
+		foreach (var path in attribute.Paths)
+		{
+			if (!System.IO.Directory.Exists(path) && !System.IO.File.Exists(path))
+			{
+				return path;
+			}
+		}
+		return null;
 	}
 
 	private void RunSuites()
@@ -96,6 +117,14 @@ public partial class CSharpRunner : Node
 			if (_nurSuite != null
 				&& !suiteType.Name.Contains(_nurSuite, StringComparison.Ordinal))
 			{
+				continue;
+			}
+
+			var missing = MissingExternalPath(suiteType);
+			if (missing != null)
+			{
+				GD.Print($"SKIPPED {suiteType.Name}: needs {missing}, which is not on this machine");
+				_skipped++;
 				continue;
 			}
 

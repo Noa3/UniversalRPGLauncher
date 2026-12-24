@@ -34,6 +34,7 @@ namespace UniversalRPG.Tests.Core;
 /// <c>_pictureCidArray</c> in three <c>QJ-MPMZLib</c> files.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data")]
 public partial class TestMzGameScreen : TestBase
 {
     private const string Wurzel = "D:/Itch/sister/www/data";

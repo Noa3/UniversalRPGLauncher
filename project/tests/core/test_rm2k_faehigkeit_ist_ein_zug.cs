@@ -23,6 +23,7 @@ namespace UniversalRPG.Tests.Core;
 /// the bank is the source of the scope</strong>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kFaehigkeitIstEinZug : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

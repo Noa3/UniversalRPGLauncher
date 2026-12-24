@@ -16,6 +16,7 @@ namespace UniversalRPG.Tests.Core;
 /// that would be executable in a real game, but the test can only pass when the
 /// bounded inspector and shared backend treat them as metadata.
 /// </summary>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0")]
 public partial class TestRgssRuntime : TestBase
 {
     private const string TempBase = "user://rgss_runtime_test";

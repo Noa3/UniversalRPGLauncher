@@ -36,6 +36,7 @@ namespace UniversalRPG.Tests.Core;
 /// 10111 script commands needs.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/js/rpg_objects.js")]
 public partial class TestMzBefehlsabdeckung : TestBase
 {
     private const string Engine =
@@ -57,7 +58,7 @@ public partial class TestMzBefehlsabdeckung : TestBase
     private static Dictionary<string, int> Tabelle()
     {
         var quelle = File.ReadAllText(
-            "E:/URPG/project/src/mz/MzCommandTable.cs");
+            ProjectDir + "src/mz/MzCommandTable.cs");
         var raus = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (Match m in Regex.Matches(quelle,
             @"public const int (\w+) = (\d+);"))
@@ -71,7 +72,7 @@ public partial class TestMzBefehlsabdeckung : TestBase
     private static HashSet<string> Zweige()
     {
         var quelle = File.ReadAllText(
-            "E:/URPG/project/src/mz/MzCommands.cs");
+            ProjectDir + "src/mz/MzCommands.cs");
         return Regex.Matches(quelle, @"case MzCommandTable\.(\w+):")
             .Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
     }
@@ -195,7 +196,7 @@ public partial class TestMzBefehlsabdeckung : TestBase
         }
 
         var quelle = File.ReadAllText(
-            "E:/URPG/project/src/mz/MzCommands.cs");
+            ProjectDir + "src/mz/MzCommands.cs");
         foreach (var zuweisung in new[]
         {
             "pFacts.PartyMembers.Add(darsteller)",

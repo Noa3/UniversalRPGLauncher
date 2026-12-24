@@ -36,6 +36,7 @@ namespace UniversalRPG.Tests.Core;
 /// <strong>and it is where the reading begins.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data")]
 public partial class TestMzSkriptHerkunft : TestBase
 {
     private const string Wurzel = "D:/Itch/sister/www/data";

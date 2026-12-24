@@ -24,6 +24,7 @@ namespace UniversalRPG.Tests.Core;
 /// does with it.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/NextCloud/Games/PornGames/SkiesInflateableAdventure", "E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzPluginHost : TestBase
 {
     private const string Camellia = "E:/RPGMakerGames/CamelliaCoronation-Win";

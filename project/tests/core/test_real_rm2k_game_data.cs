@@ -34,6 +34,7 @@ namespace UniversalRPG.Tests.Core;
 /// teaches nobody anything.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRealRm2kGameData : TestBase
 {
     private const string SpielWurzel = "E:/RPGMakerGames/Dragon Destiny";

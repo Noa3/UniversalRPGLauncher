@@ -23,6 +23,7 @@ namespace UniversalRPG.Tests.Core;
 /// <strong>so its content has to be checkable without a window</strong>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kZielwahlLaeuft : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

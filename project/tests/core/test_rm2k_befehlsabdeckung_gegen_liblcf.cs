@@ -52,7 +52,7 @@ public partial class TestRm2kBefehlsabdeckungGegenLiblcf : TestBase
 
     private static Dictionary<int, string> Interpreter()
     {
-        var pfad = "E:/URPG/project/src/rm2k/interpreter/"
+        var pfad = ProjectDir + "src/rm2k/interpreter/"
             + "EventInterpreter.cs";
         var quelle = File.ReadAllText(pfad);
         var gefunden = new Dictionary<int, string>();
@@ -140,7 +140,7 @@ public partial class TestRm2kBefehlsabdeckungGegenLiblcf : TestBase
         }
 
         var messung = File.ReadAllText(
-            "E:/URPG/project/tests/core/test_rm2k_befehlsmessung.cs");
+            ProjectDir + "tests/core/test_rm2k_befehlsmessung.cs");
         foreach (var v in new[] { 1005, 1006, 1007 })
         {
             AssertTrue(messung.Contains("V(" + v + ")"),

@@ -26,6 +26,7 @@ namespace UniversalRPG.Tests.Core;
 /// again on every frame.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/js/rpg_objects.js")]
 public partial class TestMzWaitReturnRule : TestBase
 {
     private const string Quelle = @"D:\Itch\sister\www\js\rpg_objects.js";

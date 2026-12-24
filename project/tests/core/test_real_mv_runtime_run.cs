@@ -37,6 +37,7 @@ namespace UniversalRPG.Tests.Core;
 /// it.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www")]
 public partial class TestRealMvRuntimeRun : TestBase
 {
     private const string Projekt = "D:/Itch/sister/www";

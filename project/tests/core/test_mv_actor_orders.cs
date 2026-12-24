@@ -64,6 +64,7 @@ namespace UniversalRPG.Tests.Core;
 /// about a thing nobody measured.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www")]
 public partial class TestMvActorOrders : TestBase
 {
     private const string Projekt = "D:/Itch/sister/www";

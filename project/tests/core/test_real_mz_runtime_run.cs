@@ -27,6 +27,7 @@ namespace UniversalRPG.Tests.Core;
 /// says it in <c>System.json</c>, which was measured, not guessed.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestRealMzRuntimeRun : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

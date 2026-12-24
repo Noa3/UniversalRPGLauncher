@@ -27,6 +27,7 @@ namespace UniversalRPG.Tests.Core;
 /// maps</strong>, -- <strong>so the six stand.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kBefehlswahlAmKampf : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

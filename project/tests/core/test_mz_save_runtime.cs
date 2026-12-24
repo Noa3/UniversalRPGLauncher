@@ -25,6 +25,7 @@ namespace UniversalRPG.Tests.Core;
 /// own, and a launcher that did would do the same.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzSaveRuntime : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

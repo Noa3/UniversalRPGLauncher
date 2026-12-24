@@ -12,6 +12,9 @@ namespace UniversalRPG.Tests.Framework;
 /// </summary>
 public abstract partial class TestBase : RefCounted
 {
+    /// <summary>Absolute path of the Godot project directory, with a trailing slash. Tests read repository sources through this and never through a machine-specific drive path.</summary>
+    public static string ProjectDir => Godot.ProjectSettings.GlobalizePath("res://").Replace('\\', '/').TrimEnd('/') + "/";
+
 	public class SuiteResult
 	{
 		public int Tests;

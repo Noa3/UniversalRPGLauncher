@@ -31,6 +31,7 @@ namespace UniversalRPG.Tests.Core;
 /// $gameMessage JA rpg_managers.js
 /// </code>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data", "D:/Itch/sister/www/js")]
 public partial class TestMzGameStringsEngine : TestBase
 {
     private const string Js = "D:/Itch/sister/www/js";

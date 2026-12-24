@@ -42,6 +42,7 @@ namespace UniversalRPG.Tests.Core;
 /// Zahl</strong>, <strong>und dieses Spiel wartet bei 16 seiner 102.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/NextCloud/Games/Android Games/vhmv/VHMV")]
 public partial class TestMvScrollTintShop : TestBase
 {
     private const string Projekt =

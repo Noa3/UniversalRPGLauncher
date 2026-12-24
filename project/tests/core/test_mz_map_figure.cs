@@ -17,6 +17,7 @@ namespace UniversalRPG.Tests.Core;
 /// walk pattern are in <c>page.image</c>.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzMapFigure : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

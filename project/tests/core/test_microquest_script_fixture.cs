@@ -21,6 +21,8 @@ internal static class MicroQuestScriptFixture
     }
 }
 
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0/Data/Scripts.rxdata")]
+
 public partial class TestMicroQuestScriptFixture : TestBase
 {
     private const string Scripts = "E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0/Data/Scripts.rxdata";

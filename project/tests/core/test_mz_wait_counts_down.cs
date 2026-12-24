@@ -20,6 +20,7 @@ namespace UniversalRPG.Tests.Core;
 /// does a page that waits twenty-four frames count them down and go on?
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzWaitCountsDown : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

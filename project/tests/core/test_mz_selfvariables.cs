@@ -29,6 +29,7 @@ namespace UniversalRPG.Tests.Core;
 /// 78 times.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data")]
 public partial class TestMzSelfVariables : TestBase
 {
     private const string Wurzel = "D:/Itch/sister/www/data";

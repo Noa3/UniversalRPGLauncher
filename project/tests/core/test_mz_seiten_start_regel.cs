@@ -29,6 +29,7 @@ namespace UniversalRPG.Tests.Core;
 /// walked into something.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzSeitenStartRegel : TestBase
 {
     private const string MzSpiel = "E:/RPGMakerGames/CamelliaCoronation-Win";

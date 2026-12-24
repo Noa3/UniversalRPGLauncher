@@ -39,6 +39,7 @@ namespace UniversalRPG.Tests.Core;
 /// the music of this game has never reached a channel.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/audio/bgm", "D:/Itch/sister/www/audio/bgs", "D:/Itch/sister/www/audio/me", "D:/Itch/sister/www/audio/se")]
 public partial class TestMzAudiodaten : TestBase
 {
     private static MzCommandEntry Befehl(int pCode, string pObjekt)

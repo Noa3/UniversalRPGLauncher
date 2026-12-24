@@ -46,6 +46,7 @@ namespace UniversalRPG.Tests.Core;
 /// -- <strong>because the number is what is in question.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/NextCloud/Games/Android Games/vhmv/VHMV/js/rpg/objects")]
 public partial class TestMzCommandNumbers : TestBase
 {
     private const string Interpreter =

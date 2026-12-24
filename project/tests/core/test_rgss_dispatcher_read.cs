@@ -17,6 +17,7 @@ namespace UniversalRPG.Tests.Core;
 /// reading it is better than writing a C# switch over 96 cases.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0/Data")]
 public partial class TestRgssDispatcherRead : TestBase
 {
     private const string XpSkripte =

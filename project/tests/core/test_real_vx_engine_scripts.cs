@@ -31,6 +31,7 @@ namespace UniversalRPG.Tests.Core;
 /// first unmodified game in the wild.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Random Dungeon -English Version-")]
 public partial class TestRealVxEngineScripts : TestBase
 {
     private const string Wurzel =
