@@ -1,0 +1,129 @@
+using Godot;
+using UniversalRPG.Rm2k.Input;
+using UniversalRPG.Rm2k.Simulation;
+using UniversalRPG.Tests.Framework;
+
+namespace UniversalRPG.Tests.Core;
+
+/// <summary>The playable battle flow: menus, targets, rounds and endings.</summary>
+public partial class TestRm2kBattleController : TestBase
+{
+    private static Godot.Collections.Dictionary Row(params (string, int)[] pFields)
+    {
+        var d = new Godot.Collections.Dictionary();
+        foreach (var (k, v) in pFields) { d[k] = v; }
+        return d;
+    }
+
+    private static GameSimulationState Battle(int pEnemyHp, int pEnemyAttack, bool pEscape = true)
+    {
+        var s = new GameSimulationState { MapId = 1 };
+        s.PartyMemberIds.Add(1);
+        var h = s.GetOrCreateActorValues(1);
+        h.SetBaseParameter(0, 100); h.SetBaseParameter(1, 20);
+        h.SetBaseParameter(2, 40); h.SetBaseParameter(3, 20);
+        h.SetBaseParameter(4, 20); h.SetBaseParameter(5, 30);
+        s.CurrentHp[1] = 100; s.CurrentSp[1] = 20;
+        s.TroopMembers.Add(new Godot.Collections.Dictionary
+        {
+            ["enemy_id"] = 1, ["name"] = "Slime", ["hp"] = pEnemyHp, ["max_hp"] = pEnemyHp,
+            ["attack"] = pEnemyAttack, ["defense"] = 0, ["spirit"] = 0, ["agility"] = 10,
+            ["hidden"] = false,
+        });
+        var enemies = new Godot.Collections.Array();
+        enemies.Add(Row(("id", 1), ("exp", 12), ("gold", 30), ("drop_id", 5), ("drop_prob", 100)));
+        var skills = new Godot.Collections.Array();
+        skills.Add(Row(("id", 3), ("type", 0), ("scope", 0), ("power", 50), ("affect_hp", 1), ("sp_cost", 5), ("variance", 0)));
+        var items = new Godot.Collections.Array();
+        items.Add(Row(("id", 7), ("type", 6), ("recover_hp", 40)));
+        s.DatabaseData = new Godot.Collections.Dictionary
+        {
+            ["enemies"] = enemies, ["skills"] = skills, ["items"] = items,
+        };
+        s.IsBattleActive = true;
+        s.BattleEscape = pEscape ? GameSimulationState.BattleEscapeMode.CustomHandler
+                                 : GameSimulationState.BattleEscapeMode.Disallow;
+        return s;
+    }
+
+    private static void Play(Rm2kBattleController c, params Rm2kInputAction[] pInputs)
+    {
+        foreach (var a in pInputs) { c.Submit(a); }
+        for (var i = 0; i < 400 && c.CurrentStage == Rm2kBattleController.Stage.Acting; i++) { c.Update(); }
+    }
+
+    public void Test_AttackingUntilTheEnemyFallsWinsAndPaysRewards()
+    {
+        var s = Battle(30, 10);
+        var c = new Rm2kBattleController(s, 1);
+        AssertEq(c.CurrentStage, Rm2kBattleController.Stage.Command, "starts at the command menu");
+        for (var round = 0; round < 10 && c.Outcome == Rm2kBattleController.Result.None; round++)
+        {
+            Play(c, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        }
+        AssertEq(c.Outcome, Rm2kBattleController.Result.Victory, "the enemy falls");
+        AssertEq(s.Gold, 30, "gold is paid");
+        AssertEq(s.GetActorExp(1), 12, "experience is paid");
+        AssertEq(s.ItemCounts[5], 1, "a drop with probability 100 is granted");
+    }
+
+    public void Test_AnEnemyHitsTheHeroAndDefendHalvesIt()
+    {
+        var a = Battle(1000, 80); // 80/2 - 20/4 = 35, with variance around it
+        var ca = new Rm2kBattleController(a, 1);
+        ca.Submit(Rm2kInputAction.MoveDown);   // Defend
+        ca.Submit(Rm2kInputAction.Confirm);
+        for (var i = 0; i < 100 && ca.CurrentStage == Rm2kBattleController.Stage.Acting; i++) ca.Update();
+        var defended = 100 - a.GetActorCurrentHp(1);
+
+        var b = Battle(1000, 80);
+        var cb = new Rm2kBattleController(b, 1);
+        cb.Submit(Rm2kInputAction.Confirm); cb.Submit(Rm2kInputAction.Confirm);
+        for (var i = 0; i < 100 && cb.CurrentStage == Rm2kBattleController.Stage.Acting; i++) cb.Update();
+        var open = 100 - b.GetActorCurrentHp(1);
+        AssertTrue(defended > 0 && defended < open, "defending takes less damage (" + defended + " < " + open + ")");
+    }
+
+    public void Test_TheHeroFallingIsADefeat()
+    {
+        var s = Battle(1000, 1000);
+        var c = new Rm2kBattleController(s, 1);
+        for (var round = 0; round < 5 && c.Outcome == Rm2kBattleController.Result.None; round++)
+        {
+            Play(c, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        }
+        AssertEq(c.Outcome, Rm2kBattleController.Result.Defeat, "defeat");
+        AssertEq(s.GetActorCurrentHp(1), 0, "the hero is at zero");
+    }
+
+    public void Test_SkillCostsSpAndItemHealsAndConsumes()
+    {
+        var s = Battle(1000, 0);
+        s.SkillsOf(1).Add(3);
+        s.ItemCounts[7] = 2;
+        s.CurrentHp[1] = 10;
+        var c = new Rm2kBattleController(s, 1);
+        // Menu: Attack, Skill, Defend, Item, Escape.
+        AssertEq(c.Menu.Count, 5, "the full menu is offered");
+        Play(c, Rm2kInputAction.MoveDown, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        AssertEq(s.GetActorCurrentSp(1), 15, "the skill paid 5 SP");
+        AssertEq(s.MonsterHp(0), 949, "skill damage is power 50 + spirit 20*3/40, no defence: " + string.Join("|", c.Log));
+        Play(c, Rm2kInputAction.MoveDown, Rm2kInputAction.MoveDown, Rm2kInputAction.MoveDown, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        AssertEq(s.GetActorCurrentHp(1), 50, "the medicine healed 40");
+        AssertEq(s.ItemCounts[7], 1, "one was used up");
+    }
+
+    public void Test_EscapeIsOnlyOfferedWhenAllowedAndEndsTheBattle()
+    {
+        var no = new Rm2kBattleController(Battle(100, 1, false), 1);
+        AssertTrue(!no.Menu.Contains(Rm2kBattleController.Command.Escape), "no escape when forbidden");
+        var s = Battle(100, 1);
+        s.GetOrCreateActorValues(1).SetBaseParameter(5, 900); // much faster than the enemy
+        var c = new Rm2kBattleController(s, 1);
+        for (var round = 0; round < 8 && c.Outcome == Rm2kBattleController.Result.None; round++)
+        {
+            Play(c, Rm2kInputAction.MoveUp, Rm2kInputAction.Confirm); // wraps to Escape
+        }
+        AssertEq(c.Outcome, Rm2kBattleController.Result.Escape, "a fast party gets away");
+    }
+}

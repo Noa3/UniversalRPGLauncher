@@ -76,6 +76,8 @@ The compatibility database is data-driven. Game-specific behavior uses centraliz
 
 ### RM2000/2003
 
+**Battle (M5, partial):** playable round flow with Attack, Skill, Item, Defend and Escape, victory/escape/defeat endings, EXP, gold and one drop. Troop event pages decode as a page array and run when their condition holds (switches, variable, turn, enemy HP, actor HP), once per battle (turn pages once per matching turn). **Not yet:** enemy action lists (enemies only use their basic attack), status conditions, elements, hit/critical chances, equipment bonuses in battle, level-ups from EXP, fatigue/enemy-turn/actor-turn/command conditions (those pages do not run and say so in the diagnostics), the 2003 side-view battle and battle commands. The once-per-battle rule and the escape chance are approximations, not measured against the original.
+
 - **Text encoding**: CP932/Shift_JIS handling
 - **Picture timing**: Original games update pictures on specific frames
 - **Battle transitions**: Some games use custom transition timing

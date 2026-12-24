@@ -338,30 +338,12 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
                 UpdateEventMoveRoutes(1);
                 UpdateEventAnimations(1);
 
-                // Battle runner: process troop page if a battle is active
+                // Battle: the troop's event pages run first and pause the
+                // playable flow while one of them is running; then the
+                // controller takes the player's commands and plays the round.
                 if (Simulation.IsBattleActive)
                 {
-                    if (_battleRunner == null)
-                    {
-                        _battleRunner = new Rm2kBattleRunner(Simulation, Presentation);
-                        if (Simulation.DatabaseData != null && Simulation.ActiveTroopId > 0)
-                        {
-                            _battleRunner.Lade(Simulation.DatabaseData, Simulation.ActiveTroopId, out var _);
-                        }
-                    }
-                    if (_battleRunner != null && _battleRunner.Laeuft)
-                    {
-                        var battleContinues = _battleRunner.Schritt();
-                        if (!battleContinues)
-                        {
-                            // Battle page finished - determine outcome
-                            var result = Simulation.Result;
-                            bool isVictory = result == GameSimulationState.BattleResult.Victory;
-                            bool isEscape = result == GameSimulationState.BattleResult.Escape;
-                            BeendeKampf(isVictory);
-                            _battleRunner = null;
-                        }
-                    }
+                    StepBattle();
                 }
             }
 
@@ -428,7 +410,66 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         {
             return false;
         }
+        if (Simulation.IsBattleActive && Simulation.ActiveBattle != null)
+        {
+            return Simulation.ActiveBattle.Submit(pAction);
+        }
         return _playerTurn.Apply(pAction);
+    }
+
+    private void StepBattle()
+    {
+        if (_battleRunner == null)
+        {
+            _battleRunner = new Rm2kBattleRunner(Simulation, Presentation);
+            if (Simulation.DatabaseData != null && Simulation.ActiveTroopId > 0)
+            {
+                _battleRunner.Lade(Simulation.DatabaseData, Simulation.ActiveTroopId, out var _);
+            }
+        }
+        if (!_battleRunner.Laeuft)
+        {
+            _battleRunner.Pruefe();
+        }
+        if (_battleRunner.Laeuft)
+        {
+            _battleRunner.Schritt();
+            return;
+        }
+        Simulation.ActiveBattle ??= new Rm2kBattleController(
+            Simulation, Simulation.ActiveTroopId * 7919 + Simulation.FrameCount);
+        var controller = Simulation.ActiveBattle;
+        controller.Update();
+        if (controller.CurrentStage == Rm2kBattleController.Stage.Ended)
+        {
+            BeendeKampf(controller.Outcome);
+        }
+    }
+
+    /// <summary>Ends the battle with the controller's three-way outcome.</summary>
+    public void BeendeKampf(Rm2kBattleController.Result pOutcome)
+    {
+        if (Simulation.WaitingFor != GameSimulationState.WaitReason.BattleRunning)
+        {
+            return;
+        }
+        Simulation.BattleSubcommand = pOutcome switch
+        {
+            Rm2kBattleController.Result.Victory => EventInterpreter.SubIdxVictory,
+            Rm2kBattleController.Result.Escape => EventInterpreter.SubIdxEscape,
+            _ => EventInterpreter.SubIdxDefeat,
+        };
+        Simulation.IsBattleActive = false;
+        Simulation.ActiveBattle = null;
+        _battleRunner = null;
+        Simulation.WaitingFor = GameSimulationState.WaitReason.None;
+        if (pOutcome == Rm2kBattleController.Result.Defeat
+            && Simulation.BattleDefeat == GameSimulationState.BattleDefeatMode.GameOver)
+        {
+            Simulation.CheckGameOver();
+        }
+        _eventScheduler.KampfBeendet();
+        Simulation.AddDiagnostic("RM2K the battle ended: " + pOutcome);
     }
 
     public PluginResult<string> ExportSaveSnapshot()

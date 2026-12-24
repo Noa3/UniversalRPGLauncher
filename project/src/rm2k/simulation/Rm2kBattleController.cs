@@ -1,0 +1,883 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UniversalRPG.Rm2k.Input;
+
+namespace UniversalRPG.Rm2k.Simulation;
+
+/// <summary>
+/// The playable part of an RM2000/2003 battle: command menus, target choice,
+/// one round of actions, and the victory, escape and defeat endings.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <strong>Scope.</strong> The controller owns turn flow only. The battle
+/// event pages (troop pages) are run by <c>Rm2kBattleRunner</c>, and the
+/// runtime pauses this controller while such a page is running. The controller
+/// never touches the save format: a battle is not saved mid-way, and its own
+/// state is dropped when the battle ends.
+/// </para>
+/// <para>
+/// <strong>What is implemented.</strong> Attack, Skill (single and all
+/// enemy targets, single ally, self, party; HP damage or HP recovery), Item
+/// (HP medicine), Defend (halves damage taken that round) and Escape. Enemies
+/// attack with their basic attack. Rewards are experience, gold and one
+/// optional drop.
+/// </para>
+/// <para>
+/// <strong>What is not.</strong> Enemy action lists, status conditions,
+/// elements, hit and critical chances, equipment bonuses in battle, level-ups
+/// from experience, 2003 battle commands and the 2003 side-view battle. The
+/// view should name these gaps instead of faking them, and
+/// <c>docs/COMPATIBILITY.md</c> lists them.
+/// </para>
+/// <para>
+/// <strong>Formulas.</strong> A basic attack is <c>attack/2 - defense/4</c>
+/// with a 20 percent spread, the skill formula is
+/// <c>power + attack*physical/20 + spirit*magical/40</c> minus the target's
+/// defense and spirit shares, using the shared
+/// <see cref="Rm2kSimulatedAttack"/> divisors. They are written from the
+/// public RPG Maker 2000 mechanics, not copied from any other player.
+/// </para>
+/// </remarks>
+public sealed class Rm2kBattleController
+{
+    /// <summary>Where the controller is in a round.</summary>
+    public enum Stage
+    {
+        /// <summary>A hero chooses a command.</summary>
+        Command,
+        /// <summary>A hero chooses a skill.</summary>
+        SkillList,
+        /// <summary>A hero chooses an item.</summary>
+        ItemList,
+        /// <summary>A target is chosen.</summary>
+        Target,
+        /// <summary>The round's actions play out, one every few frames.</summary>
+        Acting,
+        /// <summary>The battle is over; see <see cref="Outcome"/>.</summary>
+        Ended,
+    }
+
+    /// <summary>How a battle ended.</summary>
+    public enum Result { None, Victory, Escape, Defeat }
+
+    /// <summary>A command in the hero's menu.</summary>
+    public enum Command { Attack, Skill, Item, Defend, Escape }
+
+    /// <summary>Frames between two actions, so the log can be read.</summary>
+    public const int ActionDelayFrames = 24;
+
+    /// <summary>Highest stack of one item.</summary>
+    public const int MaxItemStack = 99;
+
+    private const int ItemTypeMedicine = 6;
+
+    private readonly GameSimulationState _state;
+    private readonly Rm2kDamageRandom _random;
+    private readonly List<PlannedAction> _plan = new();
+    private readonly HashSet<int> _defending = new();
+    private readonly List<string> _log = new();
+    private int _delay;
+    private int _planPos;
+    private Command _pendingCommand;
+    private int _pendingSkillId;
+    private int _pendingItemId;
+    private List<int> _targets = new();
+    private bool _targetsAreHeroes;
+
+    private sealed record PlannedAction(
+        bool IsHero, int Slot, Command Kind, int SkillId, int ItemId,
+        int TargetIndex, bool TargetIsHero, int Speed);
+
+    /// <summary>Starts a controller on a state whose battle is active.</summary>
+    public Rm2kBattleController(GameSimulationState pState, int pSeed = 1)
+    {
+        _state = pState ?? throw new ArgumentNullException(nameof(pState));
+        _random = new Rm2kDamageRandom();
+        _random.Seed(pSeed);
+        CurrentStage = Stage.Command;
+        HeroSlot = NextLivingHero(0);
+        if (HeroSlot < 0)
+        {
+            Finish(Result.Defeat);
+        }
+        else
+        {
+            RebuildMenu();
+        }
+    }
+
+    /// <summary>The stage.</summary>
+    public Stage CurrentStage { get; private set; }
+
+    /// <summary>The ending, or <see cref="Result.None"/> while it runs.</summary>
+    public Result Outcome { get; private set; } = Result.None;
+
+    /// <summary>The index in the party of the hero who chooses.</summary>
+    public int HeroSlot { get; private set; }
+
+    /// <summary>The commands of the hero who chooses.</summary>
+    public List<Command> Menu { get; private set; } = new();
+
+    /// <summary>The cursor inside the current menu, list or target list.</summary>
+    public int Cursor { get; private set; }
+
+    /// <summary>The skills or items offered while a list is open.</summary>
+    public List<int> ListIds { get; private set; } = new();
+
+    /// <summary>The candidates of the target stage.</summary>
+    public IReadOnlyList<int> Targets => _targets;
+
+    /// <summary>Whether the target stage chooses among heroes.</summary>
+    public bool TargetsAreHeroes => _targetsAreHeroes;
+
+    /// <summary>Lines describing what just happened, newest last.</summary>
+    public IReadOnlyList<string> Log => _log;
+
+    /// <summary>Experience earned, after a victory.</summary>
+    public int RewardExp { get; private set; }
+
+    /// <summary>Gold earned, after a victory.</summary>
+    public int RewardGold { get; private set; }
+
+    /// <summary>Item dropped, after a victory, or 0.</summary>
+    public int RewardItemId { get; private set; }
+
+    /// <summary>The id of the hero who chooses, or -1.</summary>
+    public int CurrentHeroId =>
+        HeroSlot >= 0 && HeroSlot < _state.PartyMemberIds.Count
+            ? _state.PartyMemberIds[HeroSlot] : -1;
+
+    /// <summary>One frame: plays the round's actions when it is time.</summary>
+    public void Update()
+    {
+        if (CurrentStage != Stage.Acting)
+        {
+            return;
+        }
+
+        if (_delay > 0)
+        {
+            _delay--;
+            return;
+        }
+
+        if (_planPos >= _plan.Count)
+        {
+            EndRound();
+            return;
+        }
+
+        var action = _plan[_planPos++];
+        Execute(action);
+        _delay = ActionDelayFrames;
+        if (CurrentStage != Stage.Ended && !AnyEnemyAlive())
+        {
+            Victory();
+        }
+        else if (CurrentStage != Stage.Ended && !AnyHeroAlive())
+        {
+            Finish(Result.Defeat);
+        }
+    }
+
+    /// <summary>Applies one input action; returns whether it was used.</summary>
+    public bool Submit(Rm2kInputAction pAction)
+    {
+        switch (CurrentStage)
+        {
+            case Stage.Command:
+                return SubmitCommand(pAction);
+            case Stage.SkillList:
+            case Stage.ItemList:
+                return SubmitList(pAction);
+            case Stage.Target:
+                return SubmitTarget(pAction);
+            case Stage.Acting:
+                // Swallow input while the round plays, so a held key does not
+                // fall through to the map.
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // ---- menus -----------------------------------------------------------
+
+    private bool SubmitCommand(Rm2kInputAction pAction)
+    {
+        switch (pAction)
+        {
+            case Rm2kInputAction.MoveUp:
+                Cursor = (Cursor + Menu.Count - 1) % Menu.Count;
+                return true;
+            case Rm2kInputAction.MoveDown:
+                Cursor = (Cursor + 1) % Menu.Count;
+                return true;
+            case Rm2kInputAction.Cancel:
+                // Cancel steps back to the previous living hero, as the
+                // original does.
+                var back = PreviousLivingHero(HeroSlot);
+                if (back >= 0 && _plan.Count > 0)
+                {
+                    _plan.RemoveAt(_plan.Count - 1);
+                    HeroSlot = back;
+                    RebuildMenu();
+                }
+                return true;
+            case Rm2kInputAction.Confirm:
+                Choose(Menu[Cursor]);
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private void Choose(Command pCommand)
+    {
+        _pendingCommand = pCommand;
+        switch (pCommand)
+        {
+            case Command.Attack:
+                OpenTargets(false);
+                break;
+            case Command.Defend:
+                Plan(-1, false, 0, 0);
+                break;
+            case Command.Escape:
+                Plan(-1, false, 0, 0);
+                break;
+            case Command.Skill:
+                ListIds = UsableSkills(CurrentHeroId);
+                Cursor = 0;
+                CurrentStage = Stage.SkillList;
+                break;
+            case Command.Item:
+                ListIds = UsableItems();
+                Cursor = 0;
+                CurrentStage = Stage.ItemList;
+                break;
+        }
+    }
+
+    private bool SubmitList(Rm2kInputAction pAction)
+    {
+        if (ListIds.Count == 0)
+        {
+            if (pAction == Rm2kInputAction.Cancel)
+            {
+                RebuildMenu();
+            }
+            return true;
+        }
+
+        switch (pAction)
+        {
+            case Rm2kInputAction.MoveUp:
+                Cursor = (Cursor + ListIds.Count - 1) % ListIds.Count;
+                return true;
+            case Rm2kInputAction.MoveDown:
+                Cursor = (Cursor + 1) % ListIds.Count;
+                return true;
+            case Rm2kInputAction.Cancel:
+                RebuildMenu();
+                return true;
+            case Rm2kInputAction.Confirm:
+                var id = ListIds[Cursor];
+                if (CurrentStage == Stage.SkillList)
+                {
+                    _pendingSkillId = id;
+                    var scope = Field(FindSkill(id), "scope", 0);
+                    if (scope == Rm2kFertigkeitZiel.ScopeEnemies
+                        || scope == Rm2kFertigkeitZiel.ScopeParty)
+                    {
+                        Plan(-1, scope == Rm2kFertigkeitZiel.ScopeParty, 0, 0);
+                    }
+                    else if (scope == Rm2kFertigkeitZiel.ScopeSelf)
+                    {
+                        Plan(HeroSlot, true, 0, 0);
+                    }
+                    else
+                    {
+                        OpenTargets(scope == Rm2kFertigkeitZiel.ScopeAlly);
+                    }
+                }
+                else
+                {
+                    _pendingItemId = id;
+                    OpenTargets(true);
+                }
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private void OpenTargets(bool pHeroes)
+    {
+        _targetsAreHeroes = pHeroes;
+        _targets = new List<int>();
+        if (pHeroes)
+        {
+            for (var i = 0; i < _state.PartyMemberIds.Count; i++)
+            {
+                _targets.Add(i);
+            }
+        }
+        else
+        {
+            for (var i = 0; i < _state.TroopMembers.Count; i++)
+            {
+                if (_state.CanMonsterAct(i))
+                {
+                    _targets.Add(i);
+                }
+            }
+        }
+
+        Cursor = 0;
+        CurrentStage = Stage.Target;
+    }
+
+    private bool SubmitTarget(Rm2kInputAction pAction)
+    {
+        if (_targets.Count == 0)
+        {
+            return true;
+        }
+
+        switch (pAction)
+        {
+            case Rm2kInputAction.MoveUp:
+            case Rm2kInputAction.MoveLeft:
+                Cursor = (Cursor + _targets.Count - 1) % _targets.Count;
+                return true;
+            case Rm2kInputAction.MoveDown:
+            case Rm2kInputAction.MoveRight:
+                Cursor = (Cursor + 1) % _targets.Count;
+                return true;
+            case Rm2kInputAction.Cancel:
+                RebuildMenu();
+                return true;
+            case Rm2kInputAction.Confirm:
+                Plan(_targets[Cursor], _targetsAreHeroes, 0, 0);
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private void Plan(int pTarget, bool pTargetIsHero, int pA, int pB)
+    {
+        var heroId = CurrentHeroId;
+        var speed = _state.GetOrCreateActorValues(heroId).BaseAgility;
+        _plan.Add(new PlannedAction(
+            true, HeroSlot, _pendingCommand,
+            _pendingCommand == Command.Skill ? _pendingSkillId : 0,
+            _pendingCommand == Command.Item ? _pendingItemId : 0,
+            pTarget, pTargetIsHero, speed));
+        var next = NextLivingHero(HeroSlot + 1);
+        if (next >= 0)
+        {
+            HeroSlot = next;
+            RebuildMenu();
+            return;
+        }
+
+        PlanEnemies();
+        _plan.Sort((a, b) => b.Speed.CompareTo(a.Speed));
+        _planPos = 0;
+        _delay = 0;
+        CurrentStage = Stage.Acting;
+    }
+
+    private void RebuildMenu()
+    {
+        Menu = new List<Command> { Command.Attack };
+        if (UsableSkills(CurrentHeroId).Count > 0)
+        {
+            Menu.Add(Command.Skill);
+        }
+
+        Menu.Add(Command.Defend);
+        if (UsableItems().Count > 0)
+        {
+            Menu.Add(Command.Item);
+        }
+
+        if (Rm2kBefehlswahl.FluchtErlaubt(_state))
+        {
+            Menu.Add(Command.Escape);
+        }
+
+        Cursor = 0;
+        CurrentStage = Stage.Command;
+    }
+
+    private void PlanEnemies()
+    {
+        for (var i = 0; i < _state.TroopMembers.Count; i++)
+        {
+            if (!_state.CanMonsterAct(i))
+            {
+                continue;
+            }
+
+            var heroes = LivingHeroSlots();
+            if (heroes.Count == 0)
+            {
+                break;
+            }
+
+            var target = heroes[_random.Next(heroes.Count)];
+            var agility = Int(_state.TroopMembers[i], "agility");
+            _plan.Add(new PlannedAction(
+                false, i, Command.Attack, 0, 0, target, true, agility));
+        }
+    }
+
+    // ---- actions ---------------------------------------------------------
+
+    private void Execute(PlannedAction pAction)
+    {
+        if (pAction.IsHero)
+        {
+            ExecuteHero(pAction);
+        }
+        else
+        {
+            ExecuteEnemy(pAction);
+        }
+    }
+
+    private void ExecuteHero(PlannedAction pAction)
+    {
+        var heroId = _state.PartyMemberIds[pAction.Slot];
+        if (_state.GetActorCurrentHp(heroId) <= 0)
+        {
+            return;
+        }
+
+        var name = HeroName(heroId);
+        var values = _state.GetOrCreateActorValues(heroId);
+        switch (pAction.Kind)
+        {
+            case Command.Defend:
+                _defending.Add(heroId);
+                Say(name + " defends.");
+                break;
+            case Command.Escape:
+                TryEscape();
+                break;
+            case Command.Attack:
+            {
+                var target = FirstLivingEnemyFrom(pAction.TargetIndex);
+                if (target < 0)
+                {
+                    return;
+                }
+
+                var damage = Rm2kSimulatedAttack.Compute(
+                    values.BaseAttack / 2, EnemyStat(target, "defense"), 100,
+                    0, 0, 4, _random);
+                HurtEnemy(target, damage, name);
+                break;
+            }
+            case Command.Skill:
+                ExecuteSkill(pAction, heroId, name, values);
+                break;
+            case Command.Item:
+                ExecuteItem(pAction, name);
+                break;
+        }
+    }
+
+    private void ExecuteSkill(
+        PlannedAction pAction, int pHeroId, string pName,
+        Rm2kActorValues pValues)
+    {
+        var skill = FindSkill(pAction.SkillId);
+        if (skill == null)
+        {
+            return;
+        }
+
+        var cost = Rm2kFertigkeitKosten.Kosten(skill, pValues.BaseMaxSp);
+        var sp = _state.GetActorCurrentSp(pHeroId);
+        if (cost > sp)
+        {
+            Say(pName + " has too little SP.");
+            return;
+        }
+
+        _state.CurrentSp[pHeroId] = sp - cost;
+        var skillName = skill.ContainsKey("name") ? skill["name"].AsString() : "skill";
+        var scope = Field(skill, "scope", 0);
+        var variance = Field(skill, "variance", 4);
+        var power = Field(skill, "power", 0);
+        var physical = Field(skill, "physical_rate", 0);
+        var magical = Field(skill, "magical_rate", 3);
+        var baseValue = power
+            + pValues.BaseAttack * physical / 20
+            + pValues.BaseSpirit * magical / 40;
+        Say(pName + " uses " + skillName + ".");
+        if (Field(skill, "affect_hp", 0) == 0)
+        {
+            Say("Nothing happens.");
+            return;
+        }
+
+        if (Rm2kFertigkeitZiel.ZieltAufGegner(scope))
+        {
+            var victims = scope == Rm2kFertigkeitZiel.ScopeEnemies
+                ? LivingEnemies()
+                : new List<int> { FirstLivingEnemyFrom(pAction.TargetIndex) };
+            foreach (var victim in victims.Where(v => v >= 0))
+            {
+                var damage = Rm2kSimulatedAttack.Compute(
+                    baseValue, EnemyStat(victim, "defense"), physical,
+                    EnemyStat(victim, "spirit"), magical, variance, _random);
+                HurtEnemy(victim, damage, null);
+            }
+
+            return;
+        }
+
+        var allies = scope == Rm2kFertigkeitZiel.ScopeParty
+            ? Enumerable.Range(0, _state.PartyMemberIds.Count).ToList()
+            : new List<int> { pAction.TargetIndex };
+        foreach (var slot in allies)
+        {
+            var heal = Rm2kSimulatedAttack.VarianceAdjustEffect(
+                Math.Max(0, baseValue), variance, _random);
+            HealHero(slot, heal);
+        }
+    }
+
+    private void ExecuteItem(PlannedAction pAction, string pName)
+    {
+        var item = FindItem(pAction.ItemId);
+        if (item == null
+            || !_state.ItemCounts.TryGetValue(pAction.ItemId, out var count)
+            || count <= 0)
+        {
+            return;
+        }
+
+        _state.ItemCounts[pAction.ItemId] = count - 1;
+        var heroId = _state.PartyMemberIds[pAction.TargetIndex];
+        var maxHp = _state.GetOrCreateActorValues(heroId).BaseMaxHp;
+        var heal = Field(item, "recover_hp", 0)
+            + maxHp * Field(item, "recover_hp_rate", 0) / 100;
+        var itemName = item.ContainsKey("name") ? item["name"].AsString() : "item";
+        Say(pName + " uses " + itemName + ".");
+        HealHero(pAction.TargetIndex, heal);
+    }
+
+    private void ExecuteEnemy(PlannedAction pAction)
+    {
+        if (!_state.CanMonsterAct(pAction.Slot))
+        {
+            return;
+        }
+
+        var heroes = LivingHeroSlots();
+        if (heroes.Count == 0)
+        {
+            return;
+        }
+
+        var slot = heroes.Contains(pAction.TargetIndex)
+            ? pAction.TargetIndex : heroes[0];
+        var heroId = _state.PartyMemberIds[slot];
+        var enemy = _state.TroopMembers[pAction.Slot];
+        var values = _state.GetOrCreateActorValues(heroId);
+        var damage = Rm2kSimulatedAttack.Compute(
+            Int(enemy, "attack") / 2, values.BaseDefense, 100, 0, 0, 4, _random);
+        if (_defending.Contains(heroId))
+        {
+            damage /= 2;
+        }
+
+        var hp = Math.Max(0, _state.GetActorCurrentHp(heroId) - damage);
+        _state.CurrentHp[heroId] = hp;
+        Say(enemy["name"].AsString() + " attacks " + HeroName(heroId)
+            + " for " + damage + (hp == 0 ? " and defeats them." : "."));
+    }
+
+    private void TryEscape()
+    {
+        // The chance follows the usual rule of thumb: faster parties escape
+        // more easily. It is an approximation, flagged in the class summary.
+        var party = LivingHeroSlots()
+            .Select(s => _state.GetOrCreateActorValues(_state.PartyMemberIds[s]).BaseAgility)
+            .DefaultIfEmpty(1).Average();
+        var enemies = LivingEnemies()
+            .Select(e => EnemyStat(e, "agility"))
+            .DefaultIfEmpty(1).Average();
+        var chance = (int)Math.Clamp(
+            150 - 100 * enemies / Math.Max(1.0, party), 0, 100);
+        if (_random.Next(100) < chance)
+        {
+            Say("The party escapes.");
+            Finish(Result.Escape);
+        }
+        else
+        {
+            Say("The party could not escape.");
+        }
+    }
+
+    private void HurtEnemy(int pIndex, int pDamage, string? pActorName)
+    {
+        var enemy = _state.TroopMembers[pIndex];
+        _state.SetMonsterHp(pIndex, _state.MonsterHp(pIndex) - pDamage);
+        var target = enemy["name"].AsString();
+        var line = (pActorName != null ? pActorName + " attacks " : "")
+            + target + " for " + pDamage
+            + (_state.MonsterHp(pIndex) == 0 ? ", defeating it." : ".");
+        Say(line);
+    }
+
+    private void HealHero(int pSlot, int pAmount)
+    {
+        if (pSlot < 0 || pSlot >= _state.PartyMemberIds.Count)
+        {
+            return;
+        }
+
+        var heroId = _state.PartyMemberIds[pSlot];
+        var max = _state.GetOrCreateActorValues(heroId).BaseMaxHp;
+        var hp = _state.GetActorCurrentHp(heroId);
+        var healed = Math.Clamp(hp + Math.Max(0, pAmount), hp, Math.Max(hp, max));
+        _state.CurrentHp[heroId] = healed;
+        Say(HeroName(heroId) + " recovers " + (healed - hp) + " HP.");
+    }
+
+    // ---- round and ending ------------------------------------------------
+
+    private void EndRound()
+    {
+        _plan.Clear();
+        _defending.Clear();
+        _state.BattleTurn++;
+        HeroSlot = NextLivingHero(0);
+        if (HeroSlot < 0)
+        {
+            Finish(Result.Defeat);
+            return;
+        }
+
+        RebuildMenu();
+    }
+
+    private void Victory()
+    {
+        var exp = 0;
+        var gold = 0;
+        var troop = _state.TroopMembers;
+        for (var i = 0; i < troop.Count; i++)
+        {
+            var enemyId = Int(troop[i], "enemy_id");
+            var data = FindEnemy(enemyId);
+            exp += Field(data, "exp", 0);
+            gold += Field(data, "gold", 0);
+            var dropId = Field(data, "drop_id", 0);
+            var prob = Field(data, "drop_prob", 100);
+            if (dropId > 0 && _random.Next(100) < prob && RewardItemId == 0)
+            {
+                RewardItemId = dropId;
+            }
+        }
+
+        RewardExp = exp;
+        RewardGold = gold;
+        _state.Gold = Math.Min(999999, _state.Gold + gold);
+        foreach (var slot in LivingHeroSlots())
+        {
+            var heroId = _state.PartyMemberIds[slot];
+            _state.SetActorExp(heroId, _state.GetActorExp(heroId) + exp);
+        }
+
+        if (RewardItemId > 0)
+        {
+            _state.ItemCounts.TryGetValue(RewardItemId, out var have);
+            _state.ItemCounts[RewardItemId] = Math.Min(MaxItemStack, have + 1);
+        }
+
+        Say("Victory! " + exp + " EXP, " + gold + " gold.");
+        Finish(Result.Victory);
+    }
+
+    private void Finish(Result pResult)
+    {
+        Outcome = pResult;
+        CurrentStage = Stage.Ended;
+        if (pResult == Result.Defeat)
+        {
+            Say("The party is defeated.");
+        }
+    }
+
+    // ---- lookups ---------------------------------------------------------
+
+    private List<int> UsableSkills(int pHeroId)
+    {
+        var result = new List<int>();
+        if (pHeroId < 0)
+        {
+            return result;
+        }
+
+        var sp = _state.GetActorCurrentSp(pHeroId);
+        var max = _state.GetOrCreateActorValues(pHeroId).BaseMaxSp;
+        foreach (var id in _state.SkillsOf(pHeroId).OrderBy(i => i))
+        {
+            var skill = FindSkill(id);
+            if (skill != null && Field(skill, "type", 0) == 0
+                && Field(skill, "affect_hp", 0) != 0
+                && Rm2kFertigkeitKosten.Kosten(skill, max) <= sp)
+            {
+                result.Add(id);
+            }
+        }
+
+        return result;
+    }
+
+    private List<int> UsableItems()
+    {
+        var result = new List<int>();
+        foreach (var entry in _state.ItemCounts.OrderBy(e => e.Key))
+        {
+            var item = FindItem(entry.Key);
+            if (entry.Value > 0 && item != null
+                && Field(item, "type", 0) == ItemTypeMedicine
+                && (Field(item, "recover_hp", 0) > 0
+                    || Field(item, "recover_hp_rate", 0) > 0))
+            {
+                result.Add(entry.Key);
+            }
+        }
+
+        return result;
+    }
+
+    private Godot.Collections.Dictionary? FindSkill(int pId) => Find("skills", pId);
+    private Godot.Collections.Dictionary? FindItem(int pId) => Find("items", pId);
+    private Godot.Collections.Dictionary? FindEnemy(int pId) => Find("enemies", pId);
+
+    private Godot.Collections.Dictionary? Find(string pTable, int pId)
+    {
+        if (!_state.DatabaseData.ContainsKey(pTable))
+        {
+            return null;
+        }
+
+        foreach (var raw in _state.DatabaseData[pTable].AsGodotArray())
+        {
+            var entry = raw.AsGodotDictionary();
+            if (entry.ContainsKey("id") && entry["id"].AsInt32() == pId)
+            {
+                return entry;
+            }
+        }
+
+        return null;
+    }
+
+    private static int Field(Godot.Collections.Dictionary? pEntry, string pName, int pDefault)
+        => pEntry != null && pEntry.ContainsKey(pName)
+            ? pEntry[pName].AsInt32() : pDefault;
+
+    private static int Int(Godot.Collections.Dictionary pEntry, string pName)
+        => Field(pEntry, pName, 0);
+
+    private int EnemyStat(int pIndex, string pName)
+        => Int(_state.TroopMembers[pIndex], pName);
+
+    private string HeroName(int pHeroId)
+    {
+        var name = _state.GetActorName(pHeroId);
+        return string.IsNullOrEmpty(name) ? "Hero " + pHeroId : name;
+    }
+
+    private List<int> LivingEnemies()
+    {
+        var list = new List<int>();
+        for (var i = 0; i < _state.TroopMembers.Count; i++)
+        {
+            if (_state.CanMonsterAct(i))
+            {
+                list.Add(i);
+            }
+        }
+
+        return list;
+    }
+
+    private bool AnyEnemyAlive() => LivingEnemies().Count > 0;
+
+    private int FirstLivingEnemyFrom(int pIndex)
+    {
+        if (pIndex >= 0 && _state.CanMonsterAct(pIndex))
+        {
+            return pIndex;
+        }
+
+        var living = LivingEnemies();
+        return living.Count > 0 ? living[0] : -1;
+    }
+
+    private List<int> LivingHeroSlots()
+    {
+        var list = new List<int>();
+        for (var i = 0; i < _state.PartyMemberIds.Count; i++)
+        {
+            if (_state.GetActorCurrentHp(_state.PartyMemberIds[i]) > 0)
+            {
+                list.Add(i);
+            }
+        }
+
+        return list;
+    }
+
+    private bool AnyHeroAlive() => LivingHeroSlots().Count > 0;
+
+    private int NextLivingHero(int pFrom)
+    {
+        for (var i = Math.Max(0, pFrom); i < _state.PartyMemberIds.Count; i++)
+        {
+            if (_state.GetActorCurrentHp(_state.PartyMemberIds[i]) > 0)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private int PreviousLivingHero(int pFrom)
+    {
+        for (var i = pFrom - 1; i >= 0; i--)
+        {
+            if (_state.GetActorCurrentHp(_state.PartyMemberIds[i]) > 0)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private void Say(string pLine)
+    {
+        _log.Add(pLine);
+        if (_log.Count > 32)
+        {
+            _log.RemoveAt(0);
+        }
+    }
+}
