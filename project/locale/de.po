@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "Deine Bibliothek ist leer"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "Wähle oben deinen Spieleordner. Nach dem Scan erscheinen deine Spiele hier."
+msgstr "Willkommen! So kommen Spiele hinzu: 1. „Ordner wählen“ drücken und den Ordner mit Ihren RPG-Maker-Spielen auswählen, oder 2. „ZIP importieren…“ drücken und ein Spiel aus einer ZIP-Datei hinzufügen. Erkannte Spiele erscheinen hier, dann eines auswählen und Starten drücken."
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "Keine passenden Spiele gefunden"
@@ -357,3 +357,115 @@ msgstr "Importiert: {title}"
 
 msgid "ERROR_IMPORT"
 msgstr "Import fehlgeschlagen: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "Textgröße"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "Hoher Kontrast"
+
+msgid "PREF_GAMEPAD"
+msgstr "Bildschirm-Gamepad"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "Automatisch (Touchscreens)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "Immer anzeigen"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "Nie anzeigen"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "Gamepad-Größe"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "Linkshänder-Layout"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ Zu Favoriten"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ Aus Favoriten entfernen"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "Noch nicht gespielt"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "Spielzeit: {time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "Lautstärke"
+
+msgid "PREF_CONTROLS"
+msgstr "Tastatursteuerung"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "Tasten ändern…"
+
+msgid "CONTROLS_HINT"
+msgstr "Aktion wählen, dann die neue Taste drücken. Escape bricht ab."
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "Taste für „{action}“ drücken… (Escape bricht ab)"
+
+msgid "CONTROLS_WAITING"
+msgstr "Taste drücken…"
+
+msgid "CONTROLS_RESET"
+msgstr "Auf Standard zurücksetzen"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} ist schon für „{action}“ belegt. Bitte eine andere Taste wählen."
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key} kann hier nicht verwendet werden. Bitte eine andere Taste wählen."
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "Hoch"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "Runter"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "Links"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "Rechts"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "Bestätigen"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "Abbrechen"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "Menü"
+
+msgid "SAVES_BUTTON"
+msgstr "Spielstände…"
+
+msgid "SAVES_TITLE"
+msgstr "Spielstände: {game}"
+
+msgid "SAVES_ROW"
+msgstr "Platz {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "Noch keine Spielstände. Im Spiel gespeicherte Stände erscheinen hier."
+
+msgid "SAVES_EXPORT"
+msgstr "Spielstände exportieren…"
+
+msgid "SAVES_IMPORT"
+msgstr "Spielstände importieren…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "Beim Import vorhandene Plätze überschreiben"
+
+msgid "SAVES_EXPORTED"
+msgstr "Spielstände exportiert."
+
+msgid "SAVES_IMPORTED"
+msgstr "{count} Spielstand-Platz/Plätze importiert."
+

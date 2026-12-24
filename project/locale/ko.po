@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "라이브러리가 비어 있습니다"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "위에서 게임 폴더를 선택하세요. 검색이 끝나면 게임이 여기에 표시됩니다."
+msgstr "환영합니다! 게임 추가 방법: 1. "폴더 선택"을 눌러 RPG Maker 게임이 있는 폴더를 고르거나, 2. "ZIP 가져오기…"를 눌러 ZIP 파일에서 게임을 추가하세요. 감지된 게임이 여기에 표시되며, 하나를 선택하고 시작을 누르세요."
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "일치하는 게임이 없습니다"
@@ -278,3 +278,115 @@ msgstr "가져옴: {title}"
 
 msgid "ERROR_IMPORT"
 msgstr "가져오기 실패: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "글자 크기"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "고대비"
+
+msgid "PREF_GAMEPAD"
+msgstr "화면 게임패드"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "자동 (터치스크린)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "항상 표시"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "표시 안 함"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "게임패드 크기"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "왼손잡이 배치"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ 즐겨찾기에 추가"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ 즐겨찾기에서 제거"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "아직 플레이하지 않음"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "플레이 시간: {time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "음량"
+
+msgid "PREF_CONTROLS"
+msgstr "키보드 조작"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "키 변경…"
+
+msgid "CONTROLS_HINT"
+msgstr "동작을 선택한 뒤 새 키를 누르세요. Esc로 취소합니다."
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "“{action}” 키를 누르세요… (Esc로 취소)"
+
+msgid "CONTROLS_WAITING"
+msgstr "키를 누르세요…"
+
+msgid "CONTROLS_RESET"
+msgstr "기본값으로 되돌리기"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key}은(는) 이미 “{action}”에 사용 중입니다. 다른 키를 선택하세요."
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key}은(는) 여기서 사용할 수 없습니다. 다른 키를 선택하세요."
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "위"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "아래"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "왼쪽"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "오른쪽"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "확인"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "취소"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "메뉴"
+
+msgid "SAVES_BUTTON"
+msgstr "세이브…"
+
+msgid "SAVES_TITLE"
+msgstr "세이브: {game}"
+
+msgid "SAVES_ROW"
+msgstr "슬롯 {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "아직 세이브가 없습니다. 게임에서 저장하면 여기에 표시됩니다."
+
+msgid "SAVES_EXPORT"
+msgstr "세이브 내보내기…"
+
+msgid "SAVES_IMPORT"
+msgstr "세이브 가져오기…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "가져올 때 기존 슬롯 덮어쓰기"
+
+msgid "SAVES_EXPORTED"
+msgstr "세이브를 내보냈습니다."
+
+msgid "SAVES_IMPORTED"
+msgstr "슬롯 {count}개를 가져왔습니다."
+

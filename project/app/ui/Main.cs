@@ -32,13 +32,13 @@ public partial class Main : Control
 		("zh_CN", "简体中文"),
 	};
 
-	private static readonly Color ColorBackground = new("101015");
-	private static readonly Color ColorPanel = new("1a1a23");
-	private static readonly Color ColorPanelLight = new("232330");
-	private static readonly Color ColorText = new("f2efe7");
-	private static readonly Color ColorMuted = new("aaa7b5");
-	private static readonly Color ColorAccent = new("e8a24a");
-	private static readonly Color ColorBorder = new("343443");
+	private static Color ColorBackground = new("101015");
+	private static Color ColorPanel = new("1a1a23");
+	private static Color ColorPanelLight = new("232330");
+	private static Color ColorText = new("f2efe7");
+	private static Color ColorMuted = new("aaa7b5");
+	private static Color ColorAccent = new("e8a24a");
+	private static Color ColorBorder = new("343443");
 
 	private readonly EnginePluginRegistry _pluginRegistry = BuiltInEnginePluginCatalog.CreateRuntimeRegistry();
 	private readonly GameLibrary _library;
@@ -153,6 +153,7 @@ private MzAudioOutput _mzAudio = null!;
 		SetProcess(true);
 		ApplyRenderFrameRate(30);
 		LoadLocale();
+		LoadPlayerSettings();
 		BuildTheme();
 		// **Und `BuildInterface` baut das Formular genau einmal** -- **und
 		// nicht auch noch, weil `_Ready` ein zweites Mal laeuft.**
@@ -170,7 +171,9 @@ private MzAudioOutput _mzAudio = null!;
 		if (GetChildCount() == 0)
 		{
 			BuildInterface();
+			BuildGamepad();
 		}
+		ApplyPlayerSettings();
 		_library.LoadSettings();
 		_folderPath.Text = _library.RootPath;
 		GetViewport().SizeChanged += ApplyResponsiveLayout;
@@ -182,6 +185,7 @@ private MzAudioOutput _mzAudio = null!;
 	public override void _ExitTree()
 	{
 		_closing = true;
+		FlushPlayTime();
 		_scanOperation?.Dispose();
 		_scanOperation = null;
 		if (IsInsideTree()) GetViewport().SizeChanged -= ApplyResponsiveLayout;
@@ -217,6 +221,10 @@ private MzAudioOutput _mzAudio = null!;
 		appTheme.SetStylebox("focus", "LineEdit", MakeStyleBox(Colors.Transparent, ColorAccent, 2, 9));
 		appTheme.SetColor("font_color", "LineEdit", ColorText);
 		appTheme.SetColor("font_placeholder_color", "LineEdit", ColorMuted);
+		// Sliders: a visible track and a filled part so the value reads at a glance.
+		appTheme.SetStylebox("slider", "HSlider", MakeSliderTrack(ColorBorder.Lightened(0.15f)));
+		appTheme.SetStylebox("grabber_area", "HSlider", MakeSliderTrack(ColorAccent));
+		appTheme.SetStylebox("grabber_area_highlight", "HSlider", MakeSliderTrack(ColorAccent.Lightened(0.2f)));
 		Theme = appTheme;
 	}
 
@@ -508,6 +516,8 @@ _mzAudio = new MzAudioOutput();
 		_submitInputButton.Text = "Submit input";
 		_submitInputButton.Pressed += SubmitRuntimeInput;
 		_presentationControls.AddChild(_submitInputButton);
+		BuildUserDataControls(details);
+		BuildSavesControls(details);
 		_launchButton = new Button();
 		_launchButton.Text = Tr("ACTION_NOT_PLAYABLE");
 		_launchButton.CustomMinimumSize = new Vector2(0, 50);
@@ -752,6 +762,8 @@ _mzAudio = new MzAudioOutput();
 		_launchButton.Disabled = _launchInProgress
 			|| support.State != RuntimeLauncher.SupportState.Available;
 		_launchButton.Text = !_launchButton.Disabled ? Tr("ACTION_START_GAME") : Tr("ACTION_NOT_PLAYABLE");
+		ShowUserData();
+		UpdateSavesButton();
 	}
 
 	private void SelectDetectedEngine(long pIndex)
@@ -779,6 +791,8 @@ _mzAudio = new MzAudioOutput();
 		_presentationState.Text = "";
 		_launchButton.Disabled = true;
 		_launchButton.Text = Tr("DETAIL_NO_SELECTION");
+		ShowUserData();
+		UpdateSavesButton();
 	}
 
 	private void ChooseFolder()
@@ -1021,6 +1035,7 @@ _mzAudio = new MzAudioOutput();
 
 	public override void _Process(double pDelta)
 	{
+		TrackPlayTime(pDelta);
 		if (_closing) return;
 		ProcessLibraryScan();
 		// Background fetchers only enqueue plain text; all Godot calls stay here.
@@ -1590,6 +1605,7 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 
 	private void StopActiveRuntime()
 	{
+		EndPlaySession();
 		var result = _launcher.Stop();
 		_status.Text = result.Success ? "Runtime stopped." : result.Error?.Message ?? "Runtime stop failed.";
 		_presentationControls.Visible = false;
@@ -1650,6 +1666,7 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 				() => _launcher.Launch(game, plattform));
 			if (_closing) return;
 			_status.Text = result.Message;
+			if (_launcher.ActiveRuntimeState == PluginRuntimeState.Running) BeginPlaySession(game);
 			foreach (var diagnostic in result.Diagnostics)
 				_status.Text += $"\n[{diagnostic.Severity}/{diagnostic.Code}] {diagnostic.Message}";
 
@@ -1700,7 +1717,7 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 		_gamesPanel.CustomMinimumSize = new Vector2(compact ? 0 : 390, _gamesPanel.CustomMinimumSize.Y);
 		var margin = compact ? 14 : 28;
 		SetMargins(_pageMargin, margin);
-		_inputMapper.SetTouchViewport(GetViewportRect().Size);
+		UpdateTouchEdgeInput();
 	}
 
 	private void LoadLocale()
@@ -1754,6 +1771,15 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 		{
 			pContainer.AddThemeConstantOverride(side, pValue);
 		}
+	}
+
+	private static StyleBoxFlat MakeSliderTrack(Color pColor)
+	{
+		var style = new StyleBoxFlat { BgColor = pColor };
+		style.SetCornerRadiusAll(3);
+		style.ContentMarginTop = 3;
+		style.ContentMarginBottom = 3;
+		return style;
 	}
 
 	private static StyleBoxFlat MakeStyleBox(Color pColor, Color pBorder, int pWidth, int pRadius)
