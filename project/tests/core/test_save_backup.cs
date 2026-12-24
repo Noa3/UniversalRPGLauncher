@@ -93,4 +93,74 @@ public partial class TestSaveBackup : TestBase
         AssertFalse(SaveBackup.Export(Path.Combine(_root, "empty"), Game, Path.Combine(_root, "x.zip"), out var problem));
         AssertTrue(problem.Length > 0);
     }
+
+    private static bool WriteNative(string pDirectory, string pName, string pGeneration, string pJson)
+    {
+        Directory.CreateDirectory(pDirectory);
+        File.WriteAllBytes(MzSaveStore.PathOf(pDirectory, pName, MzSaveStore.GetSuffix(pGeneration)), MzSaveStore.Zip(pJson));
+        return true;
+    }
+
+    public void Test_MzFilesExportAndImportWithTheirOwnSuffix()
+    {
+        var a = Path.Combine(_root, "mza");
+        var b = Path.Combine(_root, "mzb");
+        WriteNative(a, "file1", "MZ", "{\"party\":1}");
+        WriteNative(a, "file3", "MZ", "{\"party\":3}");
+        WriteNative(a, "global", "MZ", "[null]");
+        var zip = Path.Combine(_root, "mz.zip");
+        AssertTrue(SaveBackup.ExportNative(a, "MZ", zip, out var problem), problem);
+        var written = SaveBackup.ImportNative(zip, b, "MZ", false, out problem);
+        AssertEq(written.Count, 3, problem);
+        AssertTrue(File.Exists(Path.Combine(b, "file3.rmmzsave")));
+        AssertEq(MzSaveStore.Slots(b, "MZ").Count, 2);
+    }
+
+    public void Test_NativeImportKeepsNewerLocalFilesAndTheGlobalInfo()
+    {
+        var a = Path.Combine(_root, "mza");
+        var b = Path.Combine(_root, "mzb");
+        WriteNative(a, "file1", "MZ", "{\"v\":\"backup\"}");
+        WriteNative(a, "global", "MZ", "[\"backup\"]");
+        WriteNative(b, "file1", "MZ", "{\"v\":\"local\"}");
+        WriteNative(b, "global", "MZ", "[\"local\"]");
+        var zip = Path.Combine(_root, "mz.zip");
+        SaveBackup.ExportNative(a, "MZ", zip, out _);
+        AssertEq(SaveBackup.ImportNative(zip, b, "MZ", false, out _).Count, 0);
+        // Overwrite replaces slots but never the global list.
+        var written = SaveBackup.ImportNative(zip, b, "MZ", true, out _);
+        AssertEq(written.Count, 1);
+        MzSaveStore.TryLoad(b, "global", "MZ", out var global, out _);
+        AssertTrue(global != null);
+    }
+
+    public void Test_NativeImportRefusesWrongGenerationJunkAndTraversal()
+    {
+        var a = Path.Combine(_root, "mva");
+        var b = Path.Combine(_root, "mzb");
+        WriteNative(a, "file1", "MV", "{}");
+        var mv = Path.Combine(_root, "mv.zip");
+        AssertTrue(SaveBackup.ExportNative(a, "MV", mv, out _));
+        AssertEq(SaveBackup.ImportNative(mv, b, "MZ", true, out var problem).Count, 0);
+        AssertTrue(problem.Length > 0);
+
+        var junk = Path.Combine(_root, "junk.zip");
+        using (var stream = File.Create(junk))
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
+        {
+            using var writer = new StreamWriter(zip.CreateEntry("file1.rmmzsave").Open());
+            writer.Write("not zlib");
+        }
+        AssertEq(SaveBackup.ImportNative(junk, b, "MZ", true, out _).Count, 0);
+        var evil = Path.Combine(_root, "evil.zip");
+        using (var stream = File.Create(evil))
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
+        {
+            using var writer = new StreamWriter(zip.CreateEntry("../file1.rmmzsave").Open());
+            writer.Write("x");
+        }
+        AssertEq(SaveBackup.ImportNative(evil, b, "MZ", true, out _).Count, 0);
+        AssertFalse(Directory.Exists(b), "nothing may be created for a refused backup");
+        AssertFalse(SaveBackup.ExportNative(Path.Combine(_root, "nothing"), "MZ", Path.Combine(_root, "n.zip"), out _));
+    }
 }

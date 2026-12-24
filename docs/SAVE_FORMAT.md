@@ -24,5 +24,7 @@ Portable names only, no links, size bounds, atomic replace via unique temp file 
 ## MV / MZ: engine-native files by design
 MV and MZ keep the engine's own files (`file{N}.rmmzsave` / `.rvdata2`, zlib JSON, handled by the hardened `MzSaveStore`) inside the app-owned per-game directory `{SaveRoot}/{gameId}/`, because the game's own JavaScript (`StorageManager`) and original saves expect that shape. They are bounded, atomic and link-safe like the shared container, but are not `urpg-save` envelopes. The launcher treats both kinds uniformly through the per-game directory (`GameSaveStore.GameIdFor("mz"|"mv"|"rm2k", title, pathKey)`).
 
+**Backup of MV/MZ saves:** `SaveBackup.ExportNative(saveDirectory, "MV"|"MZ", zip, out problem)` and `SaveBackup.ImportNative(zip, saveDirectory, generation, overwrite, out problem)`. Import validates every file (bounded zlib JSON, right generation, names `file1..file20` and `global` only) before writing, keeps existing files unless `overwrite`, and never replaces an existing `global` info file.
+
 ## Not part of this format
 Original RPG Maker save files (`.lsd`, `.rvdata2`, `.rmmzsave`) are not read or written here. Importing them is a separate, explicit feature.
