@@ -18,7 +18,7 @@ All built-in targets except the research-only Unite candidate now have a safe in
 | RM2000/2003 gameplay | Not implemented |
 | XP/VX/VX Ace gameplay | Not implemented |
 | MV/MZ gameplay | Not implemented |
-| Windows/Linux/macOS/Android/iOS exports | Presets present, not release-tested |
+| Windows/Linux/macOS/Android packages | `scripts/package.sh` builds all four locally (see `docs/RELEASING.md`); not yet tested on clean machines or devices. iOS is out of scope |
 
 ## Game Library
 

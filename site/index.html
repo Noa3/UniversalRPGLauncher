@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniversalRPG</title>
+<meta name="description" content="Cross-platform RPG Maker compatibility runtime for Windows, Linux, macOS and Android.">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1b1f24;--mute:#59636e;--line:#d1d9e0;--acc:#0b5fd1}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1318;--fg:#e6eaee;--mute:#9aa5b1;--line:#2b333c;--acc:#6ea8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+h1{margin:.2em 0}h2{margin-top:2.2em;border-bottom:1px solid var(--line);padding-bottom:.2em}
+a{color:var(--acc)}table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+.mute{color:var(--mute)}code{font-size:.9em}
+.dl a{display:inline-block;padding:.4rem .8rem;border:1px solid var(--line);border-radius:6px;text-decoration:none}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>UniversalRPG</h1>
+<p>A self-contained, open-source runtime that aims to play RPG Maker games on Windows, Linux, macOS and Android. Built with Godot and C#. Imported games are treated as untrusted and run in a sandbox.</p>
+
+<p><strong>Status: early development.</strong> The launcher can scan a folder or ZIP, detect the engine of each game and keep a library. Full gameplay is not available yet; engines that do not pass their acceptance game are shipped as "detection only". Nothing here is advertised beyond what is verified.</p>
+
+<h2 id="downloads">Downloads</h2>
+<p id="release-note" class="mute">Looking up the latest release&hellip;</p>
+<p class="dl" id="links"><a href="https://github.com/Noa3/UniversalRPGLauncher/releases">All releases on GitHub</a></p>
+<table>
+<tr><th>Platform</th><th>File</th><th>Notes</th></tr>
+<tr><td>Windows x86-64</td><td><code>…-windows-x86_64.zip</code></td><td>Unsigned: SmartScreen shows a warning once (More info, Run anyway).</td></tr>
+<tr><td>Linux x86-64</td><td><code>…-linux-x86_64.tar.gz</code></td><td>Unpack, run <code>./UniversalRPG.x86_64</code>.</td></tr>
+<tr><td>macOS</td><td><code>…-macos-universal.zip</code></td><td>Not notarized: run <code>xattr -dr com.apple.quarantine UniversalRPG.app</code> or right-click, Open.</td></tr>
+<tr><td>Android 7.0+</td><td><code>…-android-arm64.apk</code></td><td>arm64 only. Allow installing from your browser/file manager once. No permissions requested; games are imported with the system file picker.</td></tr>
+</table>
+<p>Verify downloads with <code>SHA256SUMS.txt</code> from the same release: <code>sha256sum -c SHA256SUMS.txt</code>. iOS is not planned.</p>
+
+<h2 id="compat">Compatibility</h2>
+<p>Detected: RPG Maker 95, 2000/2003, XP, VX, VX Ace, MV, MZ, WOLF and Unity/Unite candidates. Playable engines are listed in the <a href="https://github.com/Noa3/UniversalRPGLauncher/blob/main/docs/COMPATIBILITY.md">compatibility guide</a> and <a href="https://github.com/Noa3/UniversalRPGLauncher/blob/main/docs/PROJECT_STATUS.md">project status</a>, which are updated with every release.</p>
+
+<h2 id="docs">Documentation</h2>
+<ul>
+<li><a href="https://github.com/Noa3/UniversalRPGLauncher#readme">README and setup</a></li>
+<li><a href="https://github.com/Noa3/UniversalRPGLauncher/blob/main/docs/IMPORT_SECURITY.md">Import security</a></li>
+<li><a href="https://github.com/Noa3/UniversalRPGLauncher/blob/main/docs/PRIVACY.md">Privacy statement</a>: no telemetry, no accounts; games and saves stay on your device.</li>
+<li><a href="https://github.com/Noa3/UniversalRPGLauncher/blob/main/docs/RELEASING.md">How releases are built</a></li>
+<li><a href="https://github.com/Noa3/UniversalRPGLauncher/issues">Report a problem</a></li>
+</ul>
+
+<h2 id="license">License</h2>
+<p>MIT with an AI-use restriction; see <a href="https://github.com/Noa3/UniversalRPGLauncher/blob/main/LICENSE">LICENSE</a> and <a href="https://github.com/Noa3/UniversalRPGLauncher/blob/main/THIRD_PARTY_LICENSES.md">third-party licenses</a>. RPG Maker is a trademark of its owners; this project is not affiliated with them and bundles none of their code or assets.</p>
+</main>
+<script>
+(function(){
+  var note=document.getElementById('release-note'),box=document.getElementById('links');
+  fetch('https://api.github.com/repos/Noa3/UniversalRPGLauncher/releases/latest',{headers:{Accept:'application/vnd.github+json'}})
+    .then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(rel){
+      note.textContent='Latest release: '+rel.name+' ('+(rel.published_at||'').slice(0,10)+')';
+      (rel.assets||[]).forEach(function(a){
+        var l=document.createElement('a');l.href=a.browser_download_url;l.textContent=a.name;
+        box.appendChild(document.createTextNode(' '));box.appendChild(l);});
+    })
+    .catch(function(){note.textContent='No published release yet. Check back later or watch the repository.';});
+})();
+</script>
+</body>
+</html>
