@@ -35,6 +35,10 @@ public sealed record Rm2kTroopPage
     public int ActorId { get; init; }
     public int ActorHpMin { get; init; }
     public int ActorHpMax { get; init; } = 100;
+    public int FatigueMin { get; init; }
+    public int FatigueMax { get; init; } = 100;
+    public int CommandActorId { get; init; } = 1;
+    public int CommandId { get; init; } = 1;
     public int TurnEnemyId { get; init; }
     public int TurnEnemyA { get; init; }
     public int TurnEnemyB { get; init; }
@@ -185,6 +189,10 @@ public static class Rm2kTroopPages
             ActorId = Get(0x0D, 1),
             ActorHpMin = Get(0x0E, 0),
             ActorHpMax = Get(0x0F, 100),
+            FatigueMin = Get(0x08, 0),
+            FatigueMax = Get(0x09, 100),
+            CommandActorId = Get(0x16, 1),
+            CommandId = Get(0x17, 1),
             TurnEnemyId = Get(0x10, 0),
             TurnEnemyA = Get(0x11, 0),
             TurnEnemyB = Get(0x12, 0),

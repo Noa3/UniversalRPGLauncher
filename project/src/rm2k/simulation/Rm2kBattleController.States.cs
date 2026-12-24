@@ -61,6 +61,87 @@ public sealed partial class Rm2kBattleController
         return ranks != null && pIndex >= 0 && pIndex < ranks.Length ? ranks[pIndex] : HeroDefaultRank;
     }
 
+    /// <summary>
+    /// Per-turn HP and SP change of states. <strong>Approximation:</strong>
+    /// liblcf gives the fields (<c>hp_change_type</c> lose/gain/nothing,
+    /// <c>hp_change_val</c>, <c>hp_change_max</c>) but not their meaning; here
+    /// the change is val percent of the maximum, limited to max points when
+    /// max is above zero. A hero is not taken below 1 HP by a state.
+    /// </summary>
+    private void ApplyStateTurnEffects()
+    {
+        foreach (var slot in LivingHeroSlots())
+        {
+            var id = _state.PartyMemberIds[slot];
+            var values = _state.GetOrCreateActorValues(id);
+            foreach (var st in _state.ConditionsOf(id).ToList())
+            {
+                var hp = StateDelta(st, "hp_change", values.BaseMaxHp);
+                if (hp != 0)
+                {
+                    _state.CurrentHp[id] = Math.Clamp(_state.GetActorCurrentHp(id) + hp, 1, Math.Max(1, values.BaseMaxHp));
+                    Say(HeroName(id) + (hp < 0 ? " loses " : " recovers ") + Math.Abs(hp) + " HP (" + StateName(st) + ").");
+                }
+
+                var sp = StateDelta(st, "sp_change", values.BaseMaxSp);
+                if (sp != 0)
+                {
+                    _state.CurrentSp[id] = Math.Clamp(_state.GetActorCurrentSp(id) + sp, 0, values.BaseMaxSp);
+                }
+            }
+        }
+
+        foreach (var i in LivingEnemies())
+        {
+            foreach (var st in EnemyStates(i))
+            {
+                var hp = StateDelta(st, "hp_change", _state.MonsterMaxHp(i));
+                if (hp != 0)
+                {
+                    _state.SetMonsterHp(i, Math.Min(_state.MonsterMaxHp(i), _state.MonsterHp(i) + hp));
+                    Say(_state.TroopMembers[i]["name"].AsString() + (hp < 0 ? " loses " : " recovers ") + Math.Abs(hp) + " HP (" + StateName(st) + ").");
+                }
+            }
+        }
+    }
+
+    private int StateDelta(int pStateId, string pPrefix, int pMax)
+    {
+        var st = FindState(pStateId);
+        var type = Field(st, pPrefix + "_type", 0);
+        if (type == 2)
+        {
+            return 0;
+        }
+
+        var amount = pMax * Field(st, pPrefix + "_val", 0) / 100;
+        var cap = Field(st, pPrefix + "_max", 0);
+        if (cap > 0)
+        {
+            amount = Math.Min(amount, cap);
+        }
+
+        return type == 1 ? amount : -amount;
+    }
+
+    /// <summary>The battle command type (liblcf enum) the hero chose this turn, or -1.</summary>
+    public int LastCommandType(int pHeroId)
+    {
+        if (!_lastCommand.TryGetValue(pHeroId, out var c))
+        {
+            return -1;
+        }
+
+        return c switch
+        {
+            Command.Attack => 0,
+            Command.Skill => 1,
+            Command.Defend => 3,
+            Command.Item => 4,
+            _ => 5,
+        };
+    }
+
     private Godot.Collections.Dictionary? FindState(int pId) => Find("states", pId);
 
     /// <summary>The state ids a skill inflicts.</summary>

@@ -56,6 +56,8 @@ public sealed partial class Rm2kBattleController
         Target,
         /// <summary>The round's actions play out, one every few frames.</summary>
         Acting,
+        /// <summary>Gauge mode: the time bars fill and nobody has a turn yet.</summary>
+        Filling,
         /// <summary>The battle is over; see <see cref="Outcome"/>.</summary>
         Ended,
     }
@@ -78,6 +80,7 @@ public sealed partial class Rm2kBattleController
     private readonly Rm2kDamageRandom _random;
     private readonly List<PlannedAction> _plan = new();
     private readonly HashSet<int> _defending = new();
+    private readonly Dictionary<int, Command> _lastCommand = new();
     private readonly List<string> _log = new();
     private int _delay;
     private int _planPos;
@@ -92,16 +95,21 @@ public sealed partial class Rm2kBattleController
         int TargetIndex, bool TargetIsHero, int Speed, Rm2kEnemyAction? EnemyAction = null);
 
     /// <summary>Starts a controller on a state whose battle is active.</summary>
-    public Rm2kBattleController(GameSimulationState pState, int pSeed = 1)
+    public Rm2kBattleController(GameSimulationState pState, int pSeed = 1, bool? pGauge = null)
     {
         _state = pState ?? throw new ArgumentNullException(nameof(pState));
         _random = new Rm2kDamageRandom();
         _random.Seed(pSeed);
-        CurrentStage = Stage.Command;
+        Gauge = pGauge ?? Rm2kBattleCommands.IsGauge(_state.DatabaseData);
         HeroSlot = NextLivingHero(0);
         if (HeroSlot < 0)
         {
+            CurrentStage = Stage.Command;
             Finish(Result.Defeat);
+        }
+        else if (Gauge)
+        {
+            CurrentStage = Stage.Filling;
         }
         else
         {
@@ -153,6 +161,12 @@ public sealed partial class Rm2kBattleController
     /// <summary>One frame: plays the round's actions when it is time.</summary>
     public void Update()
     {
+        if (Gauge)
+        {
+            UpdateGauge();
+            return;
+        }
+
         if (CurrentStage != Stage.Acting)
         {
             return;
@@ -173,6 +187,11 @@ public sealed partial class Rm2kBattleController
         var action = _plan[_planPos++];
         Execute(action);
         _delay = ActionDelayFrames;
+        CheckEnd();
+    }
+
+    private void CheckEnd()
+    {
         if (CurrentStage != Stage.Ended && !AnyEnemyAlive())
         {
             Victory();
@@ -195,6 +214,7 @@ public sealed partial class Rm2kBattleController
                 return SubmitList(pAction);
             case Stage.Target:
                 return SubmitTarget(pAction);
+            case Stage.Filling:
             case Stage.Acting:
                 // Swallow input while the round plays, so a held key does not
                 // fall through to the map.
@@ -220,7 +240,7 @@ public sealed partial class Rm2kBattleController
                 // Cancel steps back to the previous living hero, as the
                 // original does.
                 var back = PreviousLivingHero(HeroSlot);
-                if (back >= 0 && _plan.Count > 0)
+                if (!Gauge && back >= 0 && _plan.Count > 0)
                 {
                     _plan.RemoveAt(_plan.Count - 1);
                     HeroSlot = back;
@@ -378,6 +398,13 @@ public sealed partial class Rm2kBattleController
             _pendingCommand == Command.Skill ? _pendingSkillId : 0,
             _pendingCommand == Command.Item ? _pendingItemId : 0,
             pTarget, pTargetIsHero, speed));
+        _lastCommand[heroId] = _pendingCommand;
+        if (Gauge)
+        {
+            StartGaugeAction();
+            return;
+        }
+
         var next = NextLivingHero(HeroSlot + 1);
         if (next >= 0)
         {
@@ -667,6 +694,13 @@ public sealed partial class Rm2kBattleController
                         eligible.Add(a);
                     }
                     break;
+                case Rm2kEnemyAction.ConditionPartyFatigue:
+                    var fatigue = Rm2kPartyFatigue.Of(_state);
+                    if (fatigue >= a.Param1 && fatigue <= a.Param2)
+                    {
+                        eligible.Add(a);
+                    }
+                    break;
                 default:
                     if (_unjudged.Add(a.ConditionType))
                     {
@@ -918,6 +952,8 @@ public sealed partial class Rm2kBattleController
     {
         _plan.Clear();
         _defending.Clear();
+        _lastCommand.Clear();
+        ApplyStateTurnEffects();
         TickStates();
         _state.BattleTurn++;
         HeroSlot = NextLivingHero(0);

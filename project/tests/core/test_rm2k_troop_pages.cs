@@ -72,8 +72,15 @@ public partial class TestRm2kTroopPages : TestBase
         AssertTrue(Rm2kTroopPageCondition.Holds(s, hp), "40% is within 0..50");
         s.SetMonsterHp(0, 80);
         AssertTrue(!Rm2kTroopPageCondition.Holds(s, hp), "80% is not");
-        var unknown = new Rm2kTroopPage { Flags = Rm2kTroopPage.FlagFatigue };
-        AssertTrue(!Rm2kTroopPageCondition.Holds(s, unknown), "an unjudgeable condition never runs the page");
+        s.PartyMemberIds.Add(1);
+        s.GetOrCreateActorValues(1).SetBaseParameter(0, 100);
+        s.CurrentHp[1] = 30; // 70 percent lost
+        var tired = new Rm2kTroopPage { Flags = Rm2kTroopPage.FlagFatigue, FatigueMin = 50 };
+        AssertTrue(Rm2kTroopPageCondition.Holds(s, tired), "a worn party meets fatigue 50..100");
+        var rested = new Rm2kTroopPage { Flags = Rm2kTroopPage.FlagFatigue, FatigueMax = 10 };
+        AssertTrue(!Rm2kTroopPageCondition.Holds(s, rested), "and not 0..10");
+        var command = new Rm2kTroopPage { Flags = Rm2kTroopPage.FlagCommandActor, CommandActorId = 1, CommandId = 1 };
+        AssertTrue(!Rm2kTroopPageCondition.Holds(s, command), "no command chosen without a running battle");
     }
 
     public void Test_OwnTurnConditionsOfEnemiesAndActors()

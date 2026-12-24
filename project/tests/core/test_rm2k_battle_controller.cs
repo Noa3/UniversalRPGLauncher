@@ -274,4 +274,47 @@ public partial class TestRm2kBattleController : TestBase
         Play(c, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
         AssertTrue(!c.Log.Any(l => l.Contains("afflicted")), "rank E resists the state: " + string.Join("|", c.Log));
     }
+
+    public void Test_GaugeBattleFillsBarsThenAHeroChoosesAndActs()
+    {
+        var s = Battle(30, 0);
+        var c = new Rm2kBattleController(s, 1, true);
+        AssertEq(c.CurrentStage, Rm2kBattleController.Stage.Filling, "bars fill first");
+        for (var i = 0; i < 400 && c.CurrentStage == Rm2kBattleController.Stage.Filling; i++) c.Update();
+        AssertEq(c.CurrentStage, Rm2kBattleController.Stage.Command, "the fastest hero gets the menu");
+        var frozen = c.GaugeOf(false, 0);
+        for (var i = 0; i < 50; i++) c.Update();
+        AssertEq(c.GaugeOf(false, 0), frozen, "bars wait while a menu is open");
+        for (var round = 0; round < 40 && c.Outcome == Rm2kBattleController.Result.None; round++)
+        {
+            for (var i = 0; i < 600 && c.CurrentStage == Rm2kBattleController.Stage.Filling; i++) c.Update();
+            if (c.CurrentStage == Rm2kBattleController.Stage.Command)
+            {
+                c.Submit(Rm2kInputAction.Confirm); c.Submit(Rm2kInputAction.Confirm);
+            }
+            for (var i = 0; i < 100 && c.CurrentStage == Rm2kBattleController.Stage.Acting; i++) c.Update();
+        }
+        AssertEq(c.Outcome, Rm2kBattleController.Result.Victory, "the gauge battle can be won");
+    }
+
+    public void Test_AStatesPerTurnHpLossFollowsTheApproximation()
+    {
+        var s = Battle(1000, 0);
+        s.DatabaseData["states"] = new Godot.Collections.Array
+        {
+            Row(("id", 2), ("hp_change_type", 0), ("hp_change_val", 10), ("hp_change_max", 5)),
+        };
+        s.ConditionsOf(1).Add(2);
+        var c = new Rm2kBattleController(s, 1, false);
+        Play(c, Rm2kInputAction.MoveDown, Rm2kInputAction.Confirm); // Defend
+        AssertEq(s.GetActorCurrentHp(1), 95, "10% of 100 is 10, limited to 5 points");
+    }
+
+    public void Test_TheCommandTheHeroChoseIsReportedAsABattleCommandType()
+    {
+        var s = Battle(1000, 0);
+        var c = new Rm2kBattleController(s, 1, false);
+        c.Submit(Rm2kInputAction.MoveDown); c.Submit(Rm2kInputAction.Confirm); // Defend
+        AssertEq(c.LastCommandType(1), 3, "defend is liblcf command type 3");
+    }
 }

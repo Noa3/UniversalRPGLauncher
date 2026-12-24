@@ -15,8 +15,7 @@ namespace UniversalRPG.Rm2k.Interpreter;
 /// </remarks>
 public static class Rm2kTroopPageCondition
 {
-    private const int Unsupported = Rm2kTroopPage.FlagFatigue
-        | Rm2kTroopPage.FlagCommandActor;
+    private const int Unsupported = 0;
 
     /// <summary>Whether every flagged condition is one this runtime can evaluate.</summary>
     public static bool IsJudgeable(Rm2kTroopPage pPage) => (pPage.Flags & Unsupported) == 0;
@@ -48,6 +47,20 @@ public static class Rm2kTroopPageCondition
             var max = Math.Max(1, pState.GetOrCreateActorValues(pPage.ActorId).BaseMaxHp);
             var pct = pState.GetActorCurrentHp(pPage.ActorId) * 100 / max;
             if (pct < pPage.ActorHpMin || pct > pPage.ActorHpMax) return false;
+        }
+
+        if ((f & Rm2kTroopPage.FlagFatigue) != 0)
+        {
+            var fatigue = Rm2kPartyFatigue.Of(pState);
+            if (fatigue < pPage.FatigueMin || fatigue > pPage.FatigueMax) return false;
+        }
+
+        if ((f & Rm2kTroopPage.FlagCommandActor) != 0)
+        {
+            // True once the actor has chosen a command of the named command's type.
+            var types = Rm2kBattleCommands.Types(pState.DatabaseData);
+            if (pState.ActiveBattle == null || !types.TryGetValue(pPage.CommandId, out var wanted)
+                || pState.ActiveBattle.LastCommandType(pPage.CommandActorId) != wanted) return false;
         }
 
         // Own-turn conditions: every battler acts once per round, so its own
