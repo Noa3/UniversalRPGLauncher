@@ -158,6 +158,10 @@ public static class MzControlFlow
                 // sobald das Spiel eine andere Form schreibt.**
                 pFacts.StartChoice(
                     gewaehlt, gewaehlt.CancelType != MzChoice.NoCancel);
+                // The engine's command102 sets the wait mode and the page does
+                // not move until the player has answered; the answer then
+                // decides which branch runs (see MzEngineRuntime.WarteCheck).
+                pInterpreter.WaitFor(MzWaitMode.Choice);
                 pActions.Add(new MzAction(pCommand,
                     $"choice of {gewaehlt.Options.Count}: "
                     + string.Join(" / ", gewaehlt.Options)
@@ -174,7 +178,6 @@ public static class MzControlFlow
                 // eine doch einmal erreicht, wird sie uebersprungen,
                 // statt sie als eigenen Befehl auszufuehren.**
                 pInterpreter.SkipChoiceOption();
-                return MzControlOutcome.Ran;
                 return MzControlOutcome.Ran;
 
             case MzCommandTable.Else:

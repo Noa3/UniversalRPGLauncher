@@ -40,6 +40,16 @@ Optional mode that adds modern improvements without altering gameplay semantics.
 
 Every enhancement is individually disableable.
 
+## RPG Maker MV and MZ: what is checked and what is not
+
+MV and MZ run through the same C# runtime (`MzEngineRuntime`); scripts run in the Jint sandbox, and unsupported plugins are listed in the plugin report instead of failing silently.
+
+**Checked end to end in the real app** (generated test game `scripts/build_mv_testgame.sh` on the MIT-licensed MV corescript, screenshots under Xvfb with `scripts/play_probe.sh`; `URPG_PLAY_BATTLE=1` plays the battle): title with music, map with events and a map change, dialogue, choices, battle (attack, guard, escape, win, lose), main menu, save screen, save and load with Continue.
+
+**Battle.** The rules run on the game's own engine scripts in the sandbox (`Game_Action`, `Game_Battler`, `Game_Troop`, `Game_Interpreter`, via `MzScriptBattle`): attack, guard, skills by skill type with MP/TP cost, items, escape, states with their messages and turn counting, damage formulas with the game's variance, critical, hit and evasion, counter attacks, magic reflection, substitutes, experience, level-ups and learned skills, gold, drops (items, weapons, armors), equipment parameters, and the troop's event pages (messages, choices, switches, variables, forced actions, abort battle, enemy commands) between the actions. A plugin that patches those classes takes effect. The menu flow, the text and the round loop are ours, so patches to `BattleManager`, the battle scenes and windows are not seen. Effects are simple: a hit blinks the enemy, a defeat fades it, a hit on the party shakes the picture; the game's battle animations are not played. Not supported: side-view, preemptive/surprise starts, sound and music commands inside troop events, number input and item choice inside troop events (answered with 0). Without the engine scripts in the sandbox, a small built-in turn battle (attack, guard, escape, gold) takes over. Actor HP/MP and the party's items, weapons and armors are saved with the game.
+
+**MZ** shares the runtime and the data layout, but no MIT-licensed MZ engine exists to build a test game on, so MZ is not verified with a real game. Open items for MZ: `.ogg_` audio, the `rmmz_*` engine files in the sandbox and MZ plugin commands have unit tests only.
+
 ## Compatibility Database
 
 The compatibility database is data-driven. Game-specific behavior uses centralized flags:
@@ -94,6 +104,18 @@ The compatibility database is data-driven. Game-specific behavior uses centraliz
 - **Plugin compatibility**: Plugins may use unsupported browser APIs
 - **Node.js dependencies**: Some games rely on Node-specific APIs
 - **Canvas/WebGL**: Rendering compatibility varies by game
+
+**Plugin report (implemented):** `MzPluginCompatibility` lists every plugin of
+`js/plugins.js` with a status: `Executed`, `Disabled`, `FileMissing`,
+`NeedsHostApi` (Node.js/NW.js/file/network, never offered to imported games),
+`NeedsUnsupportedFeature` (browser or engine feature not emulated),
+`StoppedByLimit` (time, memory, statement or recursion limit) or `Failed`,
+with the engine message and advice. A plugin that does not run never fails
+silently; `MzEngineRuntime.PluginReport` exposes the list and
+`MzPluginCompatibility.RenderText` produces a copyable summary without game
+content. MV projects (`rpg_*.js`, with or without a `www/` folder) use the
+same sandbox as MZ. This is verified with synthetic projects only; no real
+MV game has been run through it yet (no test games available).
 
 ## Diagnostic Mode
 

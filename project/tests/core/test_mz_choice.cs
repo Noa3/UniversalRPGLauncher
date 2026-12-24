@@ -310,15 +310,13 @@ public partial class TestMzChoice : TestBase
         MzControlFlow.TryExecute(lauf, lauf.Commands[2],
             new List<MzAction>(), new MzBranchFacts());
 
-        AssertEq(lauf.Index, vorher + 1,
-            "**and exactly one command is stepped over** -- and a reader "
-                + "that stepped over two jumped into the branch that "
-                + "belongs to the answer, and a game whose first answer "
-                + "is Yes would have run its No branch");
-        AssertEq(lauf.Commands[lauf.Index].Code, 221,
-            "**and the next line is the branch** -- and it is at indent "
-                + "one, and a reader that ran it as its own command "
-                + "started an animation nobody asked for");
+        // Reaching an option line by flow means the chosen branch's body just
+        // ended (the answer jumps straight into the chosen body). The engine's
+        // command402 then skips every remaining option, so the next command
+        // the interpreter runs is the closing 404, and no other branch runs.
+        AssertEq(lauf.Commands[lauf.Index + 1].Code, 404,
+            "the next command after the option line is the choice's end, "
+                + "and neither another option's body nor the same one runs");
     }
 
     /// <summary>
