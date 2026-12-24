@@ -1,0 +1,107 @@
+using System.IO;
+using Godot;
+using UniversalRPG.App.Ui;
+using UniversalRPG.Rm2k.Input;
+using UniversalRPG.Tests.Framework;
+
+namespace UniversalRPG.Tests.Core;
+
+/// <summary>Touch gamepad geometry and accessibility settings (M8).</summary>
+public partial class TestPlayerControls : TestBase
+{
+    private static readonly Vector2 Phone = new(1080, 2400);
+    private static readonly Vector2 Landscape = new(2400, 1080);
+
+    public void Test_DpadResolvesFourDirections()
+    {
+        foreach (var size in new[] { Phone, Landscape })
+        foreach (var mirrored in new[] { false, true })
+        {
+            var c = VirtualGamepadLayout.DpadCenter(size, 1f, mirrored);
+            var r = VirtualGamepadLayout.DpadRadius(size, 1f);
+            AssertEq(VirtualGamepadLayout.HitTest(c + new Vector2(0, -r * 0.7f), size, 1f, mirrored), GamepadTarget.Up);
+            AssertEq(VirtualGamepadLayout.HitTest(c + new Vector2(0, r * 0.7f), size, 1f, mirrored), GamepadTarget.Down);
+            AssertEq(VirtualGamepadLayout.HitTest(c + new Vector2(-r * 0.7f, 0), size, 1f, mirrored), GamepadTarget.Left);
+            AssertEq(VirtualGamepadLayout.HitTest(c + new Vector2(r * 0.7f, 0), size, 1f, mirrored), GamepadTarget.Right);
+            AssertEq(VirtualGamepadLayout.HitTest(c, size, 1f, mirrored), GamepadTarget.None, "centre is a dead zone");
+        }
+    }
+
+    public void Test_ButtonsAreOnScreenAndDoNotOverlap()
+    {
+        foreach (var size in new[] { Phone, Landscape, new Vector2(320, 480) })
+        foreach (var scale in new[] { 0.7f, 1f, 1.5f })
+        foreach (var mirrored in new[] { false, true })
+        {
+            var rect = new Rect2(Vector2.Zero, size);
+            var targets = new[] { GamepadTarget.Confirm, GamepadTarget.Cancel, GamepadTarget.Pause, GamepadTarget.Menu };
+            foreach (var t in targets)
+            {
+                var c = VirtualGamepadLayout.ButtonCenter(t, size, scale, mirrored);
+                AssertTrue(rect.HasPoint(c), $"{t} off screen at {size} x{scale}");
+                AssertEq(VirtualGamepadLayout.HitTest(c, size, scale, mirrored), t, $"{t} not hit at its own centre");
+            }
+            AssertTrue(VirtualGamepadLayout.ButtonCenter(GamepadTarget.Confirm, size, scale, mirrored)
+                .DistanceTo(VirtualGamepadLayout.ButtonCenter(GamepadTarget.Cancel, size, scale, mirrored))
+                > VirtualGamepadLayout.ButtonRadius(size, scale) * 1.5f, "confirm and cancel overlap");
+        }
+    }
+
+    public void Test_GamepadMapsToInputActions()
+    {
+        AssertEq(VirtualGamepadLayout.ToAction(GamepadTarget.Confirm), Rm2kInputAction.Confirm);
+        AssertEq(VirtualGamepadLayout.ToAction(GamepadTarget.Cancel), Rm2kInputAction.Cancel);
+        AssertEq(VirtualGamepadLayout.ToAction(GamepadTarget.Pause), Rm2kInputAction.None);
+        var mapper = new Rm2kInputMapper();
+        AssertEq(mapper.GetKey(Rm2kInputAction.MoveUp), Key.Up);
+        AssertTrue(mapper.BindKey(Rm2kInputAction.Confirm, Key.Z));
+        AssertEq(mapper.GetKey(Rm2kInputAction.Confirm), Key.Z, "remapped key must be the one injected");
+    }
+
+    public void Test_SettingsRoundTripAndClamp()
+    {
+        var path = ProjectSettings.GlobalizePath("user://player-settings-" + System.Guid.NewGuid().ToString("N") + ".cfg");
+        try
+        {
+            var s = new PlayerSettings { TextScale = 1.5f, HighContrast = true, Gamepad = GamepadMode.Always,
+                GamepadScale = 1.2f, GamepadOpacity = 0.5f, GamepadMirrored = true };
+            AssertEq(s.Save(path), Error.Ok);
+            var loaded = PlayerSettings.Load(path);
+            AssertEq(loaded.TextScale, 1.5f);
+            AssertTrue(loaded.HighContrast && loaded.GamepadMirrored);
+            AssertEq(loaded.Gamepad, GamepadMode.Always);
+            AssertEq(loaded.GamepadScale, 1.2f);
+            AssertEq(loaded.GamepadOpacity, 0.5f);
+            s.TextScale = 99f; s.GamepadScale = -3f; s.GamepadOpacity = float.NaN;
+            AssertEq(s.TextScale, PlayerSettings.MaxTextScale);
+            AssertEq(s.GamepadScale, PlayerSettings.MinGamepadScale);
+            AssertEq(s.GamepadOpacity, 0.8f);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    public void Test_CorruptSettingsFallBackToDefaults()
+    {
+        var path = ProjectSettings.GlobalizePath("user://player-corrupt-" + System.Guid.NewGuid().ToString("N") + ".cfg");
+        try
+        {
+            File.WriteAllText(path, "[player]\ntext_scale=\"huge\"\ngamepad=\"banana\"\nhigh_contrast=7\ngamepad_scale=1000.0\n");
+            var s = PlayerSettings.Load(path);
+            AssertEq(s.TextScale, 1f);
+            AssertEq(s.Gamepad, GamepadMode.Auto);
+            AssertFalse(s.HighContrast);
+            AssertEq(s.GamepadScale, PlayerSettings.MaxGamepadScale);
+            AssertEq(PlayerSettings.Load(path + ".missing").TextScale, 1f);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    public void Test_GamepadVisibilityRule()
+    {
+        var s = new PlayerSettings();
+        AssertTrue(s.ShouldShowGamepad(true));
+        AssertFalse(s.ShouldShowGamepad(false));
+        s.Gamepad = GamepadMode.Always; AssertTrue(s.ShouldShowGamepad(false));
+        s.Gamepad = GamepadMode.Never; AssertFalse(s.ShouldShowGamepad(true));
+    }
+}

@@ -279,3 +279,27 @@ msgstr "Importado: {title}"
 
 msgid "ERROR_IMPORT"
 msgstr "Error al importar: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "Tamaño del texto"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "Alto contraste"
+
+msgid "PREF_GAMEPAD"
+msgstr "Mando en pantalla"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "Automático (pantallas táctiles)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "Mostrar siempre"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "No mostrar nunca"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "Tamaño del mando"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "Diseño para zurdos"

@@ -278,3 +278,27 @@ msgstr "已导入：{title}"
 
 msgid "ERROR_IMPORT"
 msgstr "导入失败：{reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "文字大小"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "高对比度"
+
+msgid "PREF_GAMEPAD"
+msgstr "屏幕手柄"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "自动（触摸屏）"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "始终显示"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "从不显示"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "手柄大小"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "左手布局"

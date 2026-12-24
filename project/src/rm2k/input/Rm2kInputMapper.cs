@@ -80,6 +80,16 @@ public sealed class Rm2kInputMapper
         return true;
     }
 
+    /// <summary>The key currently bound to an action (the first one), used by the on-screen gamepad to inject events.</summary>
+    public Key GetKey(Rm2kInputAction pAction)
+    {
+        foreach (var pair in _keys)
+        {
+            if (pair.Value == pAction) return pair.Key;
+        }
+        return Key.None;
+    }
+
     public void SetTouchViewport(Vector2 pViewport)
     {
         _touchViewport = new Vector2(Math.Max(0f, pViewport.X), Math.Max(0f, pViewport.Y));

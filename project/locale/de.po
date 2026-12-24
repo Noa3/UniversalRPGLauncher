@@ -357,3 +357,27 @@ msgstr "Importiert: {title}"
 
 msgid "ERROR_IMPORT"
 msgstr "Import fehlgeschlagen: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "Textgröße"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "Hoher Kontrast"
+
+msgid "PREF_GAMEPAD"
+msgstr "Bildschirm-Gamepad"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "Automatisch (Touchscreens)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "Immer anzeigen"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "Nie anzeigen"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "Gamepad-Größe"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "Linkshänder-Layout"

@@ -279,3 +279,27 @@ msgstr "Importé : {title}"
 
 msgid "ERROR_IMPORT"
 msgstr "Échec de l'importation : {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "Taille du texte"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "Contraste élevé"
+
+msgid "PREF_GAMEPAD"
+msgstr "Manette à l'écran"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "Automatique (écrans tactiles)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "Toujours afficher"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "Ne jamais afficher"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "Taille de la manette"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "Disposition gaucher"

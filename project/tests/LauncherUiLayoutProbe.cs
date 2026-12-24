@@ -28,6 +28,7 @@ public partial class LauncherUiLayoutProbe : Node
             _main = new Main();
             Field<GameLibrary>("_library").Dispose();
             typeof(Main).GetField("_library", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_main, library);
+            _main.PlayerSettingsPath = Path.Combine(_output, "player.cfg");
             _main.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             AddChild(_main);
             var timeout = DateTime.UtcNow.AddSeconds(10);
@@ -94,7 +95,35 @@ public partial class LauncherUiLayoutProbe : Node
             settings.ButtonPressed = true;
             await Frames();
             await Capture("preferences-375");
-            GD.Print("Launcher GUI probe passed: five viewport widths, typed search, Ctrl+F, empty and preferences states.");
+            // On-screen gamepad: shown over the game, reachable in both orientations, and it reports actions.
+            settings.ButtonPressed = false;
+            Field<object>("_playerSettings").GetType().GetProperty("Gamepad")!
+                .SetValue(Field<object>("_playerSettings"), UniversalRPG.App.Ui.GamepadMode.Always);
+            Invoke("ApplyPlayerSettings");
+            _main.SetProcess(false); // the launcher would hide the game screen again: no game is running
+            var screen = Field<Control>("_gameScreen");
+            screen.Visible = true;
+            var pad = Field<VirtualGamepad>("_gamepad");
+            await Frames();
+            if (!pad.Visible) throw new InvalidOperationException("The gamepad is hidden although it is set to always show.");
+            var pressed = new System.Collections.Generic.List<string>();
+            pad.ActionChanged += (a, down) => pressed.Add($"{a}:{down}");
+            foreach (var size in new[] { new Vector2I(375, 812), new Vector2I(812, 375) })
+            {
+                GetWindow().Size = size;
+                await Frames();
+                var confirm = VirtualGamepadLayout.ButtonCenter(GamepadTarget.Confirm, pad.Size, 1f, false);
+                if (confirm.X > size.X || confirm.Y > size.Y) throw new InvalidOperationException($"Confirm is off screen at {size}.");
+                pressed.Clear();
+                pad._Input(new InputEventScreenTouch { Index = 0, Pressed = true, Position = confirm });
+                pad._Input(new InputEventScreenTouch { Index = 0, Pressed = false, Position = confirm });
+                if (string.Join(",", pressed) != "Confirm:True,Confirm:False")
+                    throw new InvalidOperationException("Touch on Confirm produced: " + string.Join(",", pressed));
+                await Capture($"gamepad-{size.X}x{size.Y}");
+            }
+            screen.Visible = false;
+            if (pad.Visible) throw new InvalidOperationException("The gamepad stays visible outside a game.");
+            GD.Print("Launcher GUI probe passed: five viewport widths, typed search, Ctrl+F, empty and preferences states, gamepad.");
             GetTree().Quit(0);
         }
         catch (Exception exception)

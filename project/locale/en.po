@@ -357,3 +357,27 @@ msgstr "Imported: {title}"
 
 msgid "ERROR_IMPORT"
 msgstr "Import failed: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "Text size"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "High contrast"
+
+msgid "PREF_GAMEPAD"
+msgstr "On-screen gamepad"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "Automatic (touch screens)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "Always show"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "Never show"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "Gamepad size"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "Left-handed layout"

@@ -278,3 +278,27 @@ msgstr "가져옴: {title}"
 
 msgid "ERROR_IMPORT"
 msgstr "가져오기 실패: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "글자 크기"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "고대비"
+
+msgid "PREF_GAMEPAD"
+msgstr "화면 게임패드"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "자동 (터치스크린)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "항상 표시"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "표시 안 함"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "게임패드 크기"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "왼손잡이 배치"

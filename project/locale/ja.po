@@ -278,3 +278,27 @@ msgstr "インポートしました: {title}"
 
 msgid "ERROR_IMPORT"
 msgstr "インポートに失敗しました: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "文字サイズ"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "ハイコントラスト"
+
+msgid "PREF_GAMEPAD"
+msgstr "画面上のゲームパッド"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "自動（タッチ画面）"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "常に表示"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "表示しない"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "ゲームパッドの大きさ"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "左利き用レイアウト"

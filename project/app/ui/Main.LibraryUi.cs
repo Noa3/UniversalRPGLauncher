@@ -74,6 +74,7 @@ public partial class Main
         // The game view fits its source to the window; a manual factor was
         // previously editable here but was never consumed by the game view.
         Group("LAUNCHER_SCALE_FACTOR").AddChild(new Label { Text = Tr("LAUNCHER_SCALE_AUTO") });
+        AddPlayerPreferenceGroups(flow);
     }
 
     private void SetLauncherIntegerScaling(bool pEnabled)
