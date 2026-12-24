@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using UniversalRPG.Core;
 using UniversalRPG.GameDetectorNs;
 using UniversalRPG.Plugins;
 
@@ -199,6 +200,72 @@ public partial class GameLibrary : RefCounted
 		if (pPersist)
 		{
 			PersistEntry(entry);
+		}
+		return entry;
+	}
+
+	/// <summary>App-owned directory that receives extracted archives; never the user's game folders.</summary>
+	public static string ImportedGamesRoot => ProjectSettings.GlobalizePath("user://imported_games");
+
+	/// <summary>
+	/// Imports a game from a ZIP: safe extraction into a new staging directory, then an atomic
+	/// move into the app-owned imported-games directory, then normal detection. The archive and
+	/// the user's own folders are never modified. On failure nothing stays on disk.
+	/// </summary>
+	public GameEntry? ImportArchive(string pArchivePath, out string pError, string? pImportRoot = null)
+	{
+		pError = "";
+		var importRoot = pImportRoot ?? ImportedGamesRoot;
+		var baseName = Path.GetFileNameWithoutExtension(pArchivePath);
+		var cleanName = new string(baseName.Select(pChar => char.IsLetterOrDigit(pChar) || pChar == '-' || pChar == '_' ? pChar : '_').ToArray());
+		if (string.IsNullOrEmpty(cleanName))
+		{
+			cleanName = "game";
+		}
+		cleanName = cleanName.Length > 48 ? cleanName[..48] : cleanName;
+		var id = Guid.NewGuid().ToString("N")[..8];
+		var staging = Path.Combine(importRoot, ".staging-" + id);
+		var final = Path.Combine(importRoot, cleanName + "-" + id);
+		try
+		{
+			Directory.CreateDirectory(importRoot);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			pError = "The import directory could not be created.";
+			return null;
+		}
+
+		var result = SafeArchiveExtractor.Extract(pArchivePath, staging);
+		if (!result.Success)
+		{
+			pError = result.Reason;
+			return null;
+		}
+
+		try
+		{
+			Directory.Move(staging, final);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			try { Directory.Delete(staging, true); } catch (Exception) { }
+			pError = "The extracted game could not be moved into place.";
+			return null;
+		}
+
+		// A ZIP often wraps the game in one folder: descend into it when the top level is only that.
+		var gameRoot = final;
+		var entries = Directory.GetFileSystemEntries(final);
+		if (entries.Length == 1 && Directory.Exists(entries[0]))
+		{
+			gameRoot = entries[0];
+		}
+		var entry = LooksLikeGameRoot(gameRoot) ? Import(gameRoot) : null;
+		if (entry == null)
+		{
+			try { Directory.Delete(final, true); } catch (Exception) { }
+			pError = "The extracted folder is not a recognizable game.";
 		}
 		return entry;
 	}

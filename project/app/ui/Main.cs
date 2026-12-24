@@ -113,6 +113,7 @@ private MzAudioOutput _mzAudio = null!;
 	private Rm2kGameScreen _gameScreen = null!;
 	private Label _status = null!;
 	private FileDialog _folderDialog = null!;
+	private FileDialog _zipDialog = null!;
 	private Button _chooseFolderButton = null!;
 	private Button _rescanButton = null!;
 	private VBoxContainer _scanPanel = null!;
@@ -286,6 +287,13 @@ private MzAudioOutput _mzAudio = null!;
 		chooseButton.CustomMinimumSize = new Vector2(170, 46);
 		chooseButton.Pressed += ChooseFolder;
 		folderRow.AddChild(chooseButton);
+		var importZipButton = new Button
+		{
+			Name = "ImportZipButton", Text = Tr("ACTION_IMPORT_ZIP"),
+			TooltipText = Tr("DIALOG_IMPORT_ZIP"), CustomMinimumSize = new Vector2(150, 46),
+		};
+		importZipButton.Pressed += ChooseZip;
+		folderRow.AddChild(importZipButton);
 		var refreshButton = _rescanButton = new Button();
 		refreshButton.Text = Tr("ACTION_RESCAN");
 		refreshButton.CustomMinimumSize = new Vector2(130, 46);
@@ -521,6 +529,14 @@ _mzAudio = new MzAudioOutput();
 		_folderDialog.UseNativeDialog = true;
 		_folderDialog.DirSelected += SetFolder;
 		AddChild(_folderDialog);
+		_zipDialog = new FileDialog
+		{
+			Title = Tr("DIALOG_IMPORT_ZIP"), FileMode = FileDialog.FileModeEnum.OpenFile,
+			Access = FileDialog.AccessEnum.Filesystem, UseNativeDialog = true,
+		};
+		_zipDialog.AddFilter("*.zip", "ZIP");
+		_zipDialog.FileSelected += ImportZip;
+		AddChild(_zipDialog);
 
 		// **Und  das  Spiel  bekommt  das  ganze  Fenster** -- **und  das
 		//  Menue  der  Pause  haengt  an  ihm  und  nicht  mehr  an  einem
@@ -770,6 +786,25 @@ _mzAudio = new MzAudioOutput();
 		if (_scanOperation != null || _launchInProgress) return;
 		_folderDialog.CurrentDir = _library.RootPath;
 		_folderDialog.PopupCenteredRatio(0.82f);
+	}
+
+	private void ChooseZip()
+	{
+		if (_scanOperation != null || _launchInProgress) return;
+		_zipDialog.PopupCenteredRatio(0.82f);
+	}
+
+	private void ImportZip(string pPath)
+	{
+		if (_scanOperation != null || _launchInProgress || _closing) return;
+		var entry = _library.ImportArchive(pPath, out var reason);
+		if (entry == null)
+		{
+			_status.Text = Tr("ERROR_IMPORT").Replace("{reason}", reason);
+			return;
+		}
+		_status.Text = Tr("STATUS_IMPORT_OK").Replace("{title}", entry.Title);
+		RefreshLibraryView();
 	}
 
 	private void SetFolder(string pPath)
