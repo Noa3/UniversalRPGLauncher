@@ -36,6 +36,8 @@ Godot 4.8 stable shipped 2026-12-10 and requires .NET 10 for C#.
 ### M3 — Security closure (imported games are untrusted)
 Close the open items in `docs/IMPORT_SECURITY.md` and PROJECT_STATUS risks:
 - Safe archive import: staging directory, path/collision/expansion limits, atomic registration.
+- **Done (PR 2):** `SafeArchiveExtractor` plus launcher "Import ZIP" button (localized, app-owned import directory, cleanup on failure).
+- **Done (PR 2):** Jint sandbox recursion limit (500). Before, a plugin with runaway recursion crashed the whole app by native stack overflow (reproduced). New hermetic suite `TestMzSandboxLimits` (no host APIs reachable, inert browser stubs, recursion stopped, normal depth 300 still works). Not yet checked: the Ruby (RGSS) interpreter's recursion/CPU/memory limits and the Jint statement budget's time cost (50M statements).
 - Script sandboxes (Ruby layer, Jint): capability policy, instruction/memory/recursion limits, watchdog, no host file/network/process access; documented per-game opt-ins.
 - Race-free file confinement (hard links, concurrent replacement) beyond static path checks.
 - Independent security review of the import path and VMs before M9.
