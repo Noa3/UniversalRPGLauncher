@@ -43,6 +43,7 @@ Close the open items in `docs/IMPORT_SECURITY.md` and PROJECT_STATUS risks:
 - Independent security review of the import path and VMs before M9.
 
 ### M4 — Persistence and player-facing save/load
+**Status:** shared container `GameSaveStore` + `docs/SAVE_FORMAT.md` done (7 tests). Engine payloads, launcher save/load UI, and backup/export are open.
 (`K-PROD-SAVE-STATE`, `K-PROD-SAVE-UI`)
 - Complete durable state (screen, timers, actors, party, pictures, vehicles) with refusal of malformed saves before touching live state.
 - Managed per-game save directory; original saves never overwritten; Continue only for loadable slots.
