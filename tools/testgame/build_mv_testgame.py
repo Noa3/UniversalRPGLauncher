@@ -180,7 +180,8 @@ J("Classes", [None, {"id": 1, "expParams": [30, 20, 30, 30], "traits": [
     {"code": 51, "dataId": 1, "value": 0}, {"code": 52, "dataId": 1, "value": 0},
     {"code": 51, "dataId": 2, "value": 0}, {"code": 51, "dataId": 3, "value": 0},
     {"code": 51, "dataId": 4, "value": 0}, {"code": 52, "dataId": 2, "value": 0}],
-    "learnings": [], "name": "Hero", "note": "", "params": params}])
+    "learnings": [{"level": 1, "note": "", "skillId": 3}, {"level": 2, "note": "", "skillId": 4}],
+    "name": "Hero", "note": "", "params": params}])
 J("Actors", [None, {"id": 1, "battlerName": "", "characterIndex": 0, "characterName": "$Hero", "classId": 1,
                     "equips": [1, 0, 0, 0, 0], "faceIndex": 0, "faceName": "", "traits": [],
                     "initialLevel": 1, "maxLevel": 99, "name": "Aria", "nickname": "", "note": "",
@@ -192,7 +193,20 @@ def skill(i, name, formula, scope=1):
             "name": name, "note": "", "occasion": 1, "repeats": 1, "requiredWtypeId1": 0,
             "requiredWtypeId2": 0, "scope": scope, "speed": 0, "stypeId": 0, "successRate": 100,
             "tpCost": 0, "tpGain": 10}
-J("Skills", [None, skill(1, "Attack", "a.atk * 4 - b.def * 2"), skill(2, "Guard", "0")])
+def magic(i, name, formula, mp, scope, dtype, effects, msg):
+    k = skill(i, name, formula, scope)
+    k.update({"stypeId": 1, "mpCost": mp, "message1": msg, "hitType": 2, "effects": effects})
+    k["damage"].update({"type": dtype, "critical": False})
+    return k
+def novar(k):
+    k["damage"]["variance"] = 0
+    return k
+fire = novar(magic(3, "Fire Ball", "a.mat * 3 - b.mdf * 2 + 10", 5, 1, 1, [], " casts %1!"))
+heal = magic(4, "Heal", "-(30 + a.mat)", 4, 7, 3, [], " casts %1!")
+sting = skill(5, "Poison Sting", "b.mhp * 0.1", 1)
+sting["effects"] = [{"code": 21, "dataId": 2, "value1": 1, "value2": 0}]
+sting["message1"] = " stings!"
+J("Skills", [None, skill(1, "Attack", "a.atk * 4 - b.def * 2"), skill(2, "Guard", "0"), fire, heal, sting])
 J("Items", [None, {"id": 1, "animationId": 0, "consumable": True, "damage": {"critical": False, "elementId": 0,
     "formula": "0", "type": 3, "variance": 20}, "description": "Restores 50 HP.", "effects": [
     {"code": 11, "dataId": 0, "value1": 0, "value2": 50}], "hitType": 0, "iconIndex": 0, "itypeId": 1,
@@ -203,9 +217,10 @@ J("Weapons", [None, {"id": 1, "animationId": 1, "description": "", "etypeId": 1,
     "name": "Wooden Sword", "note": "", "params": [0, 0, 8, 0, 0, 0, 0, 0], "price": 10, "wtypeId": 1}])
 J("Armors", [None])
 J("Enemies", [None, {"id": 1, "actions": [{"conditionParam1": 0, "conditionParam2": 0, "conditionType": 0,
-    "rating": 5, "skillId": 1}], "battlerHue": 0, "battlerName": "Slime", "dropItems": [
+    "rating": 5, "skillId": 1}, {"conditionParam1": 0, "conditionParam2": 0, "conditionType": 0,
+    "rating": 5, "skillId": 5}], "battlerHue": 0, "battlerName": "Slime", "dropItems": [
     {"dataId": 1, "denominator": 1, "kind": 1}, {"dataId": 1, "denominator": 1, "kind": 0},
-    {"dataId": 1, "denominator": 1, "kind": 0}], "exp": 30, "traits": [
+    {"dataId": 1, "denominator": 1, "kind": 0}], "exp": 80, "traits": [
     {"code": 22, "dataId": 0, "value": 0.95}, {"code": 22, "dataId": 1, "value": 0},
     {"code": 31, "dataId": 1, "value": 0}], "gold": 15, "name": "Slime", "note": "",
     "params": [30, 0, 14, 4, 10, 4, 8, 10]}])
@@ -217,7 +232,12 @@ J("States", [None, {"id": 1, "autoRemovalTiming": 0, "chanceByDamage": 100, "des
     "maxTurns": 1, "message1": " is slain!", "message2": " is slain!", "message3": "", "message4": " is revived!",
     "minTurns": 1, "motion": 3, "name": "Death", "note": "", "overlay": 0, "priority": 100,
     "releaseByDamage": False, "removeAtBattleEnd": False, "removeByDamage": False, "removeByRestriction": False,
-    "removeByWalking": False, "restriction": 4, "stepsToRemove": 100, "traits": [{"code": 23, "dataId": 9, "value": 0}]}])
+    "removeByWalking": False, "restriction": 4, "stepsToRemove": 100, "traits": [{"code": 23, "dataId": 9, "value": 0}]},
+    {"id": 2, "autoRemovalTiming": 2, "chanceByDamage": 100, "description": "", "iconIndex": 2,
+    "maxTurns": 3, "message1": " is poisoned!", "message2": " is poisoned!", "message3": "", "message4": " is cured!",
+    "minTurns": 3, "motion": 0, "name": "Poison", "note": "", "overlay": 0, "priority": 50,
+    "releaseByDamage": False, "removeAtBattleEnd": True, "removeByDamage": False, "removeByRestriction": False,
+    "removeByWalking": False, "restriction": 0, "stepsToRemove": 100, "traits": [{"code": 22, "dataId": 7, "value": -0.1}]}])
 J("Animations", [None, {"id": 1, "animation1Hue": 0, "animation1Name": "", "animation2Hue": 0,
     "animation2Name": "", "frames": [], "name": "None", "position": 1, "timings": []}])
 J("CommonEvents", [None])

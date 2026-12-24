@@ -25,7 +25,7 @@ namespace UniversalRPG.Mz;
 /// units from the project's data and paints it.
 /// </para>
 /// </remarks>
-public sealed class MzBattleSession
+public sealed class MzBattleSession : IMzBattle
 {
     /// <summary>Where in a round the session is.</summary>
     public enum PhaseKind
@@ -185,6 +185,29 @@ public sealed class MzBattleSession
 
             return string.Join("\n", lines);
         }
+    }
+
+    /// <inheritdoc />
+    public string Problem => "";
+
+    /// <inheritdoc />
+    IReadOnlyList<MzBattleSprite> IMzBattle.Sprites =>
+        Enemies.Where(e => e.Alive).Select(e => new MzBattleSprite(e.Image, e.X, e.Y)).ToList();
+
+    /// <inheritdoc />
+    public void Commit(MzBranchFacts pFacts)
+    {
+        foreach (var unit in Actors)
+        {
+            var actor = pFacts.Actors.Actor(unit.Id);
+            if (actor != null)
+            {
+                actor.Hp = Result == MzBattleResult.Lose && !unit.Alive ? 1 : unit.Hp;
+                actor.Mp = unit.Mp;
+            }
+        }
+
+        pFacts.Gold += GoldWon;
     }
 
     /// <summary>Moves the cursor.</summary>

@@ -55,10 +55,13 @@ public partial class MvPlayProbe : Node
                 await Press(Key.Up, 40); await Press(Key.Up, 40);
                 await Press(Key.Enter, 30); await Press(Key.Enter, 30);
                 await Press(Key.Enter, 40); await Capture("b1_battle_start");
-                await Press(Key.Enter, 20); await Capture("b2_target");
-                await Press(Key.Enter, 20); await Capture("b3_log");
-                for (var i = 0; i < 12; i++) { await Press(Key.Enter, 15); if (i == 1) await Capture("b4_round2"); }
-                await Frames(60); await Capture("b5_after_battle");
+                await Press(Key.Enter, 20); await Capture("b2_commands");
+                await Press(Key.Down, 5); await Press(Key.Enter, 20); await Capture("b3_skills");
+                await Press(Key.Enter, 20); await Capture("b4_target");
+                await Press(Key.Enter, 20); await Capture("b5_log");
+                for (var i = 0; i < 6; i++) await Press(Key.Enter, 15);
+                await Capture("b6_after");
+                await Frames(60); await Capture("b7_back_on_map");
                 GD.Print("battle probe finished");
                 GetTree().Quit(0);
                 return;

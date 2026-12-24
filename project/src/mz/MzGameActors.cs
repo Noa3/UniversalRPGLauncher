@@ -189,6 +189,12 @@ public sealed class MzActor
     /// <summary>And its own number.</summary>
     public int Id { get; set; }
 
+    /// <summary>Current HP, or -1 while the actor has never been hurt (full health).</summary>
+    public int Hp { get; set; } = -1;
+
+    /// <summary>Current MP, or -1 while untouched (full).</summary>
+    public int Mp { get; set; } = -1;
+
     /// <summary>And the name a script may read.</summary>
     public string Name { get; set; } = "";
 

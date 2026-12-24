@@ -15,9 +15,7 @@ namespace UniversalRPG.Plugins;
 /// </summary>
 public sealed partial class MzEngineRuntime
 {
-    private MzBattleSession? _battle;
-    private readonly Dictionary<int, int> _actorHp = new();
-    private readonly Dictionary<int, int> _actorMp = new();
+    private IMzBattle? _battle;
 
     /// <summary>Whether a battle is on screen.</summary>
     public bool BattleActive => _battle != null;
@@ -37,7 +35,7 @@ public sealed partial class MzEngineRuntime
 
     /// <summary>The window the battle's command list is drawn in.</summary>
     public Window BattleWindow =>
-        new(24, ScreenHeight - 36 * 4 - 24 - 200, 240, 36 * 4 + 24);
+        new(24, ScreenHeight - 36 * 6 - 24 - 200, 300, 36 * 6 + 24);
 
     /// <summary>
     /// <c>$gameParty.setupStartingMembers()</c>: the members System.json names
@@ -46,8 +44,7 @@ public sealed partial class MzEngineRuntime
     /// </summary>
     private void SetupStartingParty()
     {
-        _actorHp.Clear();
-        _actorMp.Clear();
+        ResetVitals();
         _battle = null;
         var path = DataPfad("System.json");
         if (path.Length == 0 || Facts.PartyMembers.Count > 0)
@@ -66,6 +63,19 @@ public sealed partial class MzEngineRuntime
         }
         catch (MzDataException)
         {
+        }
+    }
+
+    private void ResetVitals()
+    {
+        foreach (var id in Facts.PartyMembers)
+        {
+            var actor = Facts.Actors.Actor(id);
+            if (actor != null)
+            {
+                actor.Hp = -1;
+                actor.Mp = -1;
+            }
         }
     }
 
@@ -104,6 +114,11 @@ public sealed partial class MzEngineRuntime
             UniversalRPG.Rm2k.Input.Rm2kInputAction.Cancel => battle.Cancel(),
             _ => false,
         };
+        if (battle.Problem.Length > 0)
+        {
+            BattleProblem = battle.Problem;
+        }
+
         if (handled)
         {
             if (battle.Phase == MzBattleSession.PhaseKind.Done)
@@ -123,13 +138,12 @@ public sealed partial class MzEngineRuntime
     {
         var battle = _battle!;
         var result = battle.Result ?? MzBattleResult.Win;
-        foreach (var unit in battle.Actors)
+        battle.Commit(Facts);
+        if (battle.Problem.Length > 0)
         {
-            _actorHp[unit.Id] = result == MzBattleResult.Lose && !unit.Alive ? 1 : unit.Hp;
-            _actorMp[unit.Id] = unit.Mp;
+            BattleProblem = battle.Problem;
         }
 
-        Facts.Gold += battle.GoldWon;
         Facts.Kampf.Endet((int)result);
         var lost = result == MzBattleResult.Lose;
         var canLose = Facts.BattleCanLose;
@@ -138,11 +152,7 @@ public sealed partial class MzEngineRuntime
         if (lost && !canLose)
         {
             // Game over: back to the title screen.
-            foreach (var key in _actorHp.Keys.ToList())
-            {
-                _actorHp.Remove(key);
-                _actorMp.Remove(key);
-            }
+            ResetVitals();
 
             Laeufer.Clear();
             if (TitleImageName.Length > 0 && PaintTitle())
@@ -156,6 +166,23 @@ public sealed partial class MzEngineRuntime
 
     private bool StartBattleSession()
     {
+        // The game's own scripts decide the rules when the sandbox holds the engine.
+        if (PluginHost is { Problem.Length: 0 } host && host.IsDefined("URPG"))
+        {
+            var scripted = MzScriptBattle.TryStart(
+                host, Facts, Facts.BattleTroop, Facts.BattleCanEscape,
+                _generation.Contains("mz", StringComparison.OrdinalIgnoreCase), out var scriptProblem);
+            if (scripted != null)
+            {
+                _battle = scripted;
+                BattleProblem = "";
+                return true;
+            }
+
+            // Fall back to the built-in rules, and keep the reason where a report can show it.
+            BattleProblem = scriptProblem;
+        }
+
         try
         {
             var troops = ReadData("Troops.json");
@@ -264,8 +291,8 @@ public sealed partial class MzEngineRuntime
                     IsActor = true,
                     Params = p,
                     Level = level,
-                    Hp = _actorHp.TryGetValue(id, out var hp) ? Math.Min(hp, p[0]) : p[0],
-                    Mp = _actorMp.TryGetValue(id, out var mp) ? Math.Min(mp, p[1]) : p[1],
+                    Hp = state != null && state.Hp >= 0 ? Math.Min(state.Hp, p[0]) : p[0],
+                    Mp = state != null && state.Mp >= 0 ? Math.Min(state.Mp, p[1]) : p[1],
                 });
             }
 
@@ -288,7 +315,6 @@ public sealed partial class MzEngineRuntime
 
             _battle = new MzBattleSession(
                 actorUnits, enemyUnits, Facts.BattleCanEscape, Skill, new Random());
-            BattleProblem = "";
             return true;
         }
         catch (MzDataException ex)
@@ -327,7 +353,7 @@ public sealed partial class MzEngineRuntime
         var back2 = sys?.Root.Member("battleback2Name")?.StringOr("") ?? "";
         DrawStretched(LoadRgba("battlebacks1", back1, key), buffer);
         DrawStretched(LoadRgba("battlebacks2", back2, key), buffer);
-        foreach (var enemy in _battle!.Enemies.Where(e => e.Alive))
+        foreach (var enemy in _battle!.Sprites)
         {
             var picture = LoadRgba(
                 Facts.Spiel != null && _generation.Contains("mz", StringComparison.OrdinalIgnoreCase)

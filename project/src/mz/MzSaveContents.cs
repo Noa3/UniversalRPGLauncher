@@ -195,6 +195,8 @@ public static class MzSaveContents
                     Nickname = entry.Member("_nickname")?.StringOr("") ?? "",
                     ClassId = entry.Member("_classId")?.IntOr(0) ?? 0,
                     Level = entry.Member("_level")?.IntOr(1) ?? 1,
+                    Hp = entry.Member("_hp")?.IntOr(-1) ?? -1,
+                    Mp = entry.Member("_mp")?.IntOr(-1) ?? -1,
                     Exp = LongArray(entry, "_exp"),
                     Skills = IntArray(entry, "_skills", 0),
                     Equips = EquipIds(entry),
@@ -628,6 +630,16 @@ public static class MzSaveContents
                 actorObj.Members["_nickname"] = Str(actor.Nickname);
                 actorObj.Keys.Add("_classId");
                 actorObj.Members["_classId"] = Num(actor.ClassId);
+                if (actor.Hp >= 0)
+                {
+                    actorObj.Keys.Add("_hp");
+                    actorObj.Members["_hp"] = Num(actor.Hp);
+                }
+                if (actor.Mp >= 0)
+                {
+                    actorObj.Keys.Add("_mp");
+                    actorObj.Members["_mp"] = Num(actor.Mp);
+                }
                 actorObj.Keys.Add("_level");
                 actorObj.Members["_level"] = Num(actor.Level);
                 actorObj.Keys.Add("_exp");
@@ -914,6 +926,12 @@ public sealed class MzLoadedScreen
 /// </summary>
 public sealed class MzLoadedActor
 {
+    /// <summary>Saved HP, or -1 when the file carries none.</summary>
+    public int Hp { get; init; } = -1;
+
+    /// <summary>Saved MP, or -1 when the file carries none.</summary>
+    public int Mp { get; init; } = -1;
+
     public int Id { get; init; }
 
     public string Name { get; init; } = "";

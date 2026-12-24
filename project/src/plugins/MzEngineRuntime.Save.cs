@@ -301,6 +301,8 @@ public sealed partial class MzEngineRuntime
             actor.Nickname = saved.Nickname;
             actor.ClassId = saved.ClassId;
             actor.Level = saved.Level;
+            actor.Hp = saved.Hp;
+            actor.Mp = saved.Mp;
             actor.Exp.Clear();
             foreach (var exp in saved.Exp)
             {
