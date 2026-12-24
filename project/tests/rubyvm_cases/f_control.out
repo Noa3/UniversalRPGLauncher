@@ -1,0 +1,131 @@
+[1, 2]
+1
+[1, 2]
+[1, 2, nil]
+6
+8
+10
+1
+false
+2
+2
+-1
+4
+20
+[1, 0, 3]
+200
+5
+2
+12
+123
+37
+21
+42
+[1, 2, 3]
+[0, 1, 4, 9, 16]
+FizzBuzz
+big
+true
+true
+true
+unless
+"int"
+"h-word"
+"<20"
+1
+"gt3"
+AE:x
+ensure
+ensure
+:rescued
+:else
+e2
+1
+invalid value for Integer(): "z"
+divided by 0
+[ZeroDivisionError, StandardError, Exception]
+index 1 outside of array bounds: 0...0
+key not found: :b
+undefined method `foo' for nil
+RuntimeError
+plain
+true
+custom default
+given
+obj
+done 3
+"inline"
+deep
+3
+exc
+RuntimeError
+"a"
+Array
+ens1
+outer inner
+yes te
+3
+:none
+:y
+1
+2
+[1, 2]
+6
+"nil"
+false
+3
+3
+-1
+6
+5
+30
+5!
+[1, 2, 3]
+1
+2
+3
+"stop"
+[1, 2]
+[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+[0, 2, 8, 34]
+1
+2
+3
+end
+[3, 3]
+5
+Module
+String
+String
+[54]
+a..e
+["a", "b", "c", "d", "e"]
+true
+true
+true
+9
+55
+702
+[4, 3, 2, 1, 0]
+[1.0, 1.5, 2.0]
+[1.0, 1.5, 2.0]
+[3, 2, 1]
+[1, 2, 3, 4]
+true
+[1, 2, 3, 4]
+[1, 2, 3, 4, 5]
+"hi!"
+stdout
+x
+1
+2
+
+ab
+
+
+true
+1
+2
+{:a=>1}
+sym
+|true|s|1.0|[1, "a"]|{:a=>1}
