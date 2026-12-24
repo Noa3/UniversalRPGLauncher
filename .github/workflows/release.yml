@@ -47,11 +47,11 @@ jobs:
           yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$sdk/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36" >/dev/null
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
-      - name: Android signing key (repository secrets, never in the repo)
+      - name: Android signing key (optional repository secrets; otherwise a one-time key is generated)
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$KS_B64" ]; then echo "::error::Secret ANDROID_KEYSTORE_BASE64 fehlt (docs/RELEASING.md)"; exit 1; fi
+          if [ -z "$KS_B64" ]; then echo "::warning::Kein ANDROID_KEYSTORE_BASE64: APK wird mit Einmal-Schluessel signiert (Updates nur nach Deinstallation)."; exit 0; fi
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
@@ -75,6 +75,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" build/dist/* \
-            --draft --generate-notes --title "UniversalRPG ${GITHUB_REF_NAME#v}" \
+            --draft --generate-notes --notes-file docs/RELEASE_NOTES_FOOTER.md --title "UniversalRPG ${GITHUB_REF_NAME#v}" \
             --notes-start-tag "$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)" 2>/dev/null \
-          || gh release create "$GITHUB_REF_NAME" build/dist/* --draft --generate-notes --title "UniversalRPG ${GITHUB_REF_NAME#v}"
+          || gh release create "$GITHUB_REF_NAME" build/dist/* --draft --generate-notes --notes-file docs/RELEASE_NOTES_FOOTER.md --title "UniversalRPG ${GITHUB_REF_NAME#v}"

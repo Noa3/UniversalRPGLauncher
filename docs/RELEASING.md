@@ -9,7 +9,7 @@ Distribution is GitHub only: Releases (archives + `SHA256SUMS.txt`) and a GitHub
 | Windows x86-64 | `UniversalRPG-<v>-windows-x86_64.zip` | exe + pck + `data_*` folder. Not code-signed: SmartScreen warns once ("More info" -> "Run anyway"). |
 | Linux x86-64 | `UniversalRPG-<v>-linux-x86_64.tar.gz` | self-contained .NET; script runs a headless smoke test. |
 | macOS | `UniversalRPG-<v>-macos-universal.zip` | not notarized: after unzipping run `xattr -dr com.apple.quarantine UniversalRPG.app` or right-click -> Open. |
-| Android | `UniversalRPG-<v>-android-arm64.apk` | arm64-v8a, minSdk 24, targetSdk 36, signed with the release key, no permissions. |
+| Android | `UniversalRPG-<v>-android-arm64.apk` | arm64-v8a, minSdk 24, targetSdk 36, signed (own key if provided, otherwise a one-time key, see below), no permissions. |
 
 Code signing for Windows and notarization for macOS need paid certificates and are intentionally not part of 1.0. Integrity is covered by `SHA256SUMS.txt` and, for CI builds, GitHub build-provenance attestations (`gh attestation verify <file> -R Noa3/UniversalRPGLauncher`).
 
@@ -20,7 +20,7 @@ One-time setup on Linux:
 1. .NET 10 SDK, JDK 17+, `zip`.
 2. Godot 4.8 .NET editor into `tools/godot/editors/4.8/linux-x86_64/` and the mono export templates into `~/.local/share/godot/export_templates/4.8.stable.mono/` (SHA-512 from `SHA512-SUMS.txt` of the 4.8-stable release; the editor SHA-256 is in `tools/godot/README.md`).
 3. Android only: SDK with `platform-tools`, `build-tools;36.1.0`, `platforms;android-36` (`sdkmanager`), `export ANDROID_HOME=...`.
-4. Android signing key, created once and **kept outside the repository** (back it up; losing it means users cannot update):
+4. Android signing key (**optional**; without it the script signs with a one-time key, see "Android signing"). To use your own, create it once and **keep it outside the repository** (back it up; losing it means users cannot update):
    ```bash
    keytool -genkeypair -keystore ~/universalrpg-release.keystore -alias universalrpg \
      -keyalg RSA -keysize 4096 -validity 10000
@@ -48,7 +48,15 @@ Output is in `build/dist/`. `scripts/package.sh` temporarily writes the version 
 6. Tag `vX.Y.Z` and push. The `Release` workflow builds and creates a **draft** release; locally, `gh release create vX.Y.Z build/dist/* --draft --generate-notes`. Review the draft, then publish by hand.
 7. Pages: enable once under Settings -> Pages -> Source "GitHub Actions"; the `Pages` workflow deploys `site/` on changes to `main`.
 
-## Repository secrets for the Release workflow
+## Android signing
+
+An APK must be signed to be installable. The project has no permanent key (owner decision 2026-12-24), so `scripts/package.sh android` and the Release workflow generate a **one-time key** for every build when no key is configured. Consequences:
+
+- A build signed with a different key cannot be installed over an older one. Users must **uninstall the old version first, which deletes the app's data**: export saves (backup/export feature) before updating. This is stated in the release notes (`docs/RELEASE_NOTES_FOOTER.md`).
+- Signature identity says nothing about the publisher; verify downloads with `SHA256SUMS.txt` / attestations.
+- To get seamless updates later, create a permanent key as in step 4 and set the secrets below; all later releases must then use that same key.
+
+## Repository secrets for the Release workflow (optional)
 
 `ANDROID_KEYSTORE_BASE64` (`base64 -w0 keystore`), `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD`. The key and key alias password must be equal to the store password (the Godot variables take one password).
 

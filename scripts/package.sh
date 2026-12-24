@@ -10,6 +10,7 @@
 #   SKIP_VALIDATE=1  scripts/validate.sh nicht vorher laufen lassen
 #   Android: ANDROID_HOME (SDK) und JAVA_HOME; Signierung nur ueber
 #     GODOT_ANDROID_KEYSTORE_RELEASE_PATH / _USER / _PASSWORD.
+#     Ohne diese Variablen wird ein Einmal-Schluessel erzeugt.
 #     Schluessel liegen NIE im Repository.
 set -euo pipefail
 
@@ -103,7 +104,18 @@ for t in "${targets[@]}"; do
   android)
     if [[ -z "${ANDROID_HOME:-}" || ! -d "$ANDROID_HOME" ]]; then echo 'ANDROID_HOME (Android SDK) fehlt, siehe docs/RELEASING.md.' >&2; exit 2; fi
     if [[ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; then
-      echo 'Android-Keystore fehlt (GODOT_ANDROID_KEYSTORE_RELEASE_PATH/_USER/_PASSWORD). Ohne Signatur gibt es kein Release-APK.' >&2; exit 2; fi
+      # Kein eigener Schluessel: Wegwerf-Schluessel nur fuer diesen Build (liegt in build/, nie im Repo).
+      # Ein APK braucht eine Signatur, sonst laesst es sich nicht installieren. Jeder Build mit
+      # neuem Schluessel kann nicht als Update ueber eine aeltere Version installiert werden.
+      echo 'WARNUNG: kein Android-Schluessel gesetzt, signiere mit einem automatisch erzeugten Einmal-Schluessel.' >&2
+      GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$BUILD_DIR/stage/ephemeral.keystore"
+      GODOT_ANDROID_KEYSTORE_RELEASE_USER=universalrpg
+      GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
+      keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" -alias universalrpg \
+        -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=UniversalRPG one-time build key" \
+        -storepass "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" -keypass "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" >/dev/null 2>&1
+      export GODOT_ANDROID_KEYSTORE_RELEASE_PATH
+    fi
     export GODOT_ANDROID_KEYSTORE_RELEASE_USER GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
     # Godot liest SDK/JDK nur aus den Editor-Einstellungen: ggf. anlegen und setzen.
     ES="${XDG_CONFIG_HOME:-$HOME/.config}/godot/editor_settings-4.8.tres"
