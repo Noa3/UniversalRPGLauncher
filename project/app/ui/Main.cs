@@ -517,6 +517,7 @@ _mzAudio = new MzAudioOutput();
 		_submitInputButton.Pressed += SubmitRuntimeInput;
 		_presentationControls.AddChild(_submitInputButton);
 		BuildUserDataControls(details);
+		BuildSavesControls(details);
 		_launchButton = new Button();
 		_launchButton.Text = Tr("ACTION_NOT_PLAYABLE");
 		_launchButton.CustomMinimumSize = new Vector2(0, 50);
@@ -762,6 +763,7 @@ _mzAudio = new MzAudioOutput();
 			|| support.State != RuntimeLauncher.SupportState.Available;
 		_launchButton.Text = !_launchButton.Disabled ? Tr("ACTION_START_GAME") : Tr("ACTION_NOT_PLAYABLE");
 		ShowUserData();
+		UpdateSavesButton();
 	}
 
 	private void SelectDetectedEngine(long pIndex)
@@ -790,6 +792,7 @@ _mzAudio = new MzAudioOutput();
 		_launchButton.Disabled = true;
 		_launchButton.Text = Tr("DETAIL_NO_SELECTION");
 		ShowUserData();
+		UpdateSavesButton();
 	}
 
 	private void ChooseFolder()

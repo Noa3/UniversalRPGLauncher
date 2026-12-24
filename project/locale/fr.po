@@ -363,3 +363,33 @@ msgstr "Annuler"
 
 msgid "CONTROLS_ACTION_MENU"
 msgstr "Menu"
+
+msgid "SAVES_BUTTON"
+msgstr "Sauvegardes…"
+
+msgid "SAVES_TITLE"
+msgstr "Sauvegardes : {game}"
+
+msgid "SAVES_ROW"
+msgstr "Emplacement {slot} : {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "Aucune sauvegarde pour l'instant. Celles du jeu apparaîtront ici."
+
+msgid "SAVES_EXPORT"
+msgstr "Exporter les sauvegardes…"
+
+msgid "SAVES_IMPORT"
+msgstr "Importer des sauvegardes…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "Écraser les emplacements existants à l'import"
+
+msgid "SAVES_EXPORTED"
+msgstr "Sauvegardes exportées."
+
+msgid "SAVES_IMPORTED"
+msgstr "{count} emplacement(s) importé(s)."
+
+msgid "SAVES_NATIVE_NOTE"
+msgstr "Ce jeu utilise ses propres fichiers de sauvegarde, listés ci-dessus. L'export et l'import ne sont pas encore disponibles."

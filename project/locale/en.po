@@ -441,3 +441,33 @@ msgstr "Cancel"
 
 msgid "CONTROLS_ACTION_MENU"
 msgstr "Menu"
+
+msgid "SAVES_BUTTON"
+msgstr "Saves…"
+
+msgid "SAVES_TITLE"
+msgstr "Saves: {game}"
+
+msgid "SAVES_ROW"
+msgstr "Slot {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "No saves yet. Saves made in the game appear here."
+
+msgid "SAVES_EXPORT"
+msgstr "Export saves…"
+
+msgid "SAVES_IMPORT"
+msgstr "Import saves…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "Overwrite existing slots when importing"
+
+msgid "SAVES_EXPORTED"
+msgstr "Saves exported."
+
+msgid "SAVES_IMPORTED"
+msgstr "Imported {count} save slot(s)."
+
+msgid "SAVES_NATIVE_NOTE"
+msgstr "This game keeps its own save files, listed above. Export and import are not available for it yet."

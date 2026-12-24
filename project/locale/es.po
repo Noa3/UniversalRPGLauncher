@@ -363,3 +363,33 @@ msgstr "Cancelar"
 
 msgid "CONTROLS_ACTION_MENU"
 msgstr "Menú"
+
+msgid "SAVES_BUTTON"
+msgstr "Partidas…"
+
+msgid "SAVES_TITLE"
+msgstr "Partidas: {game}"
+
+msgid "SAVES_ROW"
+msgstr "Ranura {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "Aún no hay partidas. Las guardadas en el juego aparecen aquí."
+
+msgid "SAVES_EXPORT"
+msgstr "Exportar partidas…"
+
+msgid "SAVES_IMPORT"
+msgstr "Importar partidas…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "Sobrescribir ranuras existentes al importar"
+
+msgid "SAVES_EXPORTED"
+msgstr "Partidas exportadas."
+
+msgid "SAVES_IMPORTED"
+msgstr "Se importaron {count} ranura(s)."
+
+msgid "SAVES_NATIVE_NOTE"
+msgstr "Este juego usa sus propios archivos de guardado, listados arriba. La exportación y la importación aún no están disponibles."

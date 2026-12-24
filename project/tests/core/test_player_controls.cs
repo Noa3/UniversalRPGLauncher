@@ -179,4 +179,25 @@ public partial class TestPlayerControls : TestBase
         }
         finally { if (File.Exists(path)) File.Delete(path); }
     }
+
+    public void Test_SavesViewMapsEnginesAndListsNativeFiles()
+    {
+        AssertEq(UniversalRPG.App.Library.GameSavesView.SaveEngineId("rpg-maker-2003"), "rm2k");
+        AssertEq(UniversalRPG.App.Library.GameSavesView.SaveEngineId("rpg-maker-mv"), "mz");
+        AssertEq(UniversalRPG.App.Library.GameSavesView.SaveEngineId("wolf-rpg"), (string?)null);
+        var root = ProjectSettings.GlobalizePath("user://savesview-" + System.Guid.NewGuid().ToString("N"));
+        try
+        {
+            var dir = Path.Combine(root, "game-1");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "file1.rmmzsave"), "x");
+            File.WriteAllText(Path.Combine(dir, "notes.txt"), "x");
+            var rows = UniversalRPG.App.Library.GameSavesView.Describe(root, "mz", "game-1");
+            AssertEq(rows.Count, 1);
+            AssertTrue(rows[0].Native);
+            AssertEq(UniversalRPG.App.Library.GameSavesView.Describe(root, "rm2k", "game-1").Count, 0);
+            AssertEq(UniversalRPG.App.Library.GameSavesView.Describe(root, "rm2k", "missing").Count, 0);
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
 }

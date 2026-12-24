@@ -362,3 +362,33 @@ msgstr "取消"
 
 msgid "CONTROLS_ACTION_MENU"
 msgstr "菜单"
+
+msgid "SAVES_BUTTON"
+msgstr "存档…"
+
+msgid "SAVES_TITLE"
+msgstr "存档：{game}"
+
+msgid "SAVES_ROW"
+msgstr "存档位 {slot}：{title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "还没有存档。在游戏中保存后会显示在这里。"
+
+msgid "SAVES_EXPORT"
+msgstr "导出存档…"
+
+msgid "SAVES_IMPORT"
+msgstr "导入存档…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "导入时覆盖已有存档位"
+
+msgid "SAVES_EXPORTED"
+msgstr "存档已导出。"
+
+msgid "SAVES_IMPORTED"
+msgstr "已导入 {count} 个存档位。"
+
+msgid "SAVES_NATIVE_NOTE"
+msgstr "此游戏使用自己的存档文件（见上方列表）。暂不支持导出和导入。"

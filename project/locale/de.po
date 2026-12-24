@@ -441,3 +441,33 @@ msgstr "Abbrechen"
 
 msgid "CONTROLS_ACTION_MENU"
 msgstr "Menü"
+
+msgid "SAVES_BUTTON"
+msgstr "Spielstände…"
+
+msgid "SAVES_TITLE"
+msgstr "Spielstände: {game}"
+
+msgid "SAVES_ROW"
+msgstr "Platz {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "Noch keine Spielstände. Im Spiel gespeicherte Stände erscheinen hier."
+
+msgid "SAVES_EXPORT"
+msgstr "Spielstände exportieren…"
+
+msgid "SAVES_IMPORT"
+msgstr "Spielstände importieren…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "Beim Import vorhandene Plätze überschreiben"
+
+msgid "SAVES_EXPORTED"
+msgstr "Spielstände exportiert."
+
+msgid "SAVES_IMPORTED"
+msgstr "{count} Spielstand-Platz/Plätze importiert."
+
+msgid "SAVES_NATIVE_NOTE"
+msgstr "Dieses Spiel nutzt eigene Speicherdateien, oben aufgelistet. Export und Import sind dafür noch nicht verfügbar."

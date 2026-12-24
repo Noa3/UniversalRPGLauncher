@@ -29,6 +29,7 @@ public partial class LauncherUiLayoutProbe : Node
             Field<GameLibrary>("_library").Dispose();
             typeof(Main).GetField("_library", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_main, library);
             _main.PlayerSettingsPath = Path.Combine(_output, "player.cfg");
+            _main.SaveRootPath = Path.Combine(_output, "saves");
             _main.UserDataPath = Path.Combine(_output, "user_data.cfg");
             _main.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             AddChild(_main);
@@ -119,6 +120,27 @@ public partial class LauncherUiLayoutProbe : Node
             if (bindConfirm.Text != "Z") throw new InvalidOperationException("Remapping Confirm to Z failed: " + bindConfirm.Text);
             await Capture("controls");
             dialog.Hide();
+            // Saves dialog: list a save, export it and import it again.
+            var game = Field<UniversalRPG.App.Library.GameLibrary.GameEntry?>("_selectedGame")!;
+            var saveId = UniversalRPG.Core.GameSaveStore.GameIdFor("rm2k", game.Title, game.Path);
+            var envelope = new UniversalRPG.Core.SaveEnvelope("rm2k", 1, "Chapter 1", 2, DateTime.UtcNow, 3700, "{}");
+            if (!UniversalRPG.Core.GameSaveStore.Save(Path.Combine(_output, "saves"), saveId, envelope, out var saveProblem))
+                throw new InvalidOperationException(saveProblem);
+            if (!Field<Button>("_savesButton").Visible) throw new InvalidOperationException("The saves button is hidden for an RM2k game.");
+            Invoke("OpenSavesDialog");
+            await Frames();
+            var savesList = Field<ItemList>("_savesList");
+            if (savesList.ItemCount != 1 || !savesList.GetItemText(0).Contains("Chapter 1"))
+                throw new InvalidOperationException("The saves list does not show the save.");
+            await Capture("saves");
+            var zip = Path.Combine(_output, "saves-backup.zip");
+            typeof(Main).GetMethod("ExportSaves", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_main, new object[] { zip });
+            if (!File.Exists(zip)) throw new InvalidOperationException("Export wrote no file.");
+            UniversalRPG.Core.GameSaveStore.Remove(Path.Combine(_output, "saves"), saveId, 2);
+            typeof(Main).GetMethod("ImportSaves", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_main, new object[] { zip });
+            if (UniversalRPG.Core.GameSaveStore.List(Path.Combine(_output, "saves"), saveId).Count != 1)
+                throw new InvalidOperationException("Import did not restore the save.");
+            Field<Window>("_savesDialog").Hide();
             // On-screen gamepad: shown over the game, reachable in both orientations, and it reports actions.
             settings.ButtonPressed = false;
             Field<object>("_playerSettings").GetType().GetProperty("Gamepad")!

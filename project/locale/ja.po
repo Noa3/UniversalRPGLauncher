@@ -362,3 +362,33 @@ msgstr "キャンセル"
 
 msgid "CONTROLS_ACTION_MENU"
 msgstr "メニュー"
+
+msgid "SAVES_BUTTON"
+msgstr "セーブデータ…"
+
+msgid "SAVES_TITLE"
+msgstr "セーブデータ: {game}"
+
+msgid "SAVES_ROW"
+msgstr "スロット {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "セーブデータはまだありません。ゲーム内で保存するとここに表示されます。"
+
+msgid "SAVES_EXPORT"
+msgstr "セーブデータを書き出す…"
+
+msgid "SAVES_IMPORT"
+msgstr "セーブデータを読み込む…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "読み込み時に既存のスロットを上書きする"
+
+msgid "SAVES_EXPORTED"
+msgstr "セーブデータを書き出しました。"
+
+msgid "SAVES_IMPORTED"
+msgstr "{count} 個のスロットを読み込みました。"
+
+msgid "SAVES_NATIVE_NOTE"
+msgstr "このゲームは独自のセーブファイルを使用しています（上に一覧表示）。書き出しと読み込みはまだ利用できません。"
