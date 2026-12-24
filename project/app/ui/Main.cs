@@ -1022,6 +1022,12 @@ _mzAudio = new MzAudioOutput();
 			}
 			return;
 		}
+		// Title screen and main menu (with Save/Load) of RM2000/2003.
+		if (action != Rm2kInputAction.None && HandleRm2kTitleAndMenu(rm2k, action))
+		{
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		// The verified turn order lives in the runtime: it decides between the
 		// own-tile and the in-front touch path, applies the layer rules and walks
 		// counter tiles for the action chain.
@@ -1037,6 +1043,33 @@ _mzAudio = new MzAudioOutput();
 			// blocked step, must not fall through to the UI.
 			GetViewport().SetInputAsHandled();
 		}
+	}
+
+	/// <summary>Routes keys to the title screen or the main menu while one is open; Cancel on the idle map opens the menu.</summary>
+	private static bool HandleRm2kTitleAndMenu(Rm2kEngineRuntime pRuntime, Rm2kInputAction pAction)
+	{
+		var step = pAction is Rm2kInputAction.MoveUp or Rm2kInputAction.MoveLeft ? -1
+			: pAction is Rm2kInputAction.MoveDown or Rm2kInputAction.MoveRight ? 1 : 0;
+		if (pRuntime.TitleVisible)
+		{
+			if (step != 0) pRuntime.MoveTitleCursor(step);
+			else if (pAction == Rm2kInputAction.Confirm) pRuntime.ChooseTitleCommand();
+			return true;
+		}
+		if (pRuntime.MenuVisible)
+		{
+			if (step != 0) pRuntime.MoveMenuCursor(step);
+			else if (pAction == Rm2kInputAction.Confirm) pRuntime.ChooseMenuCommand();
+			else if (pAction == Rm2kInputAction.Cancel) pRuntime.CloseMenu();
+			return true;
+		}
+		if (pAction == Rm2kInputAction.Cancel && pRuntime.Simulation.WaitingFor == UniversalRPG.Rm2k.Simulation.GameSimulationState.WaitReason.None
+			&& !pRuntime.Simulation.IsBattleActive && pRuntime.MenuCommands.Count > 0)
+		{
+			pRuntime.OpenMenu();
+			return true;
+		}
+		return false;
 	}
 
 	private void ApplyRenderFrameRate(int pFramesPerSecond)
@@ -1233,13 +1266,20 @@ _mzAudio = new MzAudioOutput();
 			// **Und  dasselbe  Bild  geht  an  die  Vollbildansicht** -- **mit
 			//  der  Kamera  des  Spiels  und  nicht  mit  dem  ganzen
 			//  Kartenbild.**
-			_gameScreen.SetGameState(rm2k.RenderedMap, rm2k.Simulation.FrameCount,
+			_gameScreen.SetGameState(rm2k.TitleVisible && rm2k.PaintedMap != null ? rm2k.PaintedMap : rm2k.RenderedMap, rm2k.Simulation.FrameCount,
 				rm2k.RenderDiagnostic);
 			_gameScreen.SetPresentation(
 				presentation.MessageVisible, presentation.MessageText,
 				presentation.ActiveChoice?.Options, presentation.ActiveChoice?.SelectedIndex ?? -1,
 				presentation.PendingInputVariableId != null, presentation.InputValue ?? 0);
 			_gameScreen.SetBattle(rm2k.Simulation);
+			// RM2000/2003 title and main menu as a command window (320x240 game pixels).
+			if (rm2k.TitleVisible && rm2k.TitleCommands.Count > 0)
+				_gameScreen.SetCommandWindow(116, 156, 88, 16 * rm2k.TitleCommands.Count + 16, 16, rm2k.TitleCommands, rm2k.TitleIndex);
+			else if (rm2k.MenuVisible && rm2k.CurrentMenuCommandsForView.Count > 0)
+				_gameScreen.SetCommandWindow(0, 0, 88, 16 * rm2k.CurrentMenuCommandsForView.Count + 16, 16, rm2k.CurrentMenuCommandsForView, rm2k.CurrentMenuIndexForView);
+			else
+				_gameScreen.SetCommandWindow(0, 0, 0, 0, 0, null, 0);
 
 			// **Und  der  Kampf  kommt  in  die  Anzeige** -- **und
 			//  die  Anzeige  wird  nur  neu  gezeichnet,  wenn  sich
@@ -1711,6 +1751,8 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 				rm2kRuntime.SaveDirectory = Path.Combine(
 					GameLibrary.SaveRoot,
 					UniversalRPG.Core.GameSaveStore.GameIdFor("rm2k", game.Title, game.Path));
+				// A real game starts at its title screen (New Game / Continue); without a title image it starts on the map.
+				if (rm2kRuntime.TitleImageName.Length > 0) rm2kRuntime.PaintTitle();
 			}
 		}
 		catch (System.Exception exception)

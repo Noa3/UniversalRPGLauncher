@@ -37,3 +37,10 @@ MV = `scripts/build_mv_testgame.sh` ("Fixture Quest" on the MIT MV corescript), 
 - MV battle: the last screenshots of the integration run show the battle command window again after the victory message on the test game's map; PR 4's author is still working on battle, this is to be re-checked when PR 4 is final.
 - Test suite: 1920 tests run locally; 126 suites are skipped because they need external games that are not on the machine. About 780 tests of the removed old Ruby interpreter and the old XP/VX/VX Ace runtimes were deleted with them (the Ruby VM has its own comparison suite against real Ruby).
 - CI could not run (no Actions minutes). Packaging was run locally with `scripts/package.sh`.
+
+## Update: RM2000/2003 title, menu and save (integration PR)
+The player could not reach the RM2000/2003 title, main menu or save menu in the app at all (the runtime had the logic, the window did not call it).
+Now wired: a game with a title picture starts at its title (New Game, Continue when a save exists, Options does nothing yet), Cancel on the idle map opens the main menu
+(Item, Skill, Equip, Save, Quit; a database without its own list gets that default), and the save menu (choose a slot, then "Save") writes a slot;
+Continue loads the newest slot and shows the saved map position. Checked with `tools/testgame/build_rm2k_testgame.py` (TestGame data + generated title picture):
+title, map, walk, menu, save, quit, relaunch, Continue, hero at the saved place. Not checked: the item/skill/equip submenus, Load from the menu, game over to title, real games.

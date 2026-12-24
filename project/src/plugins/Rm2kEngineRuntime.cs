@@ -580,8 +580,34 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
     public bool TryLoadSlot(string pSlot, out string pError)
     {
         pError = "";
-        return Rm2kSimulationSaveCodec.TryReadFile(SaveDirectory,
-            pSlot, Simulation, out pError);
+        if (!Rm2kSimulationSaveCodec.TryReadFile(SaveDirectory, pSlot, Simulation, out pError))
+        {
+            return false;
+        }
+        ShowLoadedPosition();
+        return true;
+    }
+
+    /// <summary>
+    /// A loaded slot names a map and a position; the map, its events and the sprites have to be built for them,
+    /// otherwise the player keeps seeing the map and the hero of before the load.
+    /// </summary>
+    private void ShowLoadedPosition()
+    {
+        var map = Simulation.MapId; var x = Simulation.MapX; var y = Simulation.MapY;
+        Simulation.MapId = -1;                 // force TryCarryOutTransfer to load the map even if it is the same one
+        Simulation.PendingMapId = map; Simulation.PendingX = x; Simulation.PendingY = y;
+        Simulation.IsTransferPending = true;
+        TryCarryOutTransfer();
+        if (Simulation.MapId == -1) Simulation.MapId = map;   // the map could not be loaded: keep the saved ids
+        Simulation.MapX = x; Simulation.MapY = y;
+        if (CurrentMapData != null)
+        {
+            var sprites = _spriteAdapter.BuildDescriptors(CurrentMapData, x, y);
+            if (sprites.Success) SpriteDescriptors = sprites.Descriptors;
+        }
+        _isRenderDirty = true;
+        RecomposeFrame();
     }
 
     /// <summary>
@@ -2999,6 +3025,14 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
                 MenuIndex = 0;
             }
         }
+        if (MenuCommands.Count == 0)
+        {
+            // A database without its own list uses the engine's default menu (a game still needs Save and Quit).
+            MenuCommands = new[] { "Item", "Skill", "Equip", "Save", "Quit" };
+            _menuCommandSymbols.Clear();
+            _menuCommandSymbols.AddRange(new[] { "item", "skill", "equip", "save", "quit" });
+            MenuIndex = 0;
+        }
     }
 
     /// <summary>
@@ -3260,6 +3294,12 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         Simulation.IsMainMenuActive = false;
     }
 
+    /// <summary>The commands of the open menu (main or sub), for drawing.</summary>
+    public IReadOnlyList<string> CurrentMenuCommandsForView => GetCurrentMenuCommands();
+
+    /// <summary>The cursor row of the open menu, for drawing.</summary>
+    public int CurrentMenuIndexForView => GetCurrentMenuIndex();
+
     public bool MoveMenuCursor(int pStep)
     {
         var commands = GetCurrentMenuCommands();
@@ -3404,9 +3444,9 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
             if (pSymbol == "toTitle")
             {
                 Simulation.AddDiagnostic("Returning to title screen");
-                TitleVisible = true;
-                CloseSubMenu();
+                CloseMenu();
                 Simulation.IsGameOverActive = false;
+                PaintTitle();
                 return true;
             }
         }

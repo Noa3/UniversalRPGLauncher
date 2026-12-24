@@ -46,6 +46,12 @@ public partial class EngineFlowProbe : Node
                 var s = raw.Trim();
                 if (s == "launch") { Invoke("LaunchSelectedGame"); await Frames(30); }
                 else if (s == "stop") { Invoke("StopActiveRuntime"); await Frames(30); GD.Print("STOPPED"); }
+                else if (s == "rm2kinfo")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
+                    GD.Print(rt == null ? "RM2K INFO: no runtime" : $"RM2K INFO: titleName='{rt.TitleImageName}' titleVisible={rt.TitleVisible} problem='{rt.TitleProblem}' menu={rt.MenuVisible} commands=[{string.Join(",", rt.MenuCommands)}] titleCmds=[{string.Join(",", rt.TitleCommands)}] report='{rt.MenuReport}' pos=({rt.Simulation.MapX},{rt.Simulation.MapY}) map={rt.Simulation.MapId}");
+                }
                 else if (s == "rm2kmidi") await Rm2kMidiCheck();
                 else if (s == "saves")
                 {
