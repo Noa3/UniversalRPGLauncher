@@ -141,4 +141,42 @@ public partial class TestPlayerControls : TestBase
         }
         finally { if (File.Exists(path)) File.Delete(path); }
     }
+
+    public void Test_KeyRemapRoundTripAndMapperUse()
+    {
+        var path = ProjectSettings.GlobalizePath("user://keys-" + System.Guid.NewGuid().ToString("N") + ".cfg");
+        try
+        {
+            var s = new PlayerSettings();
+            s.KeyBindings[Rm2kInputAction.Confirm] = Key.Z;
+            s.KeyBindings[Rm2kInputAction.Cancel] = Key.X;
+            s.Save(path);
+            var loaded = PlayerSettings.Load(path);
+            AssertEq(loaded.KeyBindings[Rm2kInputAction.Confirm], Key.Z);
+            var mapper = new Rm2kInputMapper();
+            foreach (var (action, key) in loaded.KeyBindings) mapper.BindKey(action, key);
+            AssertEq(mapper.GetAction(Key.Z), Rm2kInputAction.Confirm);
+            AssertEq(mapper.GetAction(Key.Enter), Rm2kInputAction.None, "old confirm keys are replaced");
+            mapper.ResetDefaults();
+            AssertEq(mapper.GetAction(Key.Enter), Rm2kInputAction.Confirm);
+            AssertEq(mapper.GetAction(Key.Z), Rm2kInputAction.None);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    public void Test_UnsafeOrDuplicateKeyBindingsAreDropped()
+    {
+        var path = ProjectSettings.GlobalizePath("user://keys-bad-" + System.Guid.NewGuid().ToString("N") + ".cfg");
+        try
+        {
+            File.WriteAllText(path, $"[keys]\nConfirm={(long)Key.F4}\nCancel={(long)Key.Z}\nMenu={(long)Key.Z}\nMoveUp=99999999\nMoveDown=\"x\"\n");
+            var s = PlayerSettings.Load(path);
+            AssertFalse(s.KeyBindings.ContainsKey(Rm2kInputAction.Confirm), "F4 belongs to the pause menu");
+            AssertEq(s.KeyBindings[Rm2kInputAction.Cancel], Key.Z);
+            AssertFalse(s.KeyBindings.ContainsKey(Rm2kInputAction.Menu), "a key may serve only one action");
+            AssertFalse(s.KeyBindings.ContainsKey(Rm2kInputAction.MoveUp));
+            AssertFalse(s.KeyBindings.ContainsKey(Rm2kInputAction.MoveDown));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
 }

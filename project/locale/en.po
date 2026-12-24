@@ -396,3 +396,48 @@ msgstr "Play time: {time}"
 
 msgid "OPTIONS_VOLUME"
 msgstr "Volume"
+
+msgid "PREF_CONTROLS"
+msgstr "Keyboard controls"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "Change keys…"
+
+msgid "CONTROLS_HINT"
+msgstr "Select an action, then press the new key. Escape cancels."
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "Press a key for “{action}”… (Escape cancels)"
+
+msgid "CONTROLS_WAITING"
+msgstr "Press a key…"
+
+msgid "CONTROLS_RESET"
+msgstr "Reset to defaults"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} is already used for “{action}”. Pick another key."
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key} cannot be used here. Pick another key."
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "Up"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "Down"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "Left"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "Right"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "Confirm"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "Cancel"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "Menu"

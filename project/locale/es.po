@@ -318,3 +318,48 @@ msgstr "Tiempo de juego: {time}"
 
 msgid "OPTIONS_VOLUME"
 msgstr "Volumen"
+
+msgid "PREF_CONTROLS"
+msgstr "Controles de teclado"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "Cambiar teclas…"
+
+msgid "CONTROLS_HINT"
+msgstr "Elige una acción y pulsa la nueva tecla. Escape cancela."
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "Pulsa una tecla para «{action}»… (Escape cancela)"
+
+msgid "CONTROLS_WAITING"
+msgstr "Pulsa una tecla…"
+
+msgid "CONTROLS_RESET"
+msgstr "Restablecer valores"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} ya se usa para «{action}». Elige otra tecla."
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key} no se puede usar aquí. Elige otra tecla."
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "Arriba"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "Abajo"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "Izquierda"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "Derecha"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "Confirmar"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "Cancelar"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "Menú"

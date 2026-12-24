@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using UniversalRPG.Rm2k.Input;
 using Godot;
 
 namespace UniversalRPG.App.Ui;
@@ -35,6 +37,14 @@ public sealed class PlayerSettings
     /// <summary>Master volume, 0 to 1.</summary>
     public float MasterVolume { get => _masterVolume; set => _masterVolume = Clamp(value, 0f, 1f, 1f); }
 
+    /// <summary>Remapped keys, one per action. Absent actions keep their defaults.</summary>
+    public Dictionary<Rm2kInputAction, Key> KeyBindings { get; } = new();
+
+    /// <summary>Keys the launcher itself needs; they cannot be assigned to a game action.</summary>
+    public static bool IsBindable(Key pKey) =>
+        pKey != Key.None && pKey != Key.Escape && pKey != Key.F4 && pKey != Key.Unknown
+        && pKey is not (Key.Shift or Key.Ctrl or Key.Alt or Key.Meta or Key.Capslock);
+
     public bool HighContrast { get; set; }
     public GamepadMode Gamepad { get; set; } = GamepadMode.Auto;
 
@@ -69,6 +79,15 @@ public sealed class PlayerSettings
         settings.MasterVolume = ReadFloat(config, "master_volume", 1f);
         var mirrored = config.GetValue(Section, "gamepad_mirrored", false);
         settings.GamepadMirrored = mirrored.VariantType == Variant.Type.Bool && mirrored.AsBool();
+        foreach (var action in Enum.GetValues<Rm2kInputAction>())
+        {
+            if (action == Rm2kInputAction.None) continue;
+            var raw = config.GetValue("keys", action.ToString(), 0L);
+            if (raw.VariantType != Variant.Type.Int) continue;
+            var key = (Key)raw.AsInt64();
+            if (Enum.IsDefined(key) && IsBindable(key) && !settings.KeyBindings.ContainsValue(key))
+                settings.KeyBindings[action] = key;
+        }
         return settings;
     }
 
@@ -84,6 +103,8 @@ public sealed class PlayerSettings
         config.SetValue(Section, "gamepad_opacity", GamepadOpacity);
         config.SetValue(Section, "gamepad_mirrored", GamepadMirrored);
         config.SetValue(Section, "master_volume", MasterVolume);
+        if (config.HasSection("keys")) config.EraseSection("keys");
+        foreach (var (action, key) in KeyBindings) config.SetValue("keys", action.ToString(), (long)key);
         return config.Save(pPath);
     }
 

@@ -317,3 +317,48 @@ msgstr "プレイ時間: {time}"
 
 msgid "OPTIONS_VOLUME"
 msgstr "音量"
+
+msgid "PREF_CONTROLS"
+msgstr "キーボード操作"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "キーを変更…"
+
+msgid "CONTROLS_HINT"
+msgstr "操作を選び、新しいキーを押してください。Esc で中止します。"
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "「{action}」のキーを押してください…（Esc で中止）"
+
+msgid "CONTROLS_WAITING"
+msgstr "キーを押してください…"
+
+msgid "CONTROLS_RESET"
+msgstr "初期設定に戻す"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} は「{action}」に使われています。別のキーを選んでください。"
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key} はここでは使えません。別のキーを選んでください。"
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "上"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "下"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "左"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "右"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "決定"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "キャンセル"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "メニュー"

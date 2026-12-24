@@ -317,3 +317,48 @@ msgstr "游玩时间：{time}"
 
 msgid "OPTIONS_VOLUME"
 msgstr "音量"
+
+msgid "PREF_CONTROLS"
+msgstr "键盘操作"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "更改按键…"
+
+msgid "CONTROLS_HINT"
+msgstr "选择一个操作，然后按下新的按键。按 Esc 取消。"
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "请为“{action}”按下一个键…（Esc 取消）"
+
+msgid "CONTROLS_WAITING"
+msgstr "请按键…"
+
+msgid "CONTROLS_RESET"
+msgstr "恢复默认"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} 已用于“{action}”，请选择其他按键。"
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "此处不能使用 {key}，请选择其他按键。"
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "上"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "下"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "左"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "右"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "确认"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "取消"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "菜单"

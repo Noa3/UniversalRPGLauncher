@@ -104,6 +104,21 @@ public partial class LauncherUiLayoutProbe : Node
             if (!Field<ItemList>("_gameList").GetItemText(0).StartsWith("★"))
                 throw new InvalidOperationException("A favorite game is not marked in the list.");
             await Capture("favorite");
+            // Key remapping dialog: capture a key, refuse a key already in use.
+            GetWindow().Size = new Vector2I(1100, 700);
+            Invoke("OpenControlsDialog");
+            await Frames();
+            var dialog = Field<Window>("_controlsDialog");
+            var bindConfirm = (Button)dialog.FindChild("BindConfirm", true, false)!;
+            bindConfirm.EmitSignal(BaseButton.SignalName.Pressed);
+            typeof(Main).GetMethod("OnControlsInput", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(_main, new object[] { new InputEventKey { Keycode = Key.Up, Pressed = true } });
+            if (bindConfirm.Text == "Up") throw new InvalidOperationException("A key already used by another action was accepted.");
+            typeof(Main).GetMethod("OnControlsInput", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(_main, new object[] { new InputEventKey { Keycode = Key.Z, Pressed = true } });
+            if (bindConfirm.Text != "Z") throw new InvalidOperationException("Remapping Confirm to Z failed: " + bindConfirm.Text);
+            await Capture("controls");
+            dialog.Hide();
             // On-screen gamepad: shown over the game, reachable in both orientations, and it reports actions.
             settings.ButtonPressed = false;
             Field<object>("_playerSettings").GetType().GetProperty("Gamepad")!

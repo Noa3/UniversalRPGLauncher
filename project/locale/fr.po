@@ -318,3 +318,48 @@ msgstr "Temps de jeu : {time}"
 
 msgid "OPTIONS_VOLUME"
 msgstr "Volume"
+
+msgid "PREF_CONTROLS"
+msgstr "Commandes clavier"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "Changer les touches…"
+
+msgid "CONTROLS_HINT"
+msgstr "Choisissez une action, puis appuyez sur la nouvelle touche. Échap annule."
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "Appuyez sur une touche pour « {action} »… (Échap annule)"
+
+msgid "CONTROLS_WAITING"
+msgstr "Appuyez sur une touche…"
+
+msgid "CONTROLS_RESET"
+msgstr "Rétablir les valeurs par défaut"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} est déjà utilisée pour « {action} ». Choisissez une autre touche."
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key} ne peut pas être utilisée ici. Choisissez une autre touche."
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "Haut"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "Bas"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "Gauche"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "Droite"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "Confirmer"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "Annuler"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "Menu"

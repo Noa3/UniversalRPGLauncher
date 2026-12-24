@@ -17,6 +17,7 @@ public partial class Main
     {
         _playerSettings = PlayerSettings.Load(PlayerSettingsPath);
         ApplyPalette(_playerSettings.HighContrast);
+        ApplyKeyBindings();
     }
 
     private static void ApplyPalette(bool pHighContrast)
@@ -192,5 +193,9 @@ public partial class Main
             _gamepad?.Apply(_playerSettings);
         };
         Group("PREF_GAMEPAD_LEFT_HANDED").AddChild(left);
+
+        var controls = new Button { Name = "ControlsButton", Text = Tr("PREF_CONTROLS_OPEN"), CustomMinimumSize = new Vector2(0, 44) };
+        controls.Pressed += OpenControlsDialog;
+        Group("PREF_CONTROLS").AddChild(controls);
     }
 }
