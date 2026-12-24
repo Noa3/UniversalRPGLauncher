@@ -39,6 +39,7 @@ namespace UniversalRPG.Tests.Core;
 /// it.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny", "E:/RPGMakerGames/Lisa", "E:/RPGMakerGames/Pom Gets Wi-Fi v1-04")]
 public partial class TestRm2kDreiSpiele : TestBase
 {
     private static readonly string[] Spiele =

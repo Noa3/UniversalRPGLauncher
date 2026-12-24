@@ -51,6 +51,9 @@ public sealed class MzPluginHost
     /// <summary>How many statements the sandbox may run in one call.</summary>
     public const int StatementBudget = 50_000_000;
 
+    /// <summary>Deepest JavaScript call nesting a game script may reach.</summary>
+    public const int RecursionLimit = 500;
+
     private readonly Engine _engine;
 
     private MzPluginHost(
@@ -284,7 +287,10 @@ public sealed class MzPluginHost
         var engine = new Engine(o => o
             .TimeoutInterval(TimeSpan.FromSeconds(TimeoutSeconds))
             .LimitMemory(MemoryLimitBytes)
-            .MaxStatements(StatementBudget));
+            .MaxStatements(StatementBudget)
+            // Without a depth limit a plugin that recurses without end overflows the
+            // native stack and takes the whole app down (reproduced on 2026-12-24).
+            .LimitRecursion(RecursionLimit));
 
         engine.Execute(Sandkasten);
 

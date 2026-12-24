@@ -36,6 +36,7 @@ namespace UniversalRPG.Tests.Core;
 /// 124 Control Timer          35x    17 [1], 18 [0, N]
 /// </code>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Fatal Fantasy Update/Fatal Fantasy/www")]
 public partial class TestMvSystemSwitches : TestBase
 {
     private const string Projekt =

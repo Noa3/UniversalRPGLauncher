@@ -16,6 +16,8 @@ using UniversalRPG.Tests.Framework;
 
 namespace UniversalRPG.Tests.Core;
 
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Lisa")]
+
 public partial class TestLauncherUiSafety : TestBase
 {
     private Main _main = null!;

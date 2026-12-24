@@ -24,6 +24,7 @@ namespace UniversalRPG.Tests.Core;
 /// file in <c>img/</c> is named <c>.png_</c> rather than <c>.png</c>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzImageReader : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

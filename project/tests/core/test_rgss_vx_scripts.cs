@@ -22,6 +22,7 @@ namespace UniversalRPG.Tests.Core;
 /// from the directory, not assumed.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Random Dungeon -English Version-")]
 public partial class TestRgssVxScripts : TestBase
 {
     private const string Wurzel =

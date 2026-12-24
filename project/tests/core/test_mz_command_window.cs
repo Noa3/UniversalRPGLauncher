@@ -26,6 +26,7 @@ namespace UniversalRPG.Tests.Core;
 /// <c>Window_Base.lineHeight</c> in its <c>rmmz_windows.js</c>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzCommandWindow : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

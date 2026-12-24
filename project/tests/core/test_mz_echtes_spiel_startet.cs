@@ -31,6 +31,7 @@ namespace UniversalRPG.Tests.Core;
 /// is the whole gap.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/NextCloud/Games/PornGames/SkiesInflateableAdventure", "E:/RPGMakerGames/CamelliaCoronation-Win", "E:/RPGMakerGames/Fatal Fantasy Update/Fatal Fantasy")]
 public partial class TestMzEchtesSpielStartet : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

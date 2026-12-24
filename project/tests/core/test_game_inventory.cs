@@ -47,6 +47,7 @@ namespace UniversalRPG.Tests.Core;
 /// repository has learned what that costs three times now.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames")]
 public partial class TestGameInventory : TestBase
 {
     private const string Wurzel = "E:/RPGMakerGames";

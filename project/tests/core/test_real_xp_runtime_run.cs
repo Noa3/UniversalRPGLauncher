@@ -23,6 +23,7 @@ namespace UniversalRPG.Tests.Core;
 /// rendering work, and they are the progress measure for it -- a problem that disappears here is
 /// a step towards a first frame.
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0")]
 public partial class TestRealXpRuntimeRun : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0";

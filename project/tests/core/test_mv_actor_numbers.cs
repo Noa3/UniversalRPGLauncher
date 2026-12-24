@@ -51,6 +51,7 @@ namespace UniversalRPG.Tests.Core;
 /// magic points change by a constant two.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/NextCloud/Games/Android Games/vhmv/VHMV")]
 public partial class TestMvActorNumbers : TestBase
 {
     private const string Projekt =

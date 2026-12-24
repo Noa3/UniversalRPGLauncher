@@ -26,6 +26,7 @@ namespace UniversalRPG.Tests.Core;
 /// same six answer <c>false</c>.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Fatal Fantasy Update/Fatal Fantasy/www")]
 public partial class TestMvParallelPageDepth : TestBase
 {
     private const string Projekt =

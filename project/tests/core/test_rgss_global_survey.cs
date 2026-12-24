@@ -21,6 +21,7 @@ namespace UniversalRPG.Tests.Core;
 /// not there.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0/Data")]
 public partial class TestRgssGlobalSurvey : TestBase
 {
     private const string XpSkripte =

@@ -34,6 +34,7 @@ namespace UniversalRPG.Tests.Core;
 /// belong to plugins.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data", "D:/Itch/sister/www/js/rpg_objects.js")]
 public partial class TestMzGamePlayerKette : TestBase
 {
     private const string Wurzel = "D:/Itch/sister/www/data";

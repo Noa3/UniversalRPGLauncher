@@ -23,6 +23,7 @@ namespace UniversalRPG.Tests.Core;
 /// that is a measurement, not a bug</strong>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kParteiGemessen : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

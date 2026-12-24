@@ -19,6 +19,7 @@ namespace UniversalRPG.Tests.Core;
 /// do</strong>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kMenueGemessen : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

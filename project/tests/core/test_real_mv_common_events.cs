@@ -28,6 +28,7 @@ namespace UniversalRPG.Tests.Core;
 /// reported as a refusal rather than as a call that happened.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www")]
 public partial class TestRealMvCommonEvents : TestBase
 {
     private const string Projekt = "D:/Itch/sister/www";

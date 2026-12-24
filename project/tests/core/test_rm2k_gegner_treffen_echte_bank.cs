@@ -26,6 +26,7 @@ namespace UniversalRPG.Tests.Core;
 /// <strong>And it runs the real game.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kGegnerTreffenEchteBank : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

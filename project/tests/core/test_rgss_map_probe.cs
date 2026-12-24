@@ -18,6 +18,7 @@ namespace UniversalRPG.Tests.Core;
 /// and still looks like a map.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath", "E:/RPGMakerGames/Random Dungeon")]
 public partial class TestRgssMapProbe : TestBase
 {
     private const string Xp = "E:/RPGMakerGames/MicroQuest - Beneath"

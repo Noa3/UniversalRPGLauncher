@@ -16,6 +16,7 @@ namespace UniversalRPG.Tests.Core;
 /// what it ran is what the file names.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestRealMzPageRun : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

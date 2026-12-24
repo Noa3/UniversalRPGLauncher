@@ -33,6 +33,7 @@ namespace UniversalRPG.Tests.Core;
 /// their own.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/audio", "D:/Itch/sister/www/data/System.json")]
 public partial class TestMzVerschluesselung : TestBase
 {
     private const string Audio = "D:/Itch/sister/www/audio";

@@ -345,3 +345,15 @@ msgstr "Zuletzt gespielt"
 
 msgid "TERM_CONTINUE"
 msgstr "Fortsetzen"
+
+msgid "ACTION_IMPORT_ZIP"
+msgstr "ZIP importieren…"
+
+msgid "DIALOG_IMPORT_ZIP"
+msgstr "Spiel aus ZIP-Archiv importieren"
+
+msgid "STATUS_IMPORT_OK"
+msgstr "Importiert: {title}"
+
+msgid "ERROR_IMPORT"
+msgstr "Import fehlgeschlagen: {reason}"

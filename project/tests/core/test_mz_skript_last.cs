@@ -28,6 +28,7 @@ namespace UniversalRPG.Tests.Core;
 /// almost none of this game.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data")]
 public partial class TestMzSkriptLast : TestBase
 {
     private const string Wurzel = "D:/Itch/sister/www/data";

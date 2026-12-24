@@ -23,6 +23,7 @@ namespace UniversalRPG.Tests.Core;
 /// passes on a reader that is wrong.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath", "E:/RPGMakerGames/Random Dungeon", "E:/RPGMakerGames/kein-solches-spiel/Data/Map001.rxdata")]
 public partial class TestRgssMapReader : TestBase
 {
     private const string Xp = "E:/RPGMakerGames/MicroQuest - Beneath"

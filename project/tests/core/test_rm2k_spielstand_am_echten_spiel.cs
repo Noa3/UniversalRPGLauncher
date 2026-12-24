@@ -22,6 +22,7 @@ namespace UniversalRPG.Tests.Core;
 /// not exist</strong>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kSpielstandAmEchtenSpiel : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";
@@ -101,7 +102,7 @@ public partial class TestRm2kSpielstandAmEchtenSpiel : TestBase
             ordner, "slot1", state, out var fehler);
         Console.WriteLine("geschrieben: " + geschrieben + " -> "
             + fehler);
-        var datei = Path.Combine(ordner, "slot1.json");
+        var datei = Path.Combine(ordner, "slot1.urpgsave");
         Console.WriteLine("Datei: " + (File.Exists(datei)
             ? new FileInfo(datei).Length + " Byte" : "fehlt"));
         Console.WriteLine("Dateien: " + string.Join(", ",
@@ -219,7 +220,7 @@ public partial class TestRm2kSpielstandAmEchtenSpiel : TestBase
                 + " and nothing called it");
 
         AssertTrue(File.Exists(Path.Combine(lauf2.SaveDirectory,
-                "slotA.json")),
+                "slotA.urpgsave")),
             "**and the file is really on disk**");
 
         AssertEq(1, lauf2.SaveSlots().Count,

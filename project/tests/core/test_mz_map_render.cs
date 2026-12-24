@@ -24,6 +24,7 @@ namespace UniversalRPG.Tests.Core;
 /// a tile id addresses a cell of eight by eight.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzMapRender : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

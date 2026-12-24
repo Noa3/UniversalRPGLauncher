@@ -24,6 +24,7 @@ namespace UniversalRPG.Tests.Core;
 /// loaders would measure two things.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Random Dungeon -English Version-")]
 public partial class TestRgssVxRest : TestBase
 {
     private const string Wurzel =

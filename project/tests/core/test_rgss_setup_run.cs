@@ -96,6 +96,7 @@ public sealed class ProtokollHost : IRubyHost
 /// that list is two names long.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0")]
 public partial class TestRgssSetupRun : TestBase
 {
     private const string Wurzel =

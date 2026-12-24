@@ -24,6 +24,7 @@ namespace UniversalRPG.Tests.Core;
 /// table.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0")]
 public partial class TestRgssOpenListGap : TestBase
 {
     private const string WURZEL =

@@ -104,7 +104,7 @@ public partial class TestRm2kKampfbefehleGemessen : TestBase
     public void Test_UndDieMessungZaehlt1009()
     {
         var quelle = File.ReadAllText(
-            "E:/URPG/project/tests/core/test_rm2k_befehlsmessung.cs");
+            ProjectDir + "tests/core/test_rm2k_befehlsmessung.cs");
         AssertTrue(quelle.Contains("V(1009)"),
             "**and the game's own measurement counts 1009** -- and"
                 + " a game that never writes it keeps the"

@@ -266,3 +266,15 @@ msgstr "自動検出 — 不明な場合はエンジンを選択"
 
 msgid "ENGINE_CHOICE_TOOLTIP"
 msgstr "検出されたエンジンを明示的に選択します。未対応のランタイムは有効になりません。"
+
+msgid "ACTION_IMPORT_ZIP"
+msgstr "ZIPをインポート…"
+
+msgid "DIALOG_IMPORT_ZIP"
+msgstr "ZIPアーカイブからゲームをインポート"
+
+msgid "STATUS_IMPORT_OK"
+msgstr "インポートしました: {title}"
+
+msgid "ERROR_IMPORT"
+msgstr "インポートに失敗しました: {reason}"

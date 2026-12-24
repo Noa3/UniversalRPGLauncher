@@ -17,7 +17,7 @@ Build one self-contained application that safely discovers and eventually runs l
 
 ## Current Baseline (2026-08-20)
 
-- Godot 4.7.2 project and start scene load successfully.
+- Godot 4.8 project and start scene load successfully.
 - Responsive game library chooses and persists a directory.
 - Scanner checks two subdirectory levels, skips hidden folders and filesystem links, and limits metadata reads to 1 MiB.
 - Detector recognizes real LCF, RGSS, MV, and MZ file signals without executing them.

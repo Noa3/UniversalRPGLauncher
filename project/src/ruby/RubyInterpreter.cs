@@ -525,6 +525,12 @@ public sealed class RubyInterpreter
     /// </remarks>
     public int StepLimit { get; init; } = 2_000_000;
 
+    /// <summary>Deepest method nesting a game script may reach (conservative for a 1 MiB native stack).</summary>
+    public int MaxCallDepth { get; init; } = 400;
+
+    /// <summary>Managed heap size above which a running script is stopped with NoMemoryError.</summary>
+    public long MaxManagedHeapBytes { get; init; } = 1536L * 1024 * 1024;
+
     private int _steps;
 
     internal System.Threading.CancellationToken ExecutionCancellation { get; set; }
@@ -812,6 +818,16 @@ public sealed class RubyInterpreter
     {
         ExecutionCancellation.ThrowIfCancellationRequested();
         _steps++;
+        // Every 4096 steps, check the managed heap: a script that builds many mid-sized
+        // objects must end with NoMemoryError instead of exhausting the machine.
+        if ((_steps & 0xFFF) == 0 && GC.GetTotalMemory(false) > MaxManagedHeapBytes)
+        {
+            GC.Collect();
+            if (GC.GetTotalMemory(true) > MaxManagedHeapBytes)
+            {
+                throw new RubyRuntimeException("NoMemoryError", "failed to allocate memory");
+            }
+        }
         if (_steps > StepLimit)
         {
             throw new RubyRuntimeException(
@@ -825,6 +841,12 @@ public sealed class RubyInterpreter
     private RubyValue Evaluate(RubyNode pNode)
     {
         ConsumeStep();
+        // Whatever the script does (procs, to_s, method_missing ...), never run out of
+        // native stack: that kills the whole app. Ruby's own answer is SystemStackError.
+        if (!System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw new RubyRuntimeException("SystemStackError", "stack level too deep");
+        }
         return pNode.Kind switch
         {
             RubyNodeKind.Nil => RubyValue.Nil,
@@ -7582,6 +7604,14 @@ public sealed class RubyInterpreter
         string? pKlasse,
         RubyValue? pEmpfanger = null)
     {
+        // Ruby raises SystemStackError on runaway recursion. Without this check the
+        // interpreter overflowed the native stack and killed the whole app (reproduced
+        // 2026-12-24), so a game's endless recursion must end as a Ruby exception instead.
+        if (_aufrufKette.Count >= MaxCallDepth)
+        {
+            throw new RubyRuntimeException("SystemStackError", "stack level too deep");
+        }
+
         var tiefe = _scopes.Count;
         var grenze = _methodenGrenze;
         var callDepth = _aufrufKette.Count;

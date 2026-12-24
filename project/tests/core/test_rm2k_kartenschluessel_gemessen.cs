@@ -20,6 +20,7 @@ namespace UniversalRPG.Tests.Core;
 /// <strong>And the parser's own keys are the answer</strong>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kKartenschluesselGemessen : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

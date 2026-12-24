@@ -31,6 +31,7 @@ namespace UniversalRPG.Tests.Core;
 /// camera would show the world around but refuse to walk around it.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny", "E:/RPGMakerGames/Lisa")]
 public partial class TestRm2kLoopMaps : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

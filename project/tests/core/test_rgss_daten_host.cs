@@ -102,6 +102,7 @@ public sealed class SpielHost : IRubyHost
 /// <c>load_data</c> and nothing else.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0")]
 public partial class TestRgssDatenHost : TestBase
 {
     private const string Wurzel =

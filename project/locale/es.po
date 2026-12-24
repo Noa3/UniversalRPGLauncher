@@ -267,3 +267,15 @@ msgstr "Detección automática — elegir motor si es ambiguo"
 
 msgid "ENGINE_CHOICE_TOOLTIP"
 msgstr "Elegir explícitamente un motor detectado. No habilita entornos no compatibles."
+
+msgid "ACTION_IMPORT_ZIP"
+msgstr "Importar ZIP…"
+
+msgid "DIALOG_IMPORT_ZIP"
+msgstr "Importar un juego desde un archivo ZIP"
+
+msgid "STATUS_IMPORT_OK"
+msgstr "Importado: {title}"
+
+msgid "ERROR_IMPORT"
+msgstr "Error al importar: {reason}"

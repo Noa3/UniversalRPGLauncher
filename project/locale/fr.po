@@ -267,3 +267,15 @@ msgstr "Détection automatique — choisir en cas d’ambiguïté"
 
 msgid "ENGINE_CHOICE_TOOLTIP"
 msgstr "Choisir explicitement un moteur détecté. Cela n’active pas les moteurs non pris en charge."
+
+msgid "ACTION_IMPORT_ZIP"
+msgstr "Importer un ZIP…"
+
+msgid "DIALOG_IMPORT_ZIP"
+msgstr "Importer un jeu depuis une archive ZIP"
+
+msgid "STATUS_IMPORT_OK"
+msgstr "Importé : {title}"
+
+msgid "ERROR_IMPORT"
+msgstr "Échec de l'importation : {reason}"

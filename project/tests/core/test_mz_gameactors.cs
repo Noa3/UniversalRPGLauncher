@@ -29,6 +29,7 @@ namespace UniversalRPG.Tests.Core;
 /// plugins', and this reader answers the 52 and names the 32.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data")]
 public partial class TestMzGameActors : TestBase
 {
     private static int Zugriff(

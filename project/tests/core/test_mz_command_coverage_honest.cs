@@ -37,6 +37,7 @@ namespace UniversalRPG.Tests.Core;
 /// reports.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data", "E:/RPGMakerGames/CamelliaCoronation-Win/data", "E:/RPGMakerGames/LegalTruck_v1.1/www/data")]
 public partial class TestMzCommandCoverageHonest : TestBase
 {
     /// <summary>

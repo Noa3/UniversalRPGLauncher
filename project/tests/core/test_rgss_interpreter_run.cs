@@ -30,6 +30,7 @@ namespace UniversalRPG.Tests.Core;
 /// nothing is the one outcome this test refuses.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath")]
 public partial class TestRgssInterpreterRun : TestBase
 {
     private const string XpWurzel = "E:/RPGMakerGames/MicroQuest - Beneath"

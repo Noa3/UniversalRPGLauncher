@@ -5,7 +5,7 @@ This harness calls the actual `MzSaveStore` and `MzValue` from the current Godot
 First build `project/UniversalRPG.csproj` with `-t:Rebuild`. Do not rebuild it while a Godot validator is running. Then, from the repository root:
 
     dotnet build tools/save-store-concurrency/SaveStoreConcurrency.csproj -v minimal
-    dotnet tools/save-store-concurrency/bin/Debug/net8.0/SaveStoreConcurrency.dll <scratch-root>
+    dotnet tools/save-store-concurrency/bin/Debug/net10.0/SaveStoreConcurrency.dll <scratch-root>
 
 For the Hermes Windows environment, keep generated output in the profile scratch directory:
 

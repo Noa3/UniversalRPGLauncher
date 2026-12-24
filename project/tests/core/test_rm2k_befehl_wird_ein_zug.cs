@@ -22,6 +22,7 @@ namespace UniversalRPG.Tests.Core;
 /// nothing is worse than one that says why not.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kBefehlWirdEinZug : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

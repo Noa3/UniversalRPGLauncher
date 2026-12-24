@@ -108,6 +108,7 @@ public sealed class WeltHost : IRubyHost
 /// them.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath Brimestone 1.0/Data")]
 public partial class TestRgssWorld : TestBase
 {
     private const string XpSkripte =

@@ -152,6 +152,7 @@ public sealed class TempHost : IRubyHost
 /// what an event runner does.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/MicroQuest - Beneath")]
 public partial class TestRgssCommandCall : TestBase
 {
     private const string XpWurzel = "E:/RPGMakerGames/MicroQuest - Beneath"
