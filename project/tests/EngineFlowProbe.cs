@@ -1,0 +1,106 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using Godot;
+using UniversalRPG.App.Library;
+using UniversalRPG.App.Ui;
+
+namespace UniversalRPG.Tests;
+
+/// <summary>
+/// Drives the real launcher window through one game: import, engine choice, launch, scripted keys,
+/// screenshots, stop, launch again (continue). Used for the per-engine end-to-end check (scripts/engine_flow.sh).
+/// Environment: URPG_FLOW_GAME (directory), URPG_FLOW_ENGINE (plugin id), URPG_FLOW_OUTPUT (scratch + screenshots),
+/// URPG_FLOW_STEPS (comma list: w60 wait frames, kEnter press key then wait 25 frames, kEnter:60 wait 60, cNAME screenshot,
+/// launch, stop, saves = list files under the save root).
+/// </summary>
+public partial class EngineFlowProbe : Node
+{
+    private Main _main = null!;
+    private string _out = "";
+
+    public override async void _Ready()
+    {
+        try
+        {
+            var game = Env("URPG_FLOW_GAME"); var engine = Env("URPG_FLOW_ENGINE"); _out = Env("URPG_FLOW_OUTPUT");
+            Directory.CreateDirectory(_out);
+            var library = new GameLibrary(pSettingsPath: Path.Combine(_out, "library.cfg"));
+            library.SetRootPath(Path.Combine(_out, "games"));
+            _main = new Main();
+            typeof(Main).GetField("_library", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_main, library);
+            if (Directory.Exists(GameLibrary.SaveRoot)) Directory.Delete(GameLibrary.SaveRoot, true);   // start from clean saves
+            _main.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            AddChild(_main);
+            GetWindow().Size = new Vector2I(1100, 800);
+            await Frames(10);
+            var entry = library.Import(game, false) ?? throw new InvalidOperationException("not imported");
+            GD.Print($"IMPORTED {entry.Detection.Title}: detected {entry.Detection.Engine} ({entry.Detection.Confidence})");
+            if (!library.TrySelectEngine(entry, engine, out var error)) throw new InvalidOperationException(error);
+            Invoke("DisplayLibrary");
+            typeof(Main).GetField("_selectedGame", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_main, entry);
+            foreach (var raw in Env("URPG_FLOW_STEPS").Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var s = raw.Trim();
+                if (s == "launch") { Invoke("LaunchSelectedGame"); await Frames(30); }
+                else if (s == "stop") { Invoke("StopActiveRuntime"); await Frames(30); GD.Print("STOPPED"); }
+                else if (s == "rm2kmidi") await Rm2kMidiCheck();
+                else if (s == "saves")
+                {
+                    var root = GameLibrary.SaveRoot;
+                    var files = Directory.Exists(root) ? Directory.GetFiles(root, "*", SearchOption.AllDirectories) : Array.Empty<string>();
+                    GD.Print("SAVES: " + (files.Length == 0 ? "(none)" : string.Join("; ", files.Select(f => Path.GetRelativePath(root, f) + " " + new FileInfo(f).Length + "B"))));
+                }
+                else if (s.StartsWith('w')) await Frames(int.Parse(s[1..]));
+                else if (s.StartsWith('c')) await Capture(s[1..]);
+                else if (s.StartsWith('k'))
+                {
+                    var parts = s[1..].Split(':');
+                    await Press(Enum.Parse<Key>(parts[0]), parts.Length > 1 ? int.Parse(parts[1]) : 25);
+                }
+                else throw new InvalidOperationException("unknown step " + s);
+            }
+            GD.Print("FLOW DONE");
+            GetTree().Quit(0);
+        }
+        catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }
+    }
+
+    /// <summary>RM2000/2003 music: a .mid in BGM/ must play through the SoundFont synthesizer and stop again.</summary>
+    private async Task Rm2kMidiCheck()
+    {
+        var root = Path.Combine(_out, "midi-game"); Directory.CreateDirectory(Path.Combine(root, "BGM"));
+        File.WriteAllBytes(Path.Combine(root, "BGM", "song.mid"), UniversalRPG.Tests.Core.TestMidiSynth.MakeMidi(9600));
+        var node = new Rm2kAudioOutput(); AddChild(node); await Frames(2);
+        node.SetzeWurzel(root, "");
+        var state = new UniversalRPG.Rm2k.Simulation.Rm2kAudioState();
+        state.Play(UniversalRPG.Rm2k.Simulation.Rm2kChannel.BackgroundMusic, "song", 100, 100, 50, 0);
+        node.SetzeKanaele(state); await Frames(30);
+        var playing = node.Traegt(0);
+        node.SetzeKanaele(state); await Frames(10);
+        var still = node.Traegt(0);
+        node.StoppeAlle();
+        GD.Print($"RM2K MIDI: playing={playing} sameNameKeeps={still} afterStop={node.Traegt(0)}");
+        node.QueueFree();
+    }
+
+    private static string Env(string n) => System.Environment.GetEnvironmentVariable(n) ?? throw new InvalidOperationException("Set " + n);
+    private async Task Frames(int n) { for (var i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
+    private async Task Press(Key key, int after)
+    {
+        GetWindow().PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = true });
+        await Frames(3);
+        GetWindow().PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = false });
+        await Frames(after);
+    }
+    private async Task Capture(string name)
+    {
+        await Frames(3);
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        var err = GetViewport().GetTexture().GetImage().SavePng(Path.Combine(_out, name + ".png"));
+        if (err != Error.Ok) throw new IOException($"capture {name}: {err}");
+    }
+    private void Invoke(string name) => typeof(Main).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_main, null);
+}
