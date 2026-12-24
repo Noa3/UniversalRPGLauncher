@@ -55,6 +55,9 @@ public partial class Rm2kAudioOutput : Node
     private readonly AudioStreamMP3[] _mp3Stream = new AudioStreamMP3[Kanaele];
     private readonly AudioStreamOggVorbis[] _oggStream = new AudioStreamOggVorbis[Kanaele];
     private readonly string[] _geladen = new string[Kanaele];
+    // MIDI goes through the SoundFont synthesizer (MidiVoice) instead of an AudioStreamPlayer.
+    private readonly MidiVoice[] _midi = new MidiVoice[Kanaele];
+    private readonly bool[] _istMidi = new bool[Kanaele];
     private UniversalRPG.Rm2k.Simulation.Rm2kTrack? _letzterEffekt;
     private readonly string[] _ordner =
     {
@@ -77,6 +80,8 @@ public partial class Rm2kAudioOutput : Node
             _player[i] = new AudioStreamPlayer();
             _player[i].Name = "rm2k" + _ordner[i].ToLower();
             AddChild(_player[i]);
+            _midi[i] = new MidiVoice { Name = "rm2kmidi" + _ordner[i].ToLower() };
+            AddChild(_midi[i]);
             _geladen[i] = "";
         }
     }
@@ -141,6 +146,11 @@ public partial class Rm2kAudioOutput : Node
         }
 
         var player = _player[pKanal];
+        if (_istMidi[pKanal])
+        {
+            if (pFrames <= 0) StoppeMidi(pKanal);
+            return;
+        }
         if (pFrames > 0)
         {
             player.Play();
@@ -160,6 +170,7 @@ public partial class Rm2kAudioOutput : Node
         for (var i = 0; i < Kanaele; i++)
         {
             _player[i].Stop();
+            StoppeMidi(i);
             _player[i].VolumeDb = 0.0f;
         }
     }
@@ -172,7 +183,13 @@ public partial class Rm2kAudioOutput : Node
     /// channel the game never filled in looks like.
     /// </returns>
     public bool Traegt(int pKanal) =>
-        pKanal >= 0 && pKanal < Kanaele && _player[pKanal].Playing;
+        pKanal >= 0 && pKanal < Kanaele && (_player[pKanal].Playing || _midi[pKanal].Running);
+
+    private void StoppeMidi(int pIndex)
+    {
+        if (_midi[pIndex].Running) _midi[pIndex].Stop(0);
+        _istMidi[pIndex] = false;
+    }
 
     private void Trage(UniversalRPG.Rm2k.Simulation.Rm2kTrack? pKanal, int pIndex)
     {
@@ -191,17 +208,20 @@ public partial class Rm2kAudioOutput : Node
             _letzterEffekt = pKanal;
             _geladen[pIndex] = "";
             player.Stop();
+            StoppeMidi(pIndex);
         }
 
         if (name.Length == 0)
         {
             player.Stop();
+            StoppeMidi(pIndex);
             _geladen[pIndex] = "";
             return;
         }
 
         if (_geladen[pIndex] != name)
         {
+            StoppeMidi(pIndex);
             // Try multiple extensions for RM2K/RM2K3
             string? pfad = null;
             var extensionsToTry = new[] { ".mid", ".mp3", ".ogg", ".wav" };
@@ -243,10 +263,13 @@ public partial class Rm2kAudioOutput : Node
                         stream = AudioStreamOggVorbis.LoadFromFile(pfad);
                         break;
                     case ".mid":
-                        // MIDI not directly supported by Godot, try to load as WAV if converted
-                        // For now, skip MIDI files
+                        // MIDI: rendered by the SoundFont synthesizer; silent when no SoundFont is available.
                         player.Stop();
-                        _geladen[pIndex] = "";
+                        _geladen[pIndex] = name;
+                        _istMidi[pIndex] = true;
+                        var vol = (pKanal?.Volume ?? 100) / 100.0;
+                        var pitch = Math.Clamp((pKanal?.Tempo ?? 100) / 100.0, 0.5, 1.5);
+                        _midi[pIndex].Play(System.IO.File.ReadAllBytes(pfad), pIndex != 2 && pIndex != 3, vol, pitch, out _);
                         return;
                     default:
                         player.Stop();
@@ -267,6 +290,8 @@ public partial class Rm2kAudioOutput : Node
                 return;
             }
         }
+
+        if (_istMidi[pIndex]) return;
 
         // Apply pitch and volume
         var volume = pKanal?.Volume ?? 100;
