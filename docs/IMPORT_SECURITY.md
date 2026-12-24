@@ -12,6 +12,10 @@ Every imported game is untrusted.
 
 These controls protect the current detector. They are not yet a complete runtime sandbox.
 
+## Archive Extraction (implemented, not yet wired into the launcher UI)
+
+`UniversalRPG.Core.SafeArchiveExtractor` extracts a ZIP into a new staging directory or not at all (10 tests, mutation-checked). It enforces every rule below except atomic registration, which belongs to the library import step.
+
 ## Required Before Archive Import
 
 - Canonical destination-root check for every entry.
