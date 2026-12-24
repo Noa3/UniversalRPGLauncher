@@ -185,4 +185,24 @@ public partial class TestRm2kBattleController : TestBase
         AssertEq(s.MonsterHp(0), 1000, "no damage on a miss");
         AssertEq(s.GetActorCurrentSp(1), 15, "the SP is still spent");
     }
+
+    public void Test_ExpCurveIsMonotonicAndLevelUpAppliesTheNewLevelsStats()
+    {
+        AssertEq(Rm2kExpCurve.TotalFor(1, 30, 30, 0), 0L, "level 1 costs nothing");
+        AssertTrue(Rm2kExpCurve.TotalFor(5, 30, 30, 0) > Rm2kExpCurve.TotalFor(4, 30, 30, 0), "monotonic");
+        var s = Battle(10, 0);
+        var maxhp = new Godot.Collections.Array { 100, 150, 200 };
+        var actor = Row(("id", 1), ("exp_base", 5), ("exp_inflation", 5), ("exp_correction", 0), ("final_level", 3));
+        actor["parameters"] = new Godot.Collections.Dictionary { ["maxhp"] = maxhp };
+        s.DatabaseData["actors"] = new Godot.Collections.Array { actor };
+        s.SetActorLevel(1, 1);
+        var c = new Rm2kBattleController(s, 1);
+        for (var round = 0; round < 10 && c.Outcome == Rm2kBattleController.Result.None; round++)
+        {
+            Play(c, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        }
+        AssertEq(s.GetActorExp(1), 12, "12 EXP earned");
+        AssertEq(s.GetActorLevel(1), 2, "12 EXP passes total(2)=10 but not total(3)=25");
+        AssertEq(s.GetOrCreateActorValues(1).BaseMaxHp, 150, "level 2 max HP from the actor table");
+    }
 }

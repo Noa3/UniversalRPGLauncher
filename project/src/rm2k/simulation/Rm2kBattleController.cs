@@ -883,6 +883,7 @@ public sealed class Rm2kBattleController
         {
             var heroId = _state.PartyMemberIds[slot];
             _state.SetActorExp(heroId, _state.GetActorExp(heroId) + exp);
+            LevelUp(heroId);
         }
 
         if (RewardItemId > 0)
@@ -893,6 +894,70 @@ public sealed class Rm2kBattleController
 
         Say("Victory! " + exp + " EXP, " + gold + " gold.");
         Finish(Result.Victory);
+    }
+
+    /// <summary>Raises a hero's level for its experience and applies the new level's data.</summary>
+    private void LevelUp(int pHeroId)
+    {
+        var actor = Find("actors", pHeroId);
+        if (actor == null)
+        {
+            return;
+        }
+
+        var old = _state.GetActorLevel(pHeroId);
+        var level = Rm2kExpCurve.LevelFor(
+            _state.GetActorExp(pHeroId),
+            Field(actor, "exp_base", Rm2kExpCurve.DefaultBase),
+            Field(actor, "exp_inflation", Rm2kExpCurve.DefaultInflation),
+            Field(actor, "exp_correction", Rm2kExpCurve.DefaultCorrection),
+            old, Math.Clamp(Field(actor, "final_level", 50), 1, GameSimulationState.MaxActorLevel));
+        if (level <= old)
+        {
+            return;
+        }
+
+        _state.SetActorLevel(pHeroId, level);
+        var values = _state.GetOrCreateActorValues(pHeroId);
+        var names = new[] { "maxhp", "maxsp", "attack", "defense", "spirit", "agility" };
+        if (actor.ContainsKey("parameters")
+            && actor["parameters"].VariantType == Godot.Variant.Type.Dictionary)
+        {
+            var parameters = actor["parameters"].AsGodotDictionary();
+            for (var i = 0; i < names.Length; i++)
+            {
+                if (parameters.TryGetValue(names[i], out var raw)
+                    && raw.VariantType == Godot.Variant.Type.Array
+                    && level - 1 < raw.AsGodotArray().Count)
+                {
+                    values.SetBaseParameter(i, raw.AsGodotArray()[level - 1].AsInt32());
+                }
+            }
+        }
+
+        Say(HeroName(pHeroId) + " reaches level " + level + ".");
+        if (actor.ContainsKey("unknown_fields"))
+        {
+            foreach (var raw in actor["unknown_fields"].AsGodotArray())
+            {
+                var f = raw.AsGodotDictionary();
+                if (f["id"].AsInt32() == 0x3F
+                    && Rm2kLearningDecoder.TryDecode((byte[])f["data"], out var entries, out _))
+                {
+                    foreach (var e in entries)
+                    {
+                        var at = e["level"].AsInt32();
+                        if (at > old && at <= level
+                            && _state.SkillsOf(pHeroId).Add(e["skill_id"].AsInt32()))
+                        {
+                            var skill = FindSkill(e["skill_id"].AsInt32());
+                            Say(HeroName(pHeroId) + " learns "
+                                + (skill != null && skill.ContainsKey("name") ? skill["name"].AsString() : "a skill") + ".");
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private void Finish(Result pResult)

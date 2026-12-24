@@ -105,6 +105,9 @@ public partial class Rm2kParser : RefCounted
 		{ 0x0a, "critical_hit_chance" },
 		{ 0x0f, "face_name" },
 		{ 0x10, "face_index" },
+		{ 0x29, "exp_base" },
+		{ 0x2a, "exp_inflation" },
+		{ 0x2b, "exp_correction" },
 		// **Und  die  Kampfwerte  sind  KEINE  Einzel-Felder.**
 		//
 		// **Und  liblcfs  `struct ChunkActor` hat  bei  0x1F  ein**
