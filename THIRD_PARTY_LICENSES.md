@@ -30,7 +30,14 @@ The following components are **planned** but not yet included:
 - **Author:** Nobuaki Tanaka
 - **Source:** [github.com/sinshu/meltysynth](https://github.com/sinshu/meltysynth)
 - **License:** MIT (the package's `LICENSE.txt` also carries the MIT notice of the C# Synth project it builds on, Copyright (C) 2014 Alex Veltsistas, and of the SoundFont code it used)
-- **SoundFont:** none is bundled. MIDI plays only when the player puts a `.sf2` file into `user://soundfonts` (or sets `URPG_SOUNDFONT`). A freely redistributable one may be added to `assets/soundfonts` later, with its own entry here.
+
+### FluidR3 GM SoundFont (reduced)
+
+- **Component:** `assets/soundfonts/FluidR3_GM_reduced.sf2` (about 31 MB), the instrument sounds for MIDI playback.
+- **Author:** Frank Wen (Fluid R3, Copyright 2000-2002, 2008)
+- **Source:** Debian/Ubuntu package `fluid-soundfont-gm` 3.1-5.3 (upstream: musescore.org fluid-soundfont)
+- **License:** MIT, released by the author ("I hereby release Fluid under the MIT license"); text in [`assets/soundfonts/LICENSE-FluidR3.txt`](project/assets/soundfonts/LICENSE-FluidR3.txt)
+- **Modified:** only General MIDI bank 0 and the standard drum kit, stereo pairs merged to mono, resampled to 8-12 kHz, unlooped tails shortened. A SoundFont the player puts into `user://soundfonts` (or `URPG_SOUNDFONT`) is used instead.
 
 ### JavaScript Engine (for MV/MZ support)
 

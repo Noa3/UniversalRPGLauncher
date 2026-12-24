@@ -114,4 +114,18 @@ public partial class TestMidiSynth : TestBase
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    public void Test_BundledSoundFontLoadsAndRendersAGeneralMidiInstrument()
+    {
+        var path = Godot.ProjectSettings.GlobalizePath("res://assets/soundfonts/FluidR3_GM_reduced.sf2");
+        AssertTrue(File.Exists(path), "the reduced SoundFont is in the project");
+        AssertTrue(new FileInfo(path).Length < 34L * 1024 * 1024, "small enough for the package");
+        var host = MidiSynthHost.TryCreate(path, out var problem);
+        AssertTrue(host != null, problem);
+        AssertTrue(host!.Play(MakeMidi(960), false, 1.0, out problem), problem);   // default program 0: piano
+        var l = new float[4096]; var r = new float[4096]; double e = 0;
+        for (var i = 0; i < 6; i++) { host.Render(l, r); e += l.Sum(x => (double)x * x) + r.Sum(x => (double)x * x); }
+        AssertTrue(e > 0.1, "the piano of the bundled SoundFont is audible, energy " + e);
+        AssertTrue(UniversalRPG.App.Ui.MidiVoice.Available, "the app finds a SoundFont without any setup");
+    }
 }

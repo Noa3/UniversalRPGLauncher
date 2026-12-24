@@ -27,7 +27,28 @@ public partial class MidiVoice : Node
         ProjectSettings.GlobalizePath("res://assets/soundfonts"),
     };
 
-    public static string? SoundFontPath() => MidiSoundFonts.Find(SoundFontFolders());
+    public const string BundledResource = "res://assets/soundfonts/FluidR3_GM_reduced.sf2";
+
+    /// <summary>A SoundFont the player supplied, else the bundled reduced FluidR3 (copied once to user://soundfonts/.bundled, since a packed res:// file has no real path).</summary>
+    public static string? SoundFontPath() => MidiSoundFonts.Find(SoundFontFolders()) ?? ExtractBundled();
+
+    private static string? ExtractBundled()
+    {
+        try
+        {
+            var target = ProjectSettings.GlobalizePath("user://soundfonts/.bundled/FluidR3_GM_reduced.sf2");
+            using var src = Godot.FileAccess.Open(BundledResource, Godot.FileAccess.ModeFlags.Read);
+            if (src == null) return System.IO.File.Exists(target) ? target : null;
+            var length = (long)src.GetLength();
+            if (System.IO.File.Exists(target) && new System.IO.FileInfo(target).Length == length) return target;
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target)!);
+            var tmp = target + ".tmp" + System.Environment.ProcessId;
+            System.IO.File.WriteAllBytes(tmp, src.GetBuffer(length));
+            System.IO.File.Move(tmp, target, true);
+            return target;
+        }
+        catch (Exception) { return null; }
+    }
     public static bool Available => SoundFontPath() != null;
 
     private void Build()
@@ -42,7 +63,7 @@ public partial class MidiVoice : Node
         Build();
         problem = "";
         var path = SoundFontPath();
-        if (path == null) { problem = "no SoundFont (.sf2) found; put one in " + SoundFontFolders()[0]; return false; }
+        if (path == null) { problem = "no SoundFont (.sf2) found"; return false; }
         _host ??= MidiSynthHost.TryCreate(path, out problem);
         if (_host == null) return false;
         if (!_host.Play(midi, loop, pitch, out problem)) return false;
