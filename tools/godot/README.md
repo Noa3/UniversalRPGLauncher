@@ -5,7 +5,7 @@ Godot 4.8 stable .NET editor package metadata is recorded here. Editor binaries 
 | Platform | Package | SHA-256 |
 |---|---|---|
 | Linux x86-64 | `Godot_v4.8-stable_mono_linux_x86_64.zip` | `f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324` |
-| Windows x86-64 | `Godot_v4.8-stable_mono_win64.zip` | _not yet recorded; verify against the official release page_ |
+| Windows x86-64 | `Godot_v4.8-stable_mono_win64.zip` | `b541d52f0da14d4e568d1bea2a60f3d3d35fd3598d9ccf18c831ba5b276dadf6` (computed from the download on 2026-12-24; verify against the official release page) |
 
 Expected optional local paths:
 

@@ -61,4 +61,14 @@ public partial class TestMzSandboxLimits : TestBase
         var host = MzPluginHost.Start(_root);
         AssertEq(host.Evaluate("(function f(n){ return n == 0 ? 0 : 1 + f(n - 1); })(300)"), "300");
     }
+
+    /// <summary>Measured 2026-12-24: arrays stop in under a second at ~700 MiB, string doubling in milliseconds.</summary>
+    public void Test_RunawayMemoryUseIsStopped()
+    {
+        var host = MzPluginHost.Start(_root);
+        AssertTrue(host.Evaluate("var a=[]; while(true){ a.push(new Array(1000000).fill(1)); }") == null, "array growth");
+        AssertTrue(host.Evaluate("var s='aaaaaaaaaaaaaaaa'; while(true){ s = s + s; }") == null, "string doubling");
+        System.GC.Collect();
+        AssertEq(host.Evaluate("1 + 1"), "2", "the sandbox still answers afterwards");
+    }
 }
