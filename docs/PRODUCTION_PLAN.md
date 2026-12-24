@@ -43,6 +43,7 @@ Close the open items in `docs/IMPORT_SECURITY.md` and PROJECT_STATUS risks:
 - Independent security review of the import path and VMs before M9.
 
 ### M4 — Persistence and player-facing save/load
+**Status:** shared container `GameSaveStore`, `SaveBackup` (export/import), RM2K payload on the container, per-game save directories via `GameIdFor` (docs/SAVE_FORMAT.md). MV/MZ intentionally keep engine-native save files. Open: complete RM2K durable state (see K-PROD-SAVE-STATE, in the M5 thread), RGSS payloads (XP/VX/VX Ace thread), launcher UI to list/export/import saves per game (launcher thread), content-hash identity key.
 (`K-PROD-SAVE-STATE`, `K-PROD-SAVE-UI`)
 - Complete durable state (screen, timers, actors, party, pictures, vehicles) with refusal of malformed saves before touching live state.
 - Managed per-game save directory; original saves never overwritten; Continue only for loadable slots.
