@@ -469,5 +469,3 @@ msgstr "Spielstände exportiert."
 msgid "SAVES_IMPORTED"
 msgstr "{count} Spielstand-Platz/Plätze importiert."
 
-msgid "SAVES_NATIVE_NOTE"
-msgstr "Dieses Spiel nutzt eigene Speicherdateien, oben aufgelistet. Export und Import sind dafür noch nicht verfügbar."

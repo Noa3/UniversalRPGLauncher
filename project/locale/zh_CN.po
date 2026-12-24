@@ -390,5 +390,3 @@ msgstr "存档已导出。"
 msgid "SAVES_IMPORTED"
 msgstr "已导入 {count} 个存档位。"
 
-msgid "SAVES_NATIVE_NOTE"
-msgstr "此游戏使用自己的存档文件（见上方列表）。暂不支持导出和导入。"

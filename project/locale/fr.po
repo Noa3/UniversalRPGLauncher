@@ -391,5 +391,3 @@ msgstr "Sauvegardes exportées."
 msgid "SAVES_IMPORTED"
 msgstr "{count} emplacement(s) importé(s)."
 
-msgid "SAVES_NATIVE_NOTE"
-msgstr "Ce jeu utilise ses propres fichiers de sauvegarde, listés ci-dessus. L'export et l'import ne sont pas encore disponibles."

@@ -390,5 +390,3 @@ msgstr "セーブデータを書き出しました。"
 msgid "SAVES_IMPORTED"
 msgstr "{count} 個のスロットを読み込みました。"
 
-msgid "SAVES_NATIVE_NOTE"
-msgstr "このゲームは独自のセーブファイルを使用しています（上に一覧表示）。書き出しと読み込みはまだ利用できません。"

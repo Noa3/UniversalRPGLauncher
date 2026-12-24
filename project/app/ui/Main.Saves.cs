@@ -50,6 +50,11 @@ public partial class Main
         return true;
     }
 
+    private string NativeSaveDirectory() => Path.Combine(SaveRootPath, _saveGameId);
+
+    private string NativeGeneration() =>
+        _selectedGame?.SelectedPluginId == UniversalRPG.Plugins.EnginePluginIds.RpgMakerMv ? "MV" : "MZ";
+
     private void OpenSavesDialog()
     {
         if (!ResolveSaveTarget()) return;
@@ -115,24 +120,34 @@ public partial class Main
                 .Replace("{time}", time).Replace("{play}", GameUserData.FormatPlayTime(row.PlaySeconds)));
         }
         var native = GameSavesView.UsesNativeFiles(_saveEngineId);
-        _savesExport.Disabled = native || rows.Count == 0;
-        _savesImport.Disabled = native;
-        _savesOverwrite.Visible = !native;
-        _savesMessage.Text = native ? Tr("SAVES_NATIVE_NOTE") : rows.Count == 0 ? Tr("SAVES_NONE") : "";
+        _savesExport.Disabled = rows.Count == 0;
+        _savesMessage.Text = rows.Count == 0 ? Tr("SAVES_NONE") : "";
     }
 
     private void ExportSaves(string pPath)
     {
         if (!pPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) pPath += ".zip";
-        _savesMessage.Text = SaveBackup.Export(SaveRootPath, _saveGameId, pPath, out var problem)
-            ? Tr("SAVES_EXPORTED") : problem;
+        var problem = "";
+        var ok = GameSavesView.UsesNativeFiles(_saveEngineId)
+            ? SaveBackup.ExportNative(NativeSaveDirectory(), NativeGeneration(), pPath, out problem)
+            : SaveBackup.Export(SaveRootPath, _saveGameId, pPath, out problem);
+        _savesMessage.Text = ok ? Tr("SAVES_EXPORTED") : problem;
     }
 
     private void ImportSaves(string pPath)
     {
-        var written = SaveBackup.Import(pPath, SaveRootPath, _saveGameId, _saveEngineId, _savesOverwrite.ButtonPressed, out var problem);
+        string problem;
+        int count;
+        if (GameSavesView.UsesNativeFiles(_saveEngineId))
+        {
+            Directory.CreateDirectory(NativeSaveDirectory());
+            count = SaveBackup.ImportNative(pPath, NativeSaveDirectory(), NativeGeneration(), _savesOverwrite.ButtonPressed, out problem).Count;
+        }
+        else
+        {
+            count = SaveBackup.Import(pPath, SaveRootPath, _saveGameId, _saveEngineId, _savesOverwrite.ButtonPressed, out problem).Count;
+        }
         RefreshSaves();
-        _savesMessage.Text = problem.Length > 0 ? problem
-            : Tr("SAVES_IMPORTED").Replace("{count}", written.Count.ToString());
+        _savesMessage.Text = problem.Length > 0 ? problem : Tr("SAVES_IMPORTED").Replace("{count}", count.ToString());
     }
 }

@@ -469,5 +469,3 @@ msgstr "Saves exported."
 msgid "SAVES_IMPORTED"
 msgstr "Imported {count} save slot(s)."
 
-msgid "SAVES_NATIVE_NOTE"
-msgstr "This game keeps its own save files, listed above. Export and import are not available for it yet."

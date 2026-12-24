@@ -391,5 +391,3 @@ msgstr "Partidas exportadas."
 msgid "SAVES_IMPORTED"
 msgstr "Se importaron {count} ranura(s)."
 
-msgid "SAVES_NATIVE_NOTE"
-msgstr "Este juego usa sus propios archivos de guardado, listados arriba. La exportación y la importación aún no están disponibles."
