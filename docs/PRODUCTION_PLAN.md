@@ -29,7 +29,7 @@ Godot 4.8 stable shipped 2026-12-10 and requires .NET 10 for C#.
 - Add a root `LICENSE` and finish `THIRD_PARTY_LICENSES.md` (Jint, fonts, fixtures); confirm no Enterbrain/Kadokawa code or assets are bundled.
 - **Done (PR 2):** `scripts/validate.sh` is hermetic. 162 suites that read local commercial games (`E:/`, `D:/`) carry `[RequiresExternalPaths]` and are reported as `SKIPPED <suite>: needs <path>` when the game is absent; repository sources are read via `TestBase.ProjectDir`. Result on Linux: 2559 tests pass, exit 0. Follow-up: replace skipped suites with legal fixtures (EasyRPG TestGame, redistributable demos) so CI covers them.
 - **Done (PR 2):** two real Linux/Android bugs found this way: RTP assets were not found when the file-name case differed (case-sensitive file systems), and the RTP checker had no search location outside Windows (now also `<LocalAppData>/UniversalRPG/RTP/<name>`).
-- Still open: Windows CI job (needs the Godot Windows .NET editor) and a root `LICENSE` — the owner has to choose the licence.
+- Still open: Windows CI job (needs the Godot Windows .NET editor) and the EasyRPG provenance review: `LICENSE` (MIT + AI use restriction, owner's choice) is added, but it is only valid if no GPL-3.0 EasyRPG Player code was taken over (240 reference comments found, none marks verbatim copying; needs a human comparison).
 - Fuzz harnesses for every binary parser (LCF, PNG, archives) with copyright-free corpora, run in CI.
 - Crash/diagnostic log in app-owned storage with a player-visible "copy report" action; no telemetry without explicit opt-in.
 

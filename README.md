@@ -113,3 +113,7 @@ See [`docs/ENGINE_DETECTION.md`](docs/ENGINE_DETECTION.md) and [`docs/ENGINE_PLU
 UniversalRPG contains no proprietary RPG Maker engine code, runtime binaries, games, or RTP assets. Users must provide legally obtained games and RTP packages. Third-party components are listed in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
 License for UniversalRPG itself is still to be selected.
+
+## License
+
+MIT with an AI use restriction (no AI training and no use through LLM-based tools); see [`LICENSE`](LICENSE). Because of that restriction this is not an OSI-approved open-source license. Third-party notices: [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
