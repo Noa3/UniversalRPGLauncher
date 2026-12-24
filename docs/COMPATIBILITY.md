@@ -2,6 +2,8 @@
 
 > **Last Updated:** 2026-08-17
 
+> **What is actually verified per engine and platform: see [COMPATIBILITY_LIST.md](COMPATIBILITY_LIST.md).**
+
 ## Compatibility Philosophy
 
 The priority order is:
