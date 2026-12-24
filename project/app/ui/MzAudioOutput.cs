@@ -189,9 +189,21 @@ public partial class MzAudioOutput : Node
 
         if (_geladen[pIndex] != name)
         {
-            var pfad = System.IO.Path.Combine(
-                _wurzel, "audio", _ordner[pIndex], name + ".rpgmvo");
-            if (!System.IO.File.Exists(pfad))
+            // MV ships .rpgmvo when encrypted, MZ .ogg_, and a plain project
+            // just .ogg (m4a cannot be decoded here).
+            string? pfad = null;
+            foreach (var endung in new[] { ".rpgmvo", ".ogg_", ".ogg" })
+            {
+                var kandidat = System.IO.Path.Combine(
+                    _wurzel, "audio", _ordner[pIndex], name + endung);
+                if (System.IO.File.Exists(kandidat))
+                {
+                    pfad = kandidat;
+                    break;
+                }
+            }
+
+            if (pfad == null)
             {
                 player.Stop();
                 _geladen[pIndex] = "";

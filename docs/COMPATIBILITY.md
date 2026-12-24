@@ -40,6 +40,16 @@ Optional mode that adds modern improvements without altering gameplay semantics.
 
 Every enhancement is individually disableable.
 
+## RPG Maker MV and MZ: what is checked and what is not
+
+MV and MZ run through the same C# runtime (`MzEngineRuntime`); scripts run in the Jint sandbox, and unsupported plugins are listed in the plugin report instead of failing silently.
+
+**Checked end to end in the real app** (generated test game `scripts/build_mv_testgame.sh` on the MIT-licensed MV corescript, screenshots under Xvfb with `scripts/play_probe.sh`; `URPG_PLAY_BATTLE=1` plays the battle): title with music, map with events and a map change, dialogue, choices, battle (attack, guard, escape, win, lose), main menu, save screen, save and load with Continue.
+
+**The built-in battle** is a plain turn battle: attack, guard, escape, enemy attacks by agility, damage from the skill formula (sandboxed), gold on victory. Not supported yet: items and skills in battle, states, elements, critical hits, hit and evasion, enemy action conditions, EXP and level-ups, drops, troop event pages, side-view and animations. Actor HP and MP are kept in memory only and are not saved.
+
+**MZ** shares the runtime and the data layout, but no MIT-licensed MZ engine exists to build a test game on, so MZ is not verified with a real game. Open items for MZ: `.ogg_` audio, the `rmmz_*` engine files in the sandbox and MZ plugin commands have unit tests only.
+
 ## Compatibility Database
 
 The compatibility database is data-driven. Game-specific behavior uses centralized flags:
@@ -96,6 +106,18 @@ The compatibility database is data-driven. Game-specific behavior uses centraliz
 - **Plugin compatibility**: Plugins may use unsupported browser APIs
 - **Node.js dependencies**: Some games rely on Node-specific APIs
 - **Canvas/WebGL**: Rendering compatibility varies by game
+
+**Plugin report (implemented):** `MzPluginCompatibility` lists every plugin of
+`js/plugins.js` with a status: `Executed`, `Disabled`, `FileMissing`,
+`NeedsHostApi` (Node.js/NW.js/file/network, never offered to imported games),
+`NeedsUnsupportedFeature` (browser or engine feature not emulated),
+`StoppedByLimit` (time, memory, statement or recursion limit) or `Failed`,
+with the engine message and advice. A plugin that does not run never fails
+silently; `MzEngineRuntime.PluginReport` exposes the list and
+`MzPluginCompatibility.RenderText` produces a copyable summary without game
+content. MV projects (`rpg_*.js`, with or without a `www/` folder) use the
+same sandbox as MZ. This is verified with synthetic projects only; no real
+MV game has been run through it yet (no test games available).
 
 ## Diagnostic Mode
 
