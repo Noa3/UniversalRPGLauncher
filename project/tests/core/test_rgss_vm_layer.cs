@@ -18,9 +18,10 @@ public partial class TestRgssVmLayer : TestBase
         return (it, w, files);
     }
 
-    private static string Run(Interp it, string code)
+    private static string Run(Interp it, RgssWorld w, string code)
     {
         var sb = new System.Text.StringBuilder(); it.Output = s => sb.Append(s);
+        w.OnMessage = s => sb.Append(s).Append('\n');
         it.Eval(code, "test");
         return sb.ToString();
     }
@@ -30,22 +31,22 @@ public partial class TestRgssVmLayer : TestBase
 
     public void Test_ColorClampsAndSurvivesMarshal()
     {
-        var (it, _, _) = Make();
-        var o = Run(it, "c = Color.new(300, -5, 12.5, 40); p c.red, c.green, c.blue, c.alpha; d = Marshal.load(Marshal.dump(c)); p d == c; p Marshal.dump(c).bytesize");
+        var (it, w, _) = Make();
+        var o = Run(it, w, "c = Color.new(300, -5, 12.5, 40); p c.red, c.green, c.blue, c.alpha; d = Marshal.load(Marshal.dump(c)); p d == c; p Marshal.dump(c).bytesize");
         AssertEq(o.Trim().Replace("\n", " "), "255.0 0.0 12.5 40.0 true 43");
     }
 
     public void Test_TableIndexingResizeAndMarshalLayout()
     {
-        var (it, _, _) = Make();
-        var o = Run(it, "t = Table.new(3, 2); t[2, 1] = 7; t[5, 5] = 9; p t[2, 1], t[5, 5], t.xsize, t.ysize, t.zsize; t.resize(4, 4); p t[2, 1]; d = Marshal.load(Marshal.dump(t)); p d[2, 1], d.xsize; p Marshal.dump(t).bytesize");
+        var (it, w, _) = Make();
+        var o = Run(it, w, "t = Table.new(3, 2); t[2, 1] = 7; t[5, 5] = 9; p t[2, 1], t[5, 5], t.xsize, t.ysize, t.zsize; t.resize(4, 4); p t[2, 1]; d = Marshal.load(Marshal.dump(t)); p d[2, 1], d.xsize; p Marshal.dump(t).bytesize");
         AssertEq(o.Trim().Replace("\n", " "), "7 nil 3 2 1 7 7 4 63");
     }
 
     public void Test_BitmapFillBltAndGetPixel()
     {
         var (it, w, _) = Make();
-        var o = Run(it, @"
+        var o = Run(it, w, @"
 a = Bitmap.new(8, 8); a.fill_rect(0, 0, 4, 4, Color.new(255, 0, 0))
 b = Bitmap.new(8, 8); b.blt(2, 2, a, Rect.new(0, 0, 4, 4))
 c = b.get_pixel(3, 3); p [c.red, c.green, c.blue, c.alpha]
@@ -58,7 +59,7 @@ begin; b.width; rescue RGSSError => e; puts e.message; end");
     public void Test_ZOrderOpacityAndViewportClipping()
     {
         var (it, w, _) = Make();
-        Run(it, @"
+        Run(it, w, @"
 def box(c, x, y, z, vp = nil)
   s = vp ? Sprite.new(vp) : Sprite.new
   s.bitmap = Bitmap.new(20, 20); s.bitmap.fill_rect(0, 0, 20, 20, c); s.x = x; s.y = y; s.z = z; s
@@ -75,19 +76,19 @@ $h = box(Color.new(255, 255, 255), 200, 10, 1); $h.opacity = 128");
         AssertFalse(Is(f, 90, 90, 0, 255, 0), "nothing escapes the viewport");
         var half = Px(f, 205, 15);
         AssertTrue(half[0] > 100 && half[0] < 160, "opacity 128 blends with the black screen, got " + half[0]);
-        Run(it, "$a.dispose");
+        Run(it, w, "$a.dispose");
         AssertTrue(Is(RgssCompositor.Compose(w), 25, 15, 0, 0, 255), "disposed sprites disappear");
     }
 
     public void Test_PlaneTilesItsBitmapAndScrolls()
     {
         var (it, w, _) = Make();
-        Run(it, @"
+        Run(it, w, @"
 bm = Bitmap.new(4, 4); bm.fill_rect(0, 0, 2, 4, Color.new(255, 0, 0)); bm.fill_rect(2, 0, 2, 4, Color.new(0, 0, 255))
 pl = Plane.new; pl.bitmap = bm; pl.z = 1");
         var f = RgssCompositor.Compose(w);
         AssertTrue(Is(f, 0, 0, 255, 0, 0) && Is(f, 2, 0, 0, 0, 255) && Is(f, 4, 0, 255, 0, 0) && Is(f, 540, 400, 255, 0, 0));
-        Run(it, "ObjectSpace rescue nil; $p = Plane.new rescue nil");
+        Run(it, w, "ObjectSpace rescue nil; $p = Plane.new rescue nil");
     }
 
     public void Test_WindowDrawsSkinBackgroundAndContents()
@@ -95,7 +96,7 @@ pl = Plane.new; pl.bitmap = bm; pl.z = 1");
         foreach (var gen in new[] { RgssGen.Xp, RgssGen.Vx, RgssGen.Ace })
         {
             var (it, w, _) = Make(gen);
-            Run(it, gen == RgssGen.Xp ? @"
+            Run(it, w, gen == RgssGen.Xp ? @"
 skin = Bitmap.new(128, 128); skin.fill_rect(0, 0, 128, 128, Color.new(0, 0, 200))
 win = Window.new; win.windowskin = skin; win.x = 50; win.y = 50; win.width = 100; win.height = 80
 win.contents = Bitmap.new(60, 40); win.contents.fill_rect(0, 0, 60, 40, Color.new(0, 255, 0)); win.z = 10" : @"
@@ -113,11 +114,11 @@ win.contents = Bitmap.new(60, 40); win.contents.fill_rect(0, 0, 60, 40, Color.ne
     public void Test_TransitionAndBrightnessReachTheFrame()
     {
         var (it, w, _) = Make();
-        Run(it, "$s = Sprite.new; $s.bitmap = Bitmap.new(544, 416); $s.bitmap.fill_rect(0, 0, 544, 416, Color.new(200, 200, 200))");
+        Run(it, w, "$s = Sprite.new; $s.bitmap = Bitmap.new(544, 416); $s.bitmap.fill_rect(0, 0, 544, 416, Color.new(200, 200, 200))");
         Surface? last = null; w.Present = s => last = s;
-        Run(it, "Graphics.brightness = 128; Graphics.update");
+        Run(it, w, "Graphics.brightness = 128; Graphics.update");
         AssertTrue(last != null && Math.Abs(last.P[0] - 100) <= 2, "brightness 128 halves the picture, got " + last?.P[0]);
-        Run(it, "Graphics.brightness = 255; Graphics.freeze; $s.bitmap.fill_rect(0, 0, 544, 416, Color.new(0, 0, 0)); Graphics.transition(4)");
+        Run(it, w, "Graphics.brightness = 255; Graphics.freeze; $s.bitmap.fill_rect(0, 0, 544, 416, Color.new(0, 0, 0)); Graphics.transition(4)");
         AssertEq(w.PresentedFrames, 5);
         AssertEq(last!.P[0], (byte)0);
     }
@@ -126,7 +127,7 @@ win.contents = Bitmap.new(60, 40); win.contents.fill_rect(0, 0, 60, 40, Color.ne
     {
         var (it, w, files) = Make();
         files.Files["Data/hello.txt"] = System.Text.Encoding.UTF8.GetBytes("hallo\nwelt\n");
-        var o = Run(it, "puts File.read('data/HELLO.TXT').lines.size; puts File.exist?('Data/hello.txt'); puts Dir.glob('Data/*.txt').inspect; puts File.basename('a/b/c.png', '.*'); puts File.extname('x.rxdata')");
+        var o = Run(it, w, "puts File.read('data/HELLO.TXT').lines.size; puts File.exist?('Data/hello.txt'); puts Dir.glob('Data/*.txt').inspect; puts File.basename('a/b/c.png', '.*'); puts File.extname('x.rxdata')");
         AssertEq(o.Trim().Replace("\n", "|"), "2|true|[\"Data/hello.txt\"]|c|.rxdata");
     }
 }

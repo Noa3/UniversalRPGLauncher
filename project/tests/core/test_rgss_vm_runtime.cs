@@ -37,7 +37,7 @@ public partial class TestRgssVmRuntime : TestBase
         return dir;
     }
 
-    private RgssVmRuntime Start(int gen, string dir, string save)
+    private RgssVmRuntime Start(int gen, string dir, string? save, string? saveRoot = null)
     {
         var registry = BuiltInEnginePluginCatalog.CreateRuntimeRegistry();
         var game = new PluginGameInfo { GameDirectory = dir, EngineId = Ids[gen], EngineVersion = new Version(1, 0), Generation = new[] { "xp", "vx", "vx-ace" }[gen], DetectorScore = 3 };
@@ -46,7 +46,7 @@ public partial class TestRgssVmRuntime : TestBase
         var rt = registry.CreateRuntime(sel.Value!);
         AssertTrue(rt.Success, "create: " + rt.Error?.Message);
         var vm = (RgssVmRuntime)rt.Value!;
-        vm.SaveDirectory = save;
+        vm.SaveDirectory = save; vm.SaveRoot = saveRoot;
         var init = vm.Initialize(new EnginePluginRuntimeContext(game, sel.Value!));
         AssertTrue(init.Success, init.Error?.Message ?? "init");
         AssertTrue(vm.Start().Success);
@@ -215,6 +215,31 @@ Graphics.update
                     AssertEq(vm.ScriptProblems.Count, 0, string.Join("; ", vm.ScriptProblems));
                     AssertEq(Px(vm, 4 * 32 + 8, 4 * 32 + 8).ToArray().SequenceEqual(new byte[] { 255, 255, 0 }), true, $"gen {gen}: map after Continue");
                 }
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+    }
+
+    public void Test_SavesLiveInTheSharedContainerPerGeneration()
+    {
+        var engines = new[] { "rgss-xp", "rgss-vx", "rgss-vxace" };
+        for (var gen = 0; gen < 3; gen++)
+        {
+            var dir = MakeGame(gen, "File.open('Save2.dat','wb'){|f| f.write(Marshal.dump({:gold=>42}))}\nGraphics.update\nputs File.exist?('Save2.dat')\nGraphics.update\n");
+            var root = Path.Combine(dir, "_root");
+            try
+            {
+                using (var vm = Start(gen, dir, null, root)) { vm.Step(); vm.Step(); AssertEq(vm.ScriptProblems.Count, 0, string.Join("; ", vm.ScriptProblems)); }
+                var slots = Directory.GetFiles(root, "slot1.urpgsave", SearchOption.AllDirectories);
+                AssertEq(slots.Length, 1, "one container file for the game");
+                AssertTrue(UniversalRPG.Core.GameSaveStore.TryLoadFile(slots[0], engines[gen], out var env, out var problem), problem);
+                AssertTrue(env!.PayloadJson.Contains("Save2.dat"));
+                AssertEq(Directory.GetFiles(dir, "Save2*").Length, 0, "nothing is written into the game folder");
+                // a second session sees the file; a corrupt container is reported and the game still runs
+                var dir2 = dir;
+                using (var vm = Start(gen, dir2, null, root)) { AssertEq(vm.SaveProblem, ""); }
+                File.WriteAllBytes(slots[0], new byte[] { 1, 2, 3 });
+                using (var vm = Start(gen, dir2, null, root)) { AssertTrue(vm.SaveProblem.Length > 0, "corrupt save container is reported"); vm.Step(); AssertEq(vm.Frames, 1); }
             }
             finally { Directory.Delete(dir, true); }
         }

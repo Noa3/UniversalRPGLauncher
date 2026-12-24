@@ -53,7 +53,12 @@ public sealed class RgssWorld
     public Surface? LastFrame;
     /// <summary>print/p/msgbox: the real RGSS shows a dialog; the host decides what to do with the text.</summary>
     public Action<string>? OnMessage;
-    public void Message(string text) { if (OnMessage != null) OnMessage(text); else It.Output?.Invoke(text + "\n"); }
+    public readonly List<string> MessageLog = new();
+    public void Message(string text)
+    {
+        lock (MessageLog) { if (MessageLog.Count < 200) MessageLog.Add(text); }
+        OnMessage?.Invoke(text);
+    }
 
     public RgssWorld(RgssGen gen, IRgssFiles files, string? inputGeneration = null)
     {

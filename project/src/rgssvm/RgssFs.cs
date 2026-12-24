@@ -24,14 +24,16 @@ public sealed class RgssFileSystem : IRgssFiles
     public const long MaxWriteBytes = 64L * 1024 * 1024;
     private readonly string _gameDir;
     private readonly string? _saveDir;
+    private readonly IRgssSaveStore? _store;
     private readonly List<string> _rtp = new();
     private Dictionary<string, RgssArchiveEntry>? _archive;
     private byte[]? _archiveBytes;
     private readonly string _archiveName = "";
     private readonly Dictionary<string, string> _memory = new();
 
-    public RgssFileSystem(string gameDir, string? saveDir, string? archivePath = null, IEnumerable<string>? rtpRoots = null)
+    public RgssFileSystem(string gameDir, string? saveDir, string? archivePath = null, IEnumerable<string>? rtpRoots = null, IRgssSaveStore? store = null)
     {
+        _store = store;
         _gameDir = Path.GetFullPath(gameDir);
         _saveDir = saveDir == null ? null : Path.GetFullPath(saveDir);
         if (_saveDir != null) Directory.CreateDirectory(_saveDir);
@@ -106,6 +108,7 @@ public sealed class RgssFileSystem : IRgssFiles
     {
         var rel = Clean(relative); if (rel == null) return null;
         if (_memory.ContainsKey(rel)) return null;
+        if (_store != null && _store.Get(rel) is { } saved) return saved;
         foreach (var root in Roots())
         {
             var p = Resolve(root, rel);
@@ -127,6 +130,7 @@ public sealed class RgssFileSystem : IRgssFiles
     public bool FileExists(string relative)
     {
         var rel = Clean(relative); if (rel == null) return false;
+        if (_store != null && _store.Names.Contains(rel, StringComparer.OrdinalIgnoreCase)) return true;
         foreach (var root in Roots()) { var p = Resolve(root, rel); if (p != null && File.Exists(p)) return true; }
         return _archive != null && _archive.ContainsKey(rel);
     }
@@ -135,6 +139,7 @@ public sealed class RgssFileSystem : IRgssFiles
     {
         var rel = Clean(relative); if (rel == null) return false;
         if (rel.Length == 0) return true;
+        if (_store != null && _store.Names.Any(k => k.StartsWith(rel + "/", StringComparison.OrdinalIgnoreCase))) return true;
         foreach (var root in Roots()) { var p = Resolve(root, rel); if (p != null && Directory.Exists(p)) return true; }
         return _archive != null && _archive.Keys.Any(k => k.StartsWith(rel + "/", StringComparison.OrdinalIgnoreCase));
     }
@@ -149,6 +154,12 @@ public sealed class RgssFileSystem : IRgssFiles
             if (p == null || !Directory.Exists(p)) continue;
             try { foreach (var e in Directory.EnumerateFileSystemEntries(p)) { if (names.Count >= 20000) break; names.Add(Path.GetFileName(e)); } } catch (IOException) { }
         }
+        if (_store != null)
+        {
+            var sp = rel.Length == 0 ? "" : rel + "/";
+            foreach (var k in _store.Names)
+                if (k.StartsWith(sp, StringComparison.OrdinalIgnoreCase)) { var rest = k.Substring(sp.Length); var slash = rest.IndexOf('/'); names.Add(slash < 0 ? rest : rest.Substring(0, slash)); }
+        }
         if (_archive != null)
         {
             var prefix = rel.Length == 0 ? "" : rel + "/";
@@ -161,6 +172,11 @@ public sealed class RgssFileSystem : IRgssFiles
     public void Write(string relative, byte[] data)
     {
         var rel = Clean(relative) ?? throw new UnauthorizedAccessException("Path is outside the game: " + relative);
+        if (_store != null)
+        {
+            if (rel.Length == 0 || rel.Length > 200 || data.LongLength > MaxWriteBytes) throw new IOException("File is too large to save.");
+            _store.Put(rel, data); return;
+        }
         if (_saveDir == null) throw new UnauthorizedAccessException("This game may not write files.");
         if (rel.Length == 0 || data.LongLength > MaxWriteBytes) throw new IOException("File is too large to save.");
         var dir = _saveDir; var parts = rel.Split('/');
@@ -171,7 +187,9 @@ public sealed class RgssFileSystem : IRgssFiles
 
     public bool Delete(string relative)
     {
-        var rel = Clean(relative); if (rel == null || _saveDir == null) return false;
+        var rel = Clean(relative); if (rel == null) return false;
+        if (_store != null) return _store.Remove(rel);
+        if (_saveDir == null) return false;
         var p = Resolve(_saveDir, rel);
         if (p == null || !File.Exists(p)) return false;
         File.Delete(p); return true;

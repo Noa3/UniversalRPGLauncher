@@ -16,7 +16,7 @@ All built-in targets except the research-only Unite candidate now have a safe in
 | UTF-8, BOM, CP932/Shift-JIS metadata decoding | Initial implementation |
 | RM2000/2003 parser | Real LCF container layer + initial LDB/LMU/LSD decoding; not format-complete |
 | RM2000/2003 gameplay | Not implemented |
-| XP/VX/VX Ace gameplay | Not implemented |
+| XP/VX/VX Ace gameplay | Implemented on a managed Ruby VM, tested with own synthetic games only; layouts and text not yet verified against real games ([docs/RGSS_VM.md](docs/RGSS_VM.md)) |
 | MV/MZ gameplay | Not implemented |
 | Windows/Linux/macOS/Android/iOS exports | Presets present, not release-tested |
 

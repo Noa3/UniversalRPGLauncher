@@ -58,6 +58,8 @@ LMT/LDB/LMU full decoding, map and character rendering, event interpreter parity
 (`K-PROD-XP-RUNTIME`, `K-PROD-VX-RUNTIME`, `K-PROD-VXACE-RUNTIME`; see `execplan/rgss-frame-presentation.md`)
 Continuous frame scheduling, rendered pixels, input, audio and saves; the standard scripts and Win32API surface that games actually use. Each engine has its own acceptance game and boundary list.
 
+**Status (24.12.2026):** implemented on a new managed Ruby VM with its own RGSS layer, see `docs/RGSS_VM.md` (mruby decision, limits, saves in the shared container). Own fixture games run title, map, save and continue on XP, VX and VX Ace. **Open:** verification against real games (Window/Tilemap layouts are from memory), real font text, audio output, removal of the old interpreter and runtimes after the switchover.
+
 ### M7 — MV / MZ
 (`K-PROD-MVMZ-RUNTIME`)
 Rendering, audio, battle, plugin API surface inside the Jint sandbox, plugin compatibility profiles, durable state and save UI. Document unsupported plugins instead of silently failing.

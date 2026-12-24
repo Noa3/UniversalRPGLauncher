@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using UniversalRPG.App.Library;
 using UniversalRPG.Core;
 using UniversalRPG.Rgss;
 using UniversalRPG.Rm2k.Rendering;
@@ -52,13 +53,19 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
     public int Frames => Volatile.Read(ref _frames);
     public RgssRenderedFrame? RenderedFrame { get { lock (_gate) return _frame; } }
     public IReadOnlyList<string> ScriptProblems { get { lock (_gate) return _problems.ToArray(); } }
-    /// <summary>Folder where the game's writes (save files) go. Defaults to a per-game folder in the user's app data.</summary>
+    /// <summary>Plain folder for the game's writes (tests, tools). When null, writes go to the shared save container under <see cref="SaveRoot"/>.</summary>
     public string? SaveDirectory { get; set; }
+    /// <summary>Root of the shared save container; defaults to the launcher's save folder.</summary>
+    public string? SaveRoot { get; set; }
+    /// <summary>Why saved files from an earlier session could not be used (corrupt, newer schema); empty when fine.</summary>
+    public string SaveProblem { get; private set; } = "";
     public IRgssAudio Audio { get; set; } = new NullAudio();
     public IReadOnlyList<string> RtpRoots { get; set; } = Array.Empty<string>();
     /// <summary>Text the game shows with msgbox/print/p; the host may show a dialog.</summary>
     public Action<string>? OnMessage { get; set; }
     public bool GameEnded => _workerDone;
+    /// <summary>The first lines the game printed with puts/p/msgbox.</summary>
+    public IReadOnlyList<string> Messages { get { var w = _world; if (w == null) return Array.Empty<string>(); lock (w.MessageLog) return w.MessageLog.ToArray(); } }
 
     public RgssVmRuntime(string pluginId, PluginGameInfo game, string shortId)
     {
@@ -94,10 +101,19 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
             if (!Directory.Exists(_game.GameDirectory)) throw new DirectoryNotFoundException("Game directory not found: " + _game.GameDirectory);
             var archive = Directory.EnumerateFiles(_game.GameDirectory).FirstOrDefault(f => Path.GetExtension(f).Equals(_archiveExt, StringComparison.OrdinalIgnoreCase)
                 || (_gen == RgssGen.Vx && Path.GetExtension(f).Equals(".rgss2a", StringComparison.OrdinalIgnoreCase)));
-            SaveDirectory ??= DefaultSaveDirectory(_game.GameDirectory);
             _files = new RgssFileSystem(_game.GameDirectory, SaveDirectory, archive, RtpRoots);
-            if (!_files.FileExists("Data/Scripts" + _scriptExt))
+            var scripts = _files.Read("Data/Scripts" + _scriptExt);
+            if (scripts == null)
                 return Fail(PluginErrorCode.InvalidGame, "Data/Scripts" + _scriptExt + " was not found in the game folder or its archive.", "initialize");
+            if (SaveDirectory == null)
+            {
+                var title = string.IsNullOrWhiteSpace(_info?.Title) ? Path.GetFileName(Path.TrimEndingDirectorySeparator(_game.GameDirectory)) : _info!.Title;
+                var key = Convert.ToHexString(SHA256.HashData(scripts));
+                var engineId = RgssContainerSaveStore.EngineIdFor(_short);
+                var store = new RgssContainerSaveStore(SaveRoot ?? GameLibrary.SaveRoot, GameSaveStore.GameIdFor(engineId, title, key), engineId, title);
+                SaveProblem = store.LoadProblem;
+                _files = new RgssFileSystem(_game.GameDirectory, null, archive, RtpRoots, store);
+            }
         }
         catch (Exception ex)
         {
@@ -105,14 +121,6 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
         }
         State = PluginRuntimeState.Initialized;
         return PluginOperationResult.Succeeded(new[] { PluginDiagnostic.Info(_short + ".runtime-initialized", "Prepared the " + _short + " runtime on the managed Ruby VM.", _pluginId) });
-    }
-
-    private static string DefaultSaveDirectory(string gameDir)
-    {
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(gameDir)))).Substring(0, 16);
-        var root = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        if (string.IsNullOrEmpty(root)) root = Path.GetTempPath();
-        return Path.Combine(root, "UniversalRPG", "rgss-saves", hash);
     }
 
     public PluginOperationResult Start()
@@ -160,9 +168,24 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
         catch (Exception ex) { Problem("runtime: " + ex.Message); }
         finally
         {
+            PublishEndNote();
             _workerDone = true;
             try { _frameReady.Release(); } catch (ObjectDisposedException) { }
         }
+    }
+
+    /// <summary>When the game stops with an error, the last picture stays and carries the reason, so the player sees why it froze.</summary>
+    private void PublishEndNote()
+    {
+        string? note;
+        lock (_gate) note = _problems.Count > 0 ? _problems[0] : null;
+        if (note == null || _world == null) return;
+        var last = _world.LastFrame;
+        var buf = new Rm2kPixelBuffer(last?.W ?? _world.Width, last?.H ?? _world.Height);
+        if (last != null) Array.Copy(last.P, buf.Pixels, Math.Min(last.P.Length, buf.Pixels.Length));
+        else for (var o = 3; o < buf.Pixels.Length; o += 4) buf.Pixels[o] = 255;
+        lock (_gate) _frame = new RgssRenderedFrame(buf, note);
+        Interlocked.Increment(ref _frames);
     }
 
     private void RunScripts(Interp it)
