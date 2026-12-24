@@ -4101,6 +4101,19 @@ case MzCommandTable.ChangeExp:
 
             case MzCommandTable.ControlVariables:
             {
+                // A script that builds a list, e.g. [TouchInput.x,TouchInput.y], set with "=":
+                // the list is kept per variable and the plain variable holds its first element.
+                if ((MzOperand)At(pCommand, 3) == MzOperand.Script && At(pCommand, 2) == 0
+                    && MzScriptOperand.TryEvaluateList(
+                        pCommand.Parameters.Count > 4 ? pCommand.Parameters[4] : "", pFacts, out var liste))
+                {
+                    foreach (var listId in Range(At(pCommand, 0), At(pCommand, 1)))
+                    {
+                        pFacts.ArrayVariables[listId] = liste;
+                        pFacts.SetVariable(listId, liste.Length > 0 ? liste[0] : 0);
+                    }
+                    return true;
+                }
                 if (!TryOperand(pCommand, pFacts, out var value, out var missing))
                 {
                     pInterpreter.Stop(MzStep.Refused, missing);

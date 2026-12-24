@@ -498,6 +498,18 @@ public sealed class MzArithmetic
             return LeseAufruf();
         }
 
+        const string touch = "TouchInput.";
+        if (string.CompareOrdinal(_text, _stelle, touch, 0, touch.Length) == 0)
+        {
+            var glied = MzPointer.MemberAt(_text, _stelle + touch.Length);
+            var gelesen = glied == null ? null : (_fakten?.Pointer ?? new MzPointer()).Read(glied);
+            if (gelesen != null)
+            {
+                _stelle += touch.Length + glied!.Length;
+                return gelesen.Value;
+            }
+        }
+
         if (char.IsDigit(c) || c == '.')
         {
             var anfang = _stelle;
@@ -602,6 +614,17 @@ public sealed class MzArithmetic
         // `return this._data[index] || 0;`** -- **und das heisst: eine
         // Variable, die das Spiel nie geschrieben hat, ist null, und null
         // ist in JavaScript falsy, und der Ausdruck ergibt null.**
+        Luecke();
+        if (_stelle < _text.Length && _text[_stelle] == '[' && _fakten != null)
+        {
+            var zu = _text.IndexOf(']', _stelle);
+            if (zu > _stelle && int.TryParse(_text.AsSpan(_stelle + 1, zu - _stelle - 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out var nr))
+            {
+                _stelle = zu + 1;
+                return _fakten.ArrayVariables.TryGetValue(id, out var liste) && nr >= 0 && nr < liste.Length ? liste[nr] : 0;
+            }
+        }
+
         return _fakten != null && _fakten.Variables.TryGetValue(id, out var wert)
             ? wert
             : 0;

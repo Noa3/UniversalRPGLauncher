@@ -107,6 +107,25 @@ public partial class EngineFlowProbe : Node
                     foreach (var pp in rt.Facts.Screen.Pictures) GD.Print($"MZ PIC {pp.Key}: {pp.Value.Name} origin={pp.Value.Origin} x={pp.Value.X} y={pp.Value.Y} sc={pp.Value.ScaleX}/{pp.Value.ScaleY} op={pp.Value.Opacity} sheet={(rt.PictureSheet(pp.Value.Name) != null)}");
                     foreach (var pe in rt.PluginReport) GD.Print("MZ PLUGIN: " + pe);
                 }
+                else if (s.StartsWith("g") && s.Length > 1 && char.IsDigit(s[1]))
+                {
+                    // g<x>:<y>[:wait] -- a left click at a game pixel; "G" prefix variant below is the right click
+                    var parts = s[1..].Split(':');
+                    var screen = (UniversalRPG.App.Ui.Rm2kGameScreen)typeof(Main).GetField("_gameScreen", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var pos = screen.FromGamePixel(int.Parse(parts[0]), int.Parse(parts[1]));
+                    Input.ParseInputEvent(new InputEventMouseMotion { Position = pos, GlobalPosition = pos });
+                    await Frames(2);
+                    Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = pos, GlobalPosition = pos, ButtonMask = MouseButtonMask.Left });
+                    await Frames(3);
+                    Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = pos, GlobalPosition = pos });
+                    await Frames(parts.Length > 2 ? int.Parse(parts[2]) : 40);
+                }
+                else if (s == "mzpos")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = (UniversalRPG.Plugins.MzEngineRuntime)l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)!;
+                    GD.Print($"MZ POS: map={rt.CurrentMapId} player={rt.PlayerX},{rt.PlayerY} msg={rt.MessageVisible} choice={rt.ChoicePending} menu={rt.MenuVisible} title={rt.TitleVisible} event={rt.EventRunning} run=[{rt.RunningPagesReport}] stops={rt.Stops.Count} par={rt.ParallelRunning} arrays={string.Join(";", rt.Facts.ArrayVariables.Select(kv => kv.Key + "=" + string.Join(",", kv.Value)))} vars={string.Join(",", rt.Facts.Variables.Select(kv => kv.Key + ":" + kv.Value))} sw={string.Join(",", rt.Facts.Switches.Where(kv => kv.Value).Select(kv => kv.Key))}");
+                }
                 else if (s == "mzsave" || s == "mzload" || s == "mzmenu")
                 {
                     var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;

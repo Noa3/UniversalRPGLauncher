@@ -23,6 +23,23 @@ public sealed class RgssGodotTextRenderer : IRgssTextRenderer
     private readonly Dictionary<string, FontFile?> _fonts = new();
     private FontFile? _bundled;
     private bool _bundledTried;
+    public const string LatinFontPath = "res://assets/fonts/LiberationSans-Regular.ttf";
+    private FontFile? _latin;
+    private bool _latinTried;
+
+    /// <summary>Arial-width Latin face: games lay their text out for Arial, and a wider face overflows their windows.</summary>
+    private FontFile? Latin()
+    {
+        if (_latinTried) return _latin;
+        _latinTried = true;
+        try
+        {
+            using var f = Godot.FileAccess.Open(LatinFontPath, Godot.FileAccess.ModeFlags.Read);
+            if (f != null) _latin = new FontFile { Data = f.GetBuffer((long)f.GetLength()), Antialiasing = TextServer.FontAntialiasing.Gray, Hinting = TextServer.Hinting.None, SubpixelPositioning = TextServer.SubpixelPositioning.Disabled };
+        }
+        catch (Exception) { _latin = null; }
+        return _latin;
+    }
 
     private FontFile? Bundled()
     {
@@ -52,7 +69,7 @@ public sealed class RgssGodotTextRenderer : IRgssTextRenderer
                 var f = new FontFile { Data = bytes, Antialiasing = TextServer.FontAntialiasing.Gray, Hinting = TextServer.Hinting.None, SubpixelPositioning = TextServer.SubpixelPositioning.Disabled };
                 if (f.GetRids().Count > 0 && TextServerManager.GetPrimaryInterface().FontGetFaceCount(f.GetRids()[0]) >= 0) { font = f; break; }
             }
-        font ??= Bundled();
+        font ??= name.Length > 0 ? (Latin() ?? Bundled()) : Bundled();
         if (font != null && (bold || italic))
         {
             // variations share the data; embolden/skew are applied by the text server
@@ -98,6 +115,8 @@ public sealed class RgssGodotTextRenderer : IRgssTextRenderer
     private Mask RenderUncached(string text, string fontName, int size, bool bold, bool italic)
     {
         {
+            // RGSS sizes a font by its cell height (ascent + descent), not by its em: a size of 22 is an em of about 19 pixels.
+            size = Math.Max(6, (int)Math.Round(size * 0.84));
             Font? primary; Font? fallback;
             try { primary = PickAny(fontName, bold, italic); fallback = PickAny("", bold, italic); }
             catch (Exception) { primary = null; fallback = null; }
@@ -119,7 +138,7 @@ public sealed class RgssGodotTextRenderer : IRgssTextRenderer
                 glyphs.Add((use, gi, pen));
                 pen += Math.Round(ts.FontGetGlyphAdvance(use, size, gi).X);
             }
-            var width = (int)Math.Ceiling(pen) + (italic ? size / 4 : 1);
+            var width = Math.Max(1, (int)Math.Ceiling(pen) + (italic ? size / 4 : 0));
             var mask = new Mask(width, height);
             var sz = new Vector2I(size, 0);
             foreach (var (font, index, x) in glyphs)

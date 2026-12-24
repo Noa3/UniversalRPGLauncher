@@ -38,6 +38,28 @@ internal sealed class MzScriptOperand
         }
     }
 
+    /// <summary>A script such as <c>[TouchInput.x,TouchInput.y]</c>: each element read as a number.</summary>
+    public static bool TryEvaluateList(string pText, MzBranchFacts pFacts, out int[] pValues)
+    {
+        pValues = Array.Empty<int>();
+        var t = (pText ?? "").Trim();
+        if (t.Length < 2 || t[0] != '[' || t[^1] != ']') return false;
+        var parts = new System.Collections.Generic.List<string>();
+        int depth = 0, from = 1;
+        for (var i = 1; i < t.Length - 1; i++)
+        {
+            if (t[i] is '(' or '[') depth++;
+            else if (t[i] is ')' or ']') depth--;
+            else if (t[i] == ',' && depth == 0) { parts.Add(t[from..i]); from = i + 1; }
+        }
+        parts.Add(t[from..^1]);
+        var list = new int[parts.Count];
+        for (var i = 0; i < parts.Count; i++)
+            if (!TryEvaluate(parts[i], pFacts, out list[i], out _)) return false;
+        pValues = list;
+        return true;
+    }
+
     private void Skip() { while (_pos < _text.Length && char.IsWhiteSpace(_text[_pos])) _pos++; }
     private bool Take(string pToken) { Skip(); if (string.CompareOrdinal(_text, _pos, pToken, 0, pToken.Length) == 0) { _pos += pToken.Length; return true; } return false; }
 
@@ -78,7 +100,20 @@ internal sealed class MzScriptOperand
         if (Take("Math.floor(")) return Math.Floor(Close());
         if (Take("Math.ceil(")) return Math.Ceiling(Close());
         if (Take("Math.round(")) return Math.Floor(Close() + 0.5);
-        if (Take("$gameVariables.value(")) { var id = (int)Close(); return _facts.Variable(id); }
+        if (Take("TouchInput."))
+        {
+            var glied = MzPointer.MemberAt(_text, _pos);
+            var gelesen = glied == null ? null : _facts.Pointer.Read(glied);
+            if (gelesen == null) throw new FormatException();
+            _pos += glied!.Length;
+            return gelesen.Value;
+        }
+        if (Take("$gameVariables.value("))
+        {
+            var id = (int)Close();
+            if (Take("[")) { var nr = (int)Sum(); if (!Take("]")) throw new FormatException(); return _facts.ArrayVariables.TryGetValue(id, out var l) && nr >= 0 && nr < l.Length ? l[nr] : 0; }
+            return _facts.Variable(id);
+        }
         if (Take("$gameMap.displayX()")) return _facts.Rollen.DisplayX(_facts.Player.X);
         if (Take("$gameMap.displayY()")) return _facts.Rollen.DisplayY(_facts.Player.Y);
         if (Take("$gameMap.width()")) return _facts.Rollen.MapWidth;

@@ -7173,6 +7173,8 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         }
 
         _clock.ProcessFrame(pDeltaSeconds);
+        TickParallel();
+        PointerFrame();
 
         // **Und eine offene Wahl wartet auf den Spieler, und nicht auf
         // das naechste Bild** -- **denn "waehle eine Antwort" ist keine

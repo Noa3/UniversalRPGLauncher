@@ -127,6 +127,9 @@ public static class RgssFileBindings
         it.Def(fileC, "pos", 0, (i, self, a, b) => (long)H(self).Pos);
         it.Def(fileC, "seek", -1, (i, self, a, b) => { var h = H(self); h.Pos = Math.Clamp(I(a[0]), 0, h.Data.Length); return 0L; });
         it.Def(fileC, "size", 0, (i, self, a, b) => (long)H(self).Data.Length);
+        // Save screens sort and mark files by modification time; the container keeps no times, so a file is "just now".
+        it.Def(fileC, "mtime", 0, (i, self, a, b) => i.Send(i.ObjectClass.Consts["Time"], "now"));
+        it.DefS(fileC, "mtime", 1, (i, self, a, b) => files.FileExists(P(a[0])) ? i.Send(i.ObjectClass.Consts["Time"], "now") : throw Enoent(P(a[0])));
         it.Def(fileC, "binmode", 0, (i, self, a, b) => self);
         it.Def(fileC, "sync=", 1, (i, self, a, b) => a[0]);
         it.Def(fileC, "path", 0, (i, self, a, b) => new RString(H(self).Path));

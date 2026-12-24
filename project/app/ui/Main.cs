@@ -557,6 +557,18 @@ _mzAudio = new MzAudioOutput();
 		_gameScreen = new Rm2kGameScreen();
 		_gameScreen.ContinueRequested += OnGameContinue;
 		_gameScreen.ChoiceSelected += OnGameChoice;
+		_gameScreen.GamePointer += (x, y, down, moved) =>
+		{
+			if (_launcher.ActiveRuntime is MzEngineRuntime mz) mz.PointerEvent(x, y, down, moved);
+		};
+		_gameScreen.CommandTapped += row =>
+		{
+			if (_launcher.ActiveRuntime is MzEngineRuntime mz) mz.TapCommand(row);
+		};
+		_gameScreen.CancelTapped += () =>
+		{
+			if (_launcher.ActiveRuntime is MzEngineRuntime mz) mz.PointerCancel();
+		};
 		_gameScreen.InputSubmitted += OnGameInputSubmitted;
 		_gameScreen.StopRuntimeRequested += StopActiveRuntime;
 		_gameScreen.CloseProgramRequested += () =>
@@ -603,6 +615,11 @@ _mzAudio = new MzAudioOutput();
 
 	private void OnGameChoice(int pIndex)
 	{
+		if (_launcher.ActiveRuntime is MzEngineRuntime mzChoice)
+		{
+			mzChoice.TapChoice(pIndex);
+			return;
+		}
 		if (_launcher.ActiveRuntime is Rm2kEngineRuntime rm2k)
 		{
 			rm2k.Presentation.SelectChoice(pIndex);
