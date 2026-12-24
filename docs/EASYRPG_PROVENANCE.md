@@ -23,3 +23,8 @@ This is an automated, heuristic comparison. **It is not a legal review** and can
 
 ## Conclusion
 No sign of copied Player code was found. One verbatim GPL quote sits in a comment. A person (ideally with legal advice) should still decide whether comment-level references and the Player-derived constants are acceptable before the licence is treated as final.
+
+## Follow-up changes (2026-12-24)
+Done on the coordinator's request; the other comments that name EasyRPG as the source of a behaviour stay as honest provenance notes.
+- **`PresentationState.cs`:** the verbatim four-line C++ quote was replaced by a prose description of the behaviour (which four values are clamped and to what range). The comment now says it is described, not quoted. Before: it quoted `params.magnify_width = std::max(0, std::min(...))` and three sibling lines. The comment's count ("three clamps") was also wrong (four) and is corrected.
+- **`Rm2kAirshipShadow.cs`:** the file comment no longer says "reproduces the Player's value", and the per-member comments no longer cite Player function names. The numbers (patch positions `(128,32)`/`(144,32)`, 66/255 opacity, one z level below the airship, visible only in the airship) **could not be derived independently**: the repository has no original System graphic or screenshot. The file now states this explicitly, labels the constants as taken over from EasyRPG's documented behaviour (constants only, no code), and asks for re-measuring against a real game. Before: "this repository reproduces the Player's value rather than guessing".
