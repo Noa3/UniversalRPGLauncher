@@ -180,8 +180,9 @@ public sealed partial class Interp
             {
                 var data = it.Send(o, "_dump", -1L);
                 if (data is not RString ds) throw it.TypeError("_dump() must return string");
-                B.Add((byte)'I'); B.Add((byte)'u'); ClassName(cls); Bytes(ds.ToBytes());
-                if (ds.Binary) Long(0); else { Long(1); Sym("E"); B.Add((byte)'T'); }
+                if (!ds.Binary) B.Add((byte)'I');
+                B.Add((byte)'u'); ClassName(cls); Bytes(ds.ToBytes());
+                if (!ds.Binary) { Long(1); Sym("E"); B.Add((byte)'T'); }
                 if (!objs.ContainsKey(o)) objs[o] = objs.Count;
                 return;
             }

@@ -165,4 +165,58 @@ Graphics.update
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    private static string FixtureScript => File.ReadAllText(Godot.ProjectSettings.GlobalizePath("res://tests/rgss_fixtures/mini_game.rb"));
+
+    private static byte[] Px(RgssVmRuntime vm, int x, int y)
+    {
+        var f = vm.RenderedFrame!.CopyPixels(); var o = (y * f.Width + x) * 4;
+        return new[] { f.Pixels[o], f.Pixels[o + 1], f.Pixels[o + 2] };
+    }
+    private static void Tap(RgssVmRuntime vm, UniversalRPG.Rgss.RgssKey key, int frames = 2)
+    {
+        vm.SetKey(key, true); for (var i = 0; i < frames; i++) vm.Step();
+        vm.SetKey(key, false); vm.Step();
+    }
+
+    public void Test_FixtureGameTitleMapSaveAndContinueOnAllGenerations()
+    {
+        for (var gen = 0; gen < 3; gen++)
+        {
+            var dir = MakeGame(gen, FixtureScript); var save = Path.Combine(dir, "_save");
+            try
+            {
+                using (var vm = Start(gen, dir, save))
+                {
+                    for (var i = 0; i < 14; i++) vm.Step();   // 10 frames of transition
+                    AssertEq(Px(vm, 5, 5).ToArray().SequenceEqual(new byte[] { 10, 10, 60 }), true, $"gen {gen}: title background. problems: {string.Join("; ", vm.ScriptProblems)}");
+                    AssertEq(Px(vm, 240, 215).ToArray().SequenceEqual(new byte[] { 10, 10, 60 }), false, $"gen {gen}: the command window is drawn over the background");
+                    Tap(vm, UniversalRPG.Rgss.RgssKey.Enter);                     // New Game -> map
+                    for (var i = 0; i < 14; i++) vm.Step();
+                    AssertEq(vm.ScriptProblems.Count, 0, string.Join("; ", vm.ScriptProblems));
+                    AssertEq(Px(vm, 4 * 32 + 8, 4 * 32 + 8).ToArray().SequenceEqual(new byte[] { 255, 255, 0 }), true, $"gen {gen}: hero at the start tile");
+                    AssertEq(Px(vm, 300, 60).ToArray().SequenceEqual(new byte[] { 0, 160, 0 }), true, $"gen {gen}: tilemap grass");
+                    vm.SetKey(UniversalRPG.Rgss.RgssKey.Right, true); vm.Step(); vm.Step(); vm.SetKey(UniversalRPG.Rgss.RgssKey.Right, false); vm.Step();
+                    AssertEq(Px(vm, 4 * 32 + 8, 4 * 32 + 8).ToArray().SequenceEqual(new byte[] { 255, 255, 0 }), false, $"gen {gen}: hero left the start tile");
+                    AssertEq(Px(vm, 5 * 32 + 8, 4 * 32 + 8).ToArray().SequenceEqual(new byte[] { 255, 255, 0 }) || Px(vm, 6 * 32 + 8, 4 * 32 + 8).ToArray().SequenceEqual(new byte[] { 255, 255, 0 }), true, $"gen {gen}: hero walked right");
+                    Tap(vm, UniversalRPG.Rgss.RgssKey.Escape);                    // save
+                    vm.Step();
+                }
+                var fileBytes = File.ReadAllBytes(Path.Combine(save, "Save1.dat"));
+                AssertTrue(fileBytes.Length > 10 && fileBytes[0] == 4 && fileBytes[1] == 8, "a Ruby Marshal 4.8 file");
+                AssertTrue(System.Text.Encoding.Latin1.GetString(fileBytes).Contains("Game_Party"));
+                // a second session continues from the save
+                using (var vm = Start(gen, dir, save))
+                {
+                    for (var i = 0; i < 14; i++) vm.Step();   // 10 frames of transition
+                    Tap(vm, UniversalRPG.Rgss.RgssKey.Down);                      // Continue
+                    Tap(vm, UniversalRPG.Rgss.RgssKey.Enter);
+                    for (var i = 0; i < 14; i++) vm.Step();
+                    AssertEq(vm.ScriptProblems.Count, 0, string.Join("; ", vm.ScriptProblems));
+                    AssertEq(Px(vm, 4 * 32 + 8, 4 * 32 + 8).ToArray().SequenceEqual(new byte[] { 255, 255, 0 }), true, $"gen {gen}: map after Continue");
+                }
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+    }
 }
