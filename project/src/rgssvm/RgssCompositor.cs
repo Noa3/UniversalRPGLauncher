@@ -325,9 +325,11 @@ public static class RgssCompositor
         // arrows and pause sign (VX/Ace/XP share the layout of the lower right quarter of the skin)
         if (win.ArrowsVisible && contents != null)
         {
-            if (win.Oy > 0) dst.Blt(ww / 2 - 8, 4, skin, 80, 16, 16, 8);
-            if (win.Oy + area.H < contents.H) dst.Blt(ww / 2 - 8, wh - 12, skin, 80, 40, 16, 8);
-            if (win.Ox > 0) dst.Blt(4, wh / 2 - 8, skin, 72, 24, 8, 16);
+            // The arrows sit in the middle 32x32 of the frame quarter (80,16)-(112,48): up and down centred on top and bottom,
+            // left and right centred on the sides (public windowskin descriptions place them in the centre of the border section).
+            if (win.Oy > 0) dst.Blt(ww / 2 - 8, 4, skin, 88, 16, 16, 8);
+            if (win.Oy + area.H < contents.H) dst.Blt(ww / 2 - 8, wh - 12, skin, 88, 40, 16, 8);
+            if (win.Ox > 0) dst.Blt(4, wh / 2 - 8, skin, 80, 24, 8, 16);
             if (win.Ox + area.W < contents.W) dst.Blt(ww - 12, wh / 2 - 8, skin, 104, 24, 8, 16);
         }
         if (win.Pause)

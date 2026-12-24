@@ -130,4 +130,59 @@ win.contents = Bitmap.new(60, 40); win.contents.fill_rect(0, 0, 60, 40, Color.ne
         var o = Run(it, w, "puts File.read('data/HELLO.TXT').lines.size; puts File.exist?('Data/hello.txt'); puts Dir.glob('Data/*.txt').inspect; puts File.basename('a/b/c.png', '.*'); puts File.extname('x.rxdata')");
         AssertEq(o.Trim().Replace("\n", "|"), "2|true|[\"Data/hello.txt\"]|c|.rxdata");
     }
+
+    private static int Ink(Mask m) => m.A.Count(a => a > 0);
+
+    public void Test_RealFontDrawsLatinUmlautsAndJapanese()
+    {
+        var r = new UniversalRPG.App.Ui.RgssGodotTextRenderer();
+        var latin = r.Render("Hello", "Arial", 24, false, false);
+        var umlaut = r.Render("Ärger Süß", "Arial", 24, false, false);
+        var kana = r.Render("ゲームスタート 勇者", "Arial", 24, false, false);
+        AssertTrue(latin.W > 40 && latin.H >= 20, $"Latin text has a size: {latin.W}x{latin.H}");
+        AssertTrue(Ink(latin) > 100 && Ink(umlaut) > 100, "Latin and umlauts have ink");
+        AssertTrue(Ink(kana) > 300 && kana.W > 24 * 7, $"Japanese is drawn at full width: {kana.W}");
+        var bold = r.Render("Hello", "Arial", 24, true, false);
+        AssertTrue(Ink(bold) > Ink(latin), "bold has more ink");
+        var again = r.Render("Hello", "Arial", 24, false, false);
+        AssertTrue(ReferenceEquals(latin, again), "masks are cached");
+    }
+
+    public void Test_GameFontsFolderWinsOverTheBundledFont()
+    {
+        var r = new UniversalRPG.App.Ui.RgssGodotTextRenderer();
+        var bundled = System.IO.File.ReadAllBytes(Godot.ProjectSettings.GlobalizePath("res://assets/fonts/NotoSansCJKsc-Regular.otf"));
+        var asked = new System.Collections.Generic.List<string>();
+        UniversalRPG.App.Ui.RgssGodotTextRenderer.GameFile = p => { asked.Add(p); return p == "Fonts/MyFont.otf" ? bundled : null; };
+        try
+        {
+            var m = r.Render("Abc", "MyFont", 20, false, false);
+            AssertTrue(asked.Contains("Fonts/MyFont.ttf") && asked.Contains("Fonts/MyFont.otf"), "the game's Fonts folder is searched: " + string.Join(",", asked));
+            AssertTrue(Ink(m) > 30);
+            asked.Clear(); r.Render("Abc", "../etc/passwd", 20, false, false);
+            AssertEq(asked.Count, 0, "font names cannot walk out of the Fonts folder");
+        }
+        finally { UniversalRPG.App.Ui.RgssGodotTextRenderer.GameFile = null; }
+    }
+
+    public void Test_WindowArrowsPauseAndCursorComeFromTheDocumentedSkinRegions()
+    {
+        var (it, w, _) = Make(RgssGen.Ace);
+        Run(it, w, @"
+skin = Bitmap.new(128, 128)
+skin.fill_rect(88, 16, 16, 8, Color.new(255, 0, 0))    # up arrow region
+skin.fill_rect(88, 40, 16, 8, Color.new(0, 255, 0))    # down arrow region
+skin.fill_rect(64, 64, 32, 32, Color.new(0, 0, 255))   # cursor quarter
+skin.fill_rect(96, 64, 16, 16, Color.new(255, 255, 0)) # first pause frame
+$win = Window.new(0, 0, 120, 100); $win.windowskin = skin; $win.active = false
+$win.contents = Bitmap.new(96, 300); $win.oy = 20
+$win.cursor_rect.set(0, 30, 40, 24)");
+        var f = RgssCompositor.Compose(w);
+        AssertTrue(Is(f, 60, 6, 255, 0, 0), "up arrow comes from skin (88,16)");
+        AssertTrue(Is(f, 60, 100 - 12 + 2, 0, 255, 0), "down arrow comes from skin (88,40)");
+        AssertTrue(Is(f, 32, 32, 0, 0, 255), "cursor fill comes from skin (64,64), moved by oy; got " + string.Join(",", Px(f, 32, 32)));
+        Run(it, w, "$win.pause = true");
+        f = RgssCompositor.Compose(w);
+        AssertTrue(Is(f, 60, 100 - 16 + 4, 255, 255, 0), "pause sign comes from skin (96,64)");
+    }
 }

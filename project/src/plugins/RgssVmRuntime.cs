@@ -64,6 +64,18 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
     /// <summary>Text the game shows with msgbox/print/p; the host may show a dialog.</summary>
     public Action<string>? OnMessage { get; set; }
     public bool GameEnded => _workerDone;
+    private RgssAudioMixer? _mixer;
+    public bool HasAudio => _mixer != null || Audio is not NullAudio;
+    /// <summary>Sounds the game asked for that could not be played (MIDI, WMA, missing file).</summary>
+    public IReadOnlyList<string> AudioProblems => _mixer?.Problems ?? Array.Empty<string>();
+    /// <summary>Connects BGM/BGS/ME/SE to a sound device. Safe to call while the game runs.</summary>
+    public void AttachAudio(IRgssAudioSink sink)
+    {
+        if (_files == null) return;
+        _mixer = new RgssAudioMixer(_files, sink);
+        Audio = _mixer;
+        if (_world != null) _world.Audio = _mixer;
+    }
     /// <summary>The first lines the game printed with puts/p/msgbox.</summary>
     public IReadOnlyList<string> Messages { get { var w = _world; if (w == null) return Array.Empty<string>(); lock (w.MessageLog) return w.MessageLog.ToArray(); } }
 
@@ -126,12 +138,24 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
     public PluginOperationResult Start()
     {
         if (State != PluginRuntimeState.Initialized) return Fail(PluginErrorCode.InvalidLifecycleTransition, "The runtime must be initialized before it starts.", "start");
+        InstallTextRenderer();
         _world = new RgssWorld(_gen, _files!) { Audio = Audio, OnMessage = OnMessage, Cancel = _cts.Token };
         _world.Present = OnPresent;
         _worker = new Thread(Work, WorkerStackBytes) { IsBackground = true, Name = "rgss-vm-" + _short };
         _worker.Start();
         State = PluginRuntimeState.Running;
         return PluginOperationResult.Succeeded();
+    }
+
+    private static void InstallTextRenderer()
+    {
+        // Real fonts through Godot's text server when it is there; otherwise the built-in pixel font stays.
+        try
+        {
+            if (RgssText.Renderer is UniversalRPG.App.Ui.RgssGodotTextRenderer) return;
+            if (Godot.TextServerManager.GetPrimaryInterface() != null) RgssText.Renderer = new UniversalRPG.App.Ui.RgssGodotTextRenderer();
+        }
+        catch (Exception) { }
     }
 
     private void OnPresent(Surface s)
@@ -156,6 +180,7 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
         try
         {
             _resume.Wait(_cts.Token);
+            UniversalRPG.App.Ui.RgssGodotTextRenderer.GameFile = path => _files!.Read(path);
             var it = new Interp { Cancellation = _cts.Token, StepLimit = StepsPerFrame };
             var w = _world!;
             it.Output = s => w.Message(s.TrimEnd('\n'));
@@ -261,6 +286,7 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
 
     private void Shutdown()
     {
+        if (_mixer != null) foreach (var c in new[] { "bgm", "bgs", "me", "se" }) _mixer.Stop(c, 0);
         try { _cts.Cancel(); } catch (ObjectDisposedException) { }
         try { _resume.Release(); } catch (ObjectDisposedException) { }
         _worker?.Join(TimeSpan.FromSeconds(5));

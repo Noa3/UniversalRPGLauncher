@@ -9,6 +9,7 @@ This document tracks all third-party components used in UniversalRPG.
 ### Noto Sans CJK SC
 
 - **Component:** `assets/fonts/NotoSansCJKsc-Regular.otf`
+- **Also used for:** text drawn by RPG Maker XP/VX/VX Ace games when the game ships no font of its own (`app/ui/RgssGodotText.cs`).
 - **Purpose:** Bundled Latin, Japanese, Korean, and Simplified Chinese UI glyph coverage
 - **Source:** [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk)
 - **License:** SIL Open Font License 1.1

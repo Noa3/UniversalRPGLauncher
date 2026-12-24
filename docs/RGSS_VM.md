@@ -29,10 +29,9 @@ The managed VM needs no native binary, ships with the .NET build, and enforces l
 ## Saves (M4 container)
 Everything a game writes (its own `Save1.rxdata`, `Save1.rvdata2`, ...) is stored in the shared `GameSaveStore` container: engine ids `rgss-xp`, `rgss-vx`, `rgss-vxace`, payload schema 1, `{"files":{"Save1.rxdata":"<base64>"}}`, container slot 1 per game, game id from title plus a hash of the game's script file. The game keeps managing its own slots exactly as in its folder. Limits: 256 files, 4 MiB per file, 8 MiB total. A corrupt or newer container is reported (`RgssVmRuntime.SaveProblem`) and the game starts with no saved files. Importing original save files is not part of this.
 
-## Not verified (read before claiming "XP/VX/VX Ace work")
-- **Window and Tilemap pixel layouts** (skin regions, cursor, arrows, pause icon, autotile pattern tables) were implemented from memory of the formats and are **not verified against a real game**. A wrong layout would look wrong, not crash.
-- **Text** uses a built-in 5x8 pixel font behind `IRgssTextRenderer`; wide characters are drawn as boxes. A renderer with real fonts (Godot TextServer) is the next step for readable text.
-- **Audio** is forwarded to `IRgssAudio`; the default is a null sink. No sound plays yet.
-- **Ruby 1.8 specifics for XP** are only partly covered (`Fixnum`, `RUBY_VERSION`); behaviour differences such as `String#[]` returning an integer are not emulated.
-- Scripts are decoded as UTF-8; Shift-JIS script sources would need a code page.
-- No third-party demo game could be run (the sandbox blocks the usual download sites and no licence-clear demo was at hand). The fixture game (`tests/rgss_fixtures/mini_game.rb`) is own code: title, map with tilemap, hero sprite, save, continue, on all three generations.
+## Not verified
+See [RGSS_APPROXIMATIONS.md](RGSS_APPROXIMATIONS.md) for the maintained list (windowskin and autotile checks against public descriptions, XP skin layout, fonts, audio formats, MIDI not supported). No third-party game could be run; the fixture game (`tests/rgss_fixtures/mini_game.rb`) is own code covering title, map with tilemap, hero sprite, save and continue on all three generations.
+
+## Text and audio
+- Text: `app/ui/RgssGodotText.cs` rasterises through Godot's text server (game `Fonts` folder first, bundled Noto Sans CJK SC otherwise); `BuiltinTextRenderer` is the fallback without a text server.
+- Audio: `RgssAudioMixer` (file lookup, format detection, volume/pitch/loop/fade/ME ducking) drives `RgssAudioOutput` (Godot players); the window attaches it with `RgssVmRuntime.AttachAudio`.
