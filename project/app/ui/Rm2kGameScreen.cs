@@ -80,6 +80,9 @@ public partial class Rm2kGameScreen : Control
     private Label _pauseTitle = null!;
     private OptionButton _languageChoice = null!;
     private CheckBox _integerScaleBox = null!;
+    private HSlider _volumeSlider = null!;
+
+    public void SetVolume(float pVolume) => _volumeSlider.SetValueNoSignal(pVolume);
 
     /// <summary>And the player asked to continue from a message.</summary>
     public event Action? ContinueRequested;
@@ -104,6 +107,9 @@ public partial class Rm2kGameScreen : Control
 
     /// <summary>And the player toggled integer scaling.</summary>
     public event Action<bool>? IntegerScaleRequested;
+
+    /// <summary>And the player moved the volume slider (0 to 1).</summary>
+    public event Action<float>? VolumeRequested;
 
     /// <summary>And whether the pause menu is open.</summary>
     public bool IsPauseOpen { get; private set; }
@@ -271,6 +277,17 @@ public partial class Rm2kGameScreen : Control
             QueueRedraw();
         };
         _pauseOptions.AddChild(_integerScaleBox);
+        var volumeRow = new HBoxContainer();
+        var volumeLabel = new Label { Text = Tr("OPTIONS_VOLUME"), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        volumeRow.AddChild(volumeLabel);
+        _volumeSlider = new HSlider
+        {
+            Name = "VolumeSlider", MinValue = 0, MaxValue = 1, Step = 0.05, Value = 1,
+            CustomMinimumSize = new Vector2(180, 32), SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        };
+        _volumeSlider.ValueChanged += pValue => VolumeRequested?.Invoke((float)pValue);
+        volumeRow.AddChild(_volumeSlider);
+        _pauseOptions.AddChild(volumeRow);
         AddPauseButton(_pauseOptions, Tr("PAUSE_BACK"), () => ShowPausePage(null));
 
         _pauseCheats = new VBoxContainer();

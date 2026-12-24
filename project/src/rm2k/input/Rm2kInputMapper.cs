@@ -29,8 +29,13 @@ public sealed class Rm2kInputMapper
     private readonly Dictionary<JoyButton, Rm2kInputAction> _buttons = new();
     private Vector2 _touchViewport;
 
-    public Rm2kInputMapper()
+    public Rm2kInputMapper() => ResetDefaults();
+
+    /// <summary>Restores the built-in bindings.</summary>
+    public void ResetDefaults()
     {
+        _keys.Clear();
+        _buttons.Clear();
         AddDefaultKey(Rm2kInputAction.MoveUp, Key.Up);
         AddDefaultKey(Rm2kInputAction.MoveUp, Key.W);
         AddDefaultKey(Rm2kInputAction.MoveDown, Key.Down);
@@ -47,6 +52,9 @@ public sealed class Rm2kInputMapper
         _buttons[JoyButton.A] = Rm2kInputAction.Confirm;
         _buttons[JoyButton.B] = Rm2kInputAction.Cancel;
     }
+
+    /// <summary>The action a key is bound to, or None.</summary>
+    public Rm2kInputAction GetAction(Key pKey) => _keys.TryGetValue(pKey, out var action) ? action : Rm2kInputAction.None;
 
     public bool BindKey(Rm2kInputAction pAction, Key pKey)
     {
@@ -78,6 +86,16 @@ public sealed class Rm2kInputMapper
         }
         _buttons[pButton] = pAction;
         return true;
+    }
+
+    /// <summary>The key currently bound to an action (the first one), used by the on-screen gamepad to inject events.</summary>
+    public Key GetKey(Rm2kInputAction pAction)
+    {
+        foreach (var pair in _keys)
+        {
+            if (pair.Value == pAction) return pair.Key;
+        }
+        return Key.None;
     }
 
     public void SetTouchViewport(Vector2 pViewport)

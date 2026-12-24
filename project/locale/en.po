@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "Your library is empty"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "Choose your games folder above. Games will appear here after scanning."
+msgstr "Welcome! To add games: 1. Press “Choose directory” and pick the folder that holds your RPG Maker games, or 2. press “Import ZIP…” to add a game from a ZIP file. Detected games appear here, then select one and press Start."
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "No games match your search"
@@ -357,3 +357,115 @@ msgstr "Imported: {title}"
 
 msgid "ERROR_IMPORT"
 msgstr "Import failed: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "Text size"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "High contrast"
+
+msgid "PREF_GAMEPAD"
+msgstr "On-screen gamepad"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "Automatic (touch screens)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "Always show"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "Never show"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "Gamepad size"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "Left-handed layout"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ Add to favorites"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ Remove from favorites"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "Not played yet"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "Play time: {time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "Volume"
+
+msgid "PREF_CONTROLS"
+msgstr "Keyboard controls"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "Change keys…"
+
+msgid "CONTROLS_HINT"
+msgstr "Select an action, then press the new key. Escape cancels."
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "Press a key for “{action}”… (Escape cancels)"
+
+msgid "CONTROLS_WAITING"
+msgstr "Press a key…"
+
+msgid "CONTROLS_RESET"
+msgstr "Reset to defaults"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} is already used for “{action}”. Pick another key."
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key} cannot be used here. Pick another key."
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "Up"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "Down"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "Left"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "Right"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "Confirm"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "Cancel"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "Menu"
+
+msgid "SAVES_BUTTON"
+msgstr "Saves…"
+
+msgid "SAVES_TITLE"
+msgstr "Saves: {game}"
+
+msgid "SAVES_ROW"
+msgstr "Slot {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "No saves yet. Saves made in the game appear here."
+
+msgid "SAVES_EXPORT"
+msgstr "Export saves…"
+
+msgid "SAVES_IMPORT"
+msgstr "Import saves…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "Overwrite existing slots when importing"
+
+msgid "SAVES_EXPORTED"
+msgstr "Saves exported."
+
+msgid "SAVES_IMPORTED"
+msgstr "Imported {count} save slot(s)."
+
