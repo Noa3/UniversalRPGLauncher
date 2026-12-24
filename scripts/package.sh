@@ -52,7 +52,7 @@ if [[ ! -f "$TEMPLATES/version.txt" ]]; then
   echo "Export-Templates fehlen: $TEMPLATES (Godot_v4.8-stable_mono_export_templates.tpz entpacken, siehe docs/RELEASING.md)." >&2; exit 2
 fi
 
-if [[ "${SKIP_VALIDATE:-0}" != 1 ]]; then "$ROOT_DIR/scripts/validate.sh"; fi
+if [[ "${SKIP_VALIDATE:-0}" != 1 ]]; then bash "$ROOT_DIR/scripts/validate.sh"; fi
 
 # Versionen nur voruebergehend in die Presets schreiben; Original wird wiederhergestellt.
 cp "$PRESETS" "$PRESETS.orig"
