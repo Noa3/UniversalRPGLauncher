@@ -114,4 +114,26 @@ public partial class TestGameSaveStore : TestBase
         AssertTrue(a.StartsWith("DragonDestiny-"), a);
         AssertTrue(GameSaveStore.SlotPath(_root, a, 1).EndsWith("slot1.urpgsave"));
     }
+
+    public void Test_Rm2kNamedSlotsUseTheSharedContainerAndSurviveARoundTrip()
+    {
+        var state = new UniversalRPG.Rm2k.Simulation.GameSimulationState();
+        state.ConfigureMap(2, 1, 1, new[] { true });
+        state.Gold = 777;
+        var directory = Path.Combine(_root, "rm2k");
+        AssertTrue(UniversalRPG.Rm2k.Simulation.Rm2kSimulationSaveCodec.TryWriteFile(directory, "slotA", state, out var problem), problem);
+        AssertTrue(File.Exists(Path.Combine(directory, "slotA.urpgsave")));
+        AssertTrue(GameSaveStore.TryLoadFile(Path.Combine(directory, "slotA.urpgsave"), "rm2k", out var envelope, out problem), problem);
+        AssertEq(envelope!.EngineId, "rm2k");
+        var fresh = new UniversalRPG.Rm2k.Simulation.GameSimulationState();
+        AssertTrue(UniversalRPG.Rm2k.Simulation.Rm2kSimulationSaveCodec.TryReadFile(directory, "slotA", fresh, out problem), problem);
+        AssertEq(fresh.Gold, 777);
+        // A save of another engine in the same place is refused and leaves the state alone.
+        GameSaveStore.SaveFile(Path.Combine(directory, "mzslot.urpgsave"),
+            new SaveEnvelope("mz", 1, "x", 0, DateTime.UtcNow, 0, "{}"), out _);
+        var untouched = new UniversalRPG.Rm2k.Simulation.GameSimulationState();
+        untouched.Gold = 5;
+        AssertFalse(UniversalRPG.Rm2k.Simulation.Rm2kSimulationSaveCodec.TryReadFile(directory, "mzslot", untouched, out _));
+        AssertEq(untouched.Gold, 5);
+    }
 }

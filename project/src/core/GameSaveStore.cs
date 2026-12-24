@@ -110,7 +110,39 @@ public static class GameSaveStore
                 }
             }
 
-            var path = SlotPath(pSaveRoot, pGameId, pEnvelope.Slot);
+            return SaveFile(SlotPath(pSaveRoot, pGameId, pEnvelope.Slot), pEnvelope, out pProblem);
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or JsonException)
+        {
+            pProblem = "The save could not be written: " + exception.Message;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Path-based variant for engines that name their slots (slot 0 = named slot).
+    /// The caller picks a file below an app-owned save directory.
+    /// </summary>
+    public static bool SaveFile(string pPath, SaveEnvelope pEnvelope, out string pProblem)
+    {
+        pProblem = "";
+        try
+        {
+            if (!IsPortable(pEnvelope.EngineId) || pEnvelope.PayloadSchema < 1 || pEnvelope.Slot < 0 || pEnvelope.Slot > MaxSlots)
+            {
+                pProblem = "The engine id, payload schema or slot is invalid.";
+                return false;
+            }
+            using (var check = JsonDocument.Parse(pEnvelope.PayloadJson))
+            {
+                if (check.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    pProblem = "The payload must be a JSON object.";
+                    return false;
+                }
+            }
+            var path = pPath;
             var json = JsonSerializer.Serialize(new Dictionary<string, object>
             {
                 ["format"] = Format,
@@ -165,8 +197,15 @@ public static class GameSaveStore
         string pSaveRoot, string pGameId, int pSlot, string pExpectedEngineId,
         out SaveEnvelope? pEnvelope, out string pProblem)
     {
+        return TryLoadFile(SlotPath(pSaveRoot, pGameId, pSlot), pExpectedEngineId, out pEnvelope, out pProblem);
+    }
+
+    /// <summary>Path-based variant of <see cref="TryLoad"/> for named slots.</summary>
+    public static bool TryLoadFile(
+        string pPath, string pExpectedEngineId, out SaveEnvelope? pEnvelope, out string pProblem)
+    {
         pEnvelope = null;
-        if (!TryRead(SlotPath(pSaveRoot, pGameId, pSlot), out var envelope, out pProblem))
+        if (!TryRead(pPath, out var envelope, out pProblem))
         {
             return false;
         }
@@ -245,7 +284,7 @@ public static class GameSaveStore
             var engine = root.GetProperty("engine").GetString() ?? "";
             var schema = root.GetProperty("schema").GetInt32();
             var slot = root.GetProperty("slot").GetInt32();
-            if (!IsPortable(engine) || schema < 1 || slot < 1 || slot > MaxSlots
+            if (!IsPortable(engine) || schema < 1 || slot < 0 || slot > MaxSlots
                 || root.GetProperty("payload").ValueKind != JsonValueKind.Object)
             {
                 pProblem = "The save header is invalid.";
