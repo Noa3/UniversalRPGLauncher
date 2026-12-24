@@ -24,7 +24,7 @@ namespace UniversalRPG.Plugins;
 /// game that does nothing.
 /// </para>
 /// </remarks>
-public sealed class VxEngineRuntime : IEngineRuntime, IRgssFrameSource
+public sealed class VxEngineRuntime : IEngineRuntime, IRgssFrameSource, IRgssInputSink
 {
     private readonly string _pluginId;
     private readonly PluginGameInfo _game;
@@ -136,6 +136,9 @@ public sealed class VxEngineRuntime : IEngineRuntime, IRgssFrameSource
             }
         }
     }
+
+    public void SetKey(RgssKey key, bool down) => _grafik?.Input.SetKey(key, down);
+    public void ReleaseAllKeys() => _grafik?.Input.ReleaseAllKeys();
 
     private RgssGrafikHost? _grafik;
     private RgssFrameSession? _frameSession;
@@ -268,7 +271,7 @@ public sealed class VxEngineRuntime : IEngineRuntime, IRgssFrameSource
         // The frame host is reachable now because the built-in module no longer
         // answers `update` -- and a frame has to be the host's work, because the
         // surface will be.
-        _grafik = new RgssGrafikHost { Fallback = _scriptHost, Wurzel = gameDir };
+        _grafik = new RgssGrafikHost { Fallback = _scriptHost, Wurzel = gameDir, Input = new RgssInputState("vx") };
         _datenHost.Fallback = _grafik;
         _interpreter = new RubyInterpreter(_datenHost);
 
@@ -360,35 +363,6 @@ public sealed class VxEngineRuntime : IEngineRuntime, IRgssFrameSource
             // **And the key numbers are RGSS 1.0's own.** A game writes
             // `Input.trigger?(Input::C)` and never the number, so the values
             // matter to the direction helpers and to a host that feeds keys.
-            "module Input\n"
-                + "  DOWN = 2; LEFT = 4; RIGHT = 6; UP = 8\n"
-                + "  A = 11; B = 12; C = 13; X = 14; Y = 15; Z = 16\n"
-                + "  L = 17; R = 18; SHIFT = 19; CTRL = 20; ALT = 21\n"
-                + "  F5 = 25; F6 = 26; F7 = 27; F8 = 28; F9 = 29\n"
-                + "  $input_pressed = []\n"
-                + "  $input_triggered = []\n"
-                + "  $input_repeated = []\n"
-                + "  def self.update\n"
-                + "    $input_repeated = []\n"
-                + "    $input_triggered = []\n"
-                + "  end\n"
-                + "  def self.trigger?(k); $input_triggered.include?(k); end\n"
-                + "  def self.press?(k); $input_pressed.include?(k); end\n"
-                + "  def self.repeat?(k)\n"
-                + "    $input_repeated.include?(k) || $input_triggered.include?(k); end\n"
-                + "  def self.dir4\n"
-                + "    return 2 if $input_pressed.include?(DOWN)\n"
-                + "    return 4 if $input_pressed.include?(LEFT)\n"
-                + "    return 6 if $input_pressed.include?(RIGHT)\n"
-                + "    return 8 if $input_pressed.include?(UP)\n"
-                + "    0\n"
-                + "  end\n"
-                + "  def self.dir8\n"
-                + "    d = dir4\n"
-                + "    return d if d != 0\n"
-                + "    0\n"
-                + "  end\n"
-                + "end",
             "module Font\nend",
             "module Color\nend",
             "module Tone\nend",
@@ -638,6 +612,7 @@ public sealed class VxEngineRuntime : IEngineRuntime, IRgssFrameSource
         alleQuellen.AddRange(builtinClasses);
         alleQuellen.Add(RgssBitmapRubySource.Source);
         alleQuellen.Add(RgssSpriteRubySource.Source);
+        alleQuellen.Add(RgssInputRubySource.Source);
         alleQuellen.Add(RgssBitmapRubySource.ClearRectSource);
         foreach (var code in alleQuellen)
         {

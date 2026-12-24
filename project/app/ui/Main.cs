@@ -852,6 +852,16 @@ _mzAudio = new MzAudioOutput();
 		{
 			return;
 		}
+		if (_launcher.ActiveRuntime is IRgssInputSink rgssInput)
+		{
+			if (pEvent is InputEventKey rgssKey && !rgssKey.Echo
+				&& RgssKeyMapper.TryMap(rgssKey.Keycode, out var mapped))
+			{
+				rgssInput.SetKey(mapped, rgssKey.Pressed);
+				GetViewport().SetInputAsHandled();
+			}
+			return;
+		}
 		// **Und MV und MZ bekommen dieselbe Taste wie RM2K** -- **denn
 		// beide Laufzeien bieten `SubmitInput`, und ein Fenster, das den
 		// Runtime-Typ prueft, haette zwei Eingabepfade, von denen einer
