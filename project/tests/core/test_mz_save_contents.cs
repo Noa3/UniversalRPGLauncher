@@ -238,6 +238,30 @@ public partial class TestMzSaveContents : TestBase
         AssertEq(string.Join(",", restored.Equips), "42", "and the equipment by item id");
     }
 
+    /// <summary>Battle results (HP, MP, gold) survive a save.</summary>
+    public void Test_TrefferpunkteManaUndGoldKommenZurueck()
+    {
+        var fakten = Fakten();
+        fakten.Gold = 321;
+        fakten.Items[2] = 3;
+        fakten.Weapons[5] = 1;
+        fakten.Armors[7] = 2;
+        fakten.PartyMembers.Add(1);
+        fakten.Actors.Setze(1, new MzActor { Id = 1, Name = "Alex", Level = 3, Hp = 17, Mp = 4 });
+        fakten.Actors.Setze(2, new MzActor { Id = 2, Name = "Fresh", Level = 1 });
+
+        var (inhalt, _) = MzSaveContents.Capture(fakten, 1, 0);
+        AssertTrue(MzJson.TryParse(MzJson.Write(inhalt), out var gelesen, out var fehler), fehler);
+        AssertTrue(MzSaveContents.TryRestore(gelesen!, out var geladen, out var problem), problem);
+        AssertEq(geladen!.Actors[1].Hp, 17, "hp");
+        AssertEq(geladen.Actors[1].Mp, 4, "mp");
+        AssertEq(geladen.Actors[2].Hp, -1, "an untouched actor stays at full health");
+        AssertEq(geladen.Gold, 321, "gold");
+        AssertEq(geladen.Items[2], 3, "items");
+        AssertEq(geladen.Weapons[5], 1, "weapons");
+        AssertEq(geladen.Armors[7], 2, "armors");
+    }
+
     /// <summary>
     /// And a hole in a JavaScript array is a hole and not a zero.
     /// </summary>

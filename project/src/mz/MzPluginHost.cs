@@ -1,3 +1,4 @@
+using UniversalRPG.Mz;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -107,6 +108,26 @@ public sealed class MzPluginHost
         }
         catch (Exception ausnahme)
         {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Runs one piece of script and returns what it answered, or the reason it threw.
+    /// </summary>
+    /// <param name="pJavaScript">The script.</param>
+    /// <param name="pError">The exception text, or an empty string.</param>
+    /// <returns>The completion value as text, or null when it threw.</returns>
+    public string? Run(string pJavaScript, out string pError)
+    {
+        try
+        {
+            pError = "";
+            return _engine.Evaluate(pJavaScript).ToString();
+        }
+        catch (Exception ausnahme)
+        {
+            pError = Kurz(ausnahme);
             return null;
         }
     }
@@ -328,6 +349,15 @@ public sealed class MzPluginHost
         {
             LadeDaten(engine, pGameDirectory);
             LadePlugins(engine, pGameDirectory, ok, fehler);
+            try
+            {
+                // The round loop of the script battle, defined after the plugins so it sees their patches.
+                engine.Execute(MzScriptBattle.Script);
+            }
+            catch (Exception ausnahme)
+            {
+                problem = "the battle bridge could not be defined: " + Kurz(ausnahme);
+            }
         }
 
         return new MzPluginHost(
@@ -400,6 +430,15 @@ public sealed class MzPluginHost
             ("$dataMapInfos", "MapInfos.json"),
             ("$dataTilesets", "Tilesets.json"),
             ("$dataActors", "Actors.json"),
+            ("$dataClasses", "Classes.json"),
+            ("$dataSkills", "Skills.json"),
+            ("$dataItems", "Items.json"),
+            ("$dataWeapons", "Weapons.json"),
+            ("$dataArmors", "Armors.json"),
+            ("$dataEnemies", "Enemies.json"),
+            ("$dataTroops", "Troops.json"),
+            ("$dataStates", "States.json"),
+            ("$dataCommonEvents", "CommonEvents.json"),
         };
 
         foreach (var (global, datei) in paare)
@@ -541,9 +580,9 @@ var document = {
     documentElement: { style: {} }
 };
 var window = { addEventListener: function () {}, removeEventListener: function () {},
-    document: document, navigator: { userAgent: 'UniversalRPG' }, location: { href: '' } };
+    document: document, navigator: { userAgent: 'UniversalRPG' }, location: { href: '', search: '' } };
 var navigator = { userAgent: 'UniversalRPG', platform: 'UniversalRPG' };
-var location = { href: '', protocol: 'file:' };
+var location = { href: '', search: '', protocol: 'file:' };
 var performance = { now: function () { return Date.now(); } };
 var requestAnimationFrame = function () { return 0; };
 var Image = function () { this.width = 0; this.height = 0;
