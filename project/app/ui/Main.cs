@@ -894,7 +894,7 @@ _mzAudio = new MzAudioOutput();
 			}
 
 			// MZ message box handling
-			if (mzRuntime.MessageVisible && mzAction == Rm2kInputAction.Confirm)
+			if (mzRuntime.MessageVisible && !mzRuntime.ChoicePending && mzAction == Rm2kInputAction.Confirm)
 			{
 				if (mzRuntime.CloseMessage())
 				{

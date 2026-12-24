@@ -1240,6 +1240,12 @@ public const int MaxBalloonFrames = 76;
         // Zahl gestartet, und ein Leser, der nur eines davon
         // fortschreibt, laesst das andere laenger laufen.**
         TickAudio();
+        TickBilder();
+    }
+
+    /// <summary>One frame of every moving picture (Game_Screen.updatePictures).</summary>
+    public void TickBilder()
+    {
         foreach (var picture in _pictures.Values)
         {
             if (picture.Duration <= 0)

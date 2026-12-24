@@ -80,7 +80,18 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     {
         PluginId = pPluginId;
         _generation = pGeneration;
-        _game = pGame;
+        // MV games ship their data, images and audio under www/. The runtime reads everything
+        // relative to one folder, so it works from www/ when that is where data/ lives.
+        var www = Path.Combine(pGame.GameDirectory, "www");
+        _game = !File.Exists(Path.Combine(pGame.GameDirectory, "data", "System.json"))
+            && File.Exists(Path.Combine(www, "data", "System.json"))
+            ? new PluginGameInfo
+            {
+                GameDirectory = www, EngineId = pGame.EngineId, Generation = pGame.Generation,
+                EngineVersion = pGame.EngineVersion, DetectorScore = pGame.DetectorScore,
+                Evidence = pGame.Evidence, PresentTitleScreen = pGame.PresentTitleScreen,
+            }
+            : pGame;
     }
 
     /// <summary>Which plugin this runtime belongs to.</summary>
@@ -567,7 +578,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
                 PluginErrorCode.InvalidGame,
                 "The project has no map this reader could read, and "
                     + (verweigert.Count == 0
-                        ? "and it reported no reason."
+                        ? $"and it reported no reason ({snapshot.Files.Count} files inspected, {snapshot.Files.Count(f => IsMap(f.RelativePath))} named like maps, folder {_game.GameDirectory})."
                         : "and it reported: " + verweigert[0]));
         }
 
@@ -2453,9 +2464,18 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         // **Und die Figuren werden ueber die Kacheln gemalt, und nicht
         // in sie hinein** -- **denn eine Figur ist 144 Pixel breit und
         // eine Kachel 48**, **und sie steht mittig auf dreien.**
+        PaintParallax(karte.Root, pixel);
         GemalteKarte = CurrentMapId;
         MapWidth = karte.Root.Member("width")?.IntOr(0) ?? 0;
         MapHeight = karte.Root.Member("height")?.IntOr(0) ?? 0;
+        Facts.Rollen.MapWidth = MapWidth; Facts.Rollen.MapHeight = MapHeight;
+        Facts.Rollen.EventSpots.Clear();
+        foreach (var ev in karte.Root.Member("events")?.Items ?? new List<MzValue>())
+        {
+            var eid = ev.Member("id")?.IntOr(-1) ?? -1;
+            if (eid > 0) Facts.Rollen.EventSpots[eid] = (ev.Member("x")?.IntOr(0) ?? 0, ev.Member("y")?.IntOr(0) ?? 0);
+        }
+        Facts.Rollen.ScreenWidth = ScreenWidth; Facts.Rollen.ScreenHeight = ScreenHeight;
 
         Figures = MzMapFigureReader.Read(
             karte.Root, _facts, out var notwendig);
@@ -3972,6 +3992,10 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     /// </remarks>
     private Dictionary<int, MzInterpreter> Laeufer { get; } = new();
 
+    /// <summary>Where each running event page stands (for diagnostics and tests).</summary>
+    public string RunningPagesReport => "chars=[" + string.Join(",", Facts.Characters.Keys) + "] " + string.Join("; ", Laeufer.Select(p =>
+        $"event {p.Key} at {p.Value.Index} (code {(p.Value.Index >= 0 && p.Value.Index < p.Value.Commands.Count ? p.Value.Commands[p.Value.Index].Code : -1)}) waitMode={p.Value.WaitMode} waitFrames={p.Value.WaitFrames} reason='{p.Value.Reason}' stopped={p.Value.Stopped}"));
+
     /// <summary>The figure a route walks, or nothing when it has none.</summary>
     /// <param name="pRoute">The route.</param>
     /// <returns>The figure it acts on.</returns>
@@ -4100,6 +4124,14 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
                 $"the answer {Facts.ChoiceResult} is not an option of the choice");
         }
 
+        // A message that carried the choice goes down with the answer.
+        if (Facts.MessageBusy)
+        {
+            Facts.MessageBusy = false;
+            Facts.LastDialogue = null;
+            _dialogAge = 0;
+        }
+
         return true;
     }
 
@@ -4151,6 +4183,86 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     /// read would put him somewhere this runtime cannot show.</strong>
     /// </para>
     /// </remarks>
+    private bool _autorunNachTransfer;
+
+    private readonly Dictionary<string, MzCharacterSheet?> _parallaxSheets = new();
+
+    /// <summary>
+    /// Fills the map's empty pixels with its parallax image (img/parallaxes),
+    /// tiled and not scrolling; maps built from pictures rely on it.
+    /// </summary>
+    private void PaintParallax(MzValue pMap, Rm2kPixelBuffer pPixels)
+    {
+        var name = pMap.Member("parallaxName")?.StringOr("") ?? "";
+        if (name.Length == 0)
+        {
+            return;
+        }
+        if (!_parallaxSheets.TryGetValue(name, out var blatt))
+        {
+            blatt = null;
+            var schluessel = EncryptionKey();
+            foreach (var dateiname in MzMapRenderer.TilesetFileNames(name))
+            {
+                var pfad = Path.Combine(
+                    _game.GameDirectory, "img", "parallaxes", dateiname);
+                if (!File.Exists(pfad))
+                {
+                    continue;
+                }
+                var bild = MzImageReader.Read(
+                    File.ReadAllBytes(pfad), schluessel, out var _);
+                if (bild != null && MzCharacterSheet.Read(bild, out blatt, out var _))
+                {
+                    break;
+                }
+                blatt = null;
+            }
+            _parallaxSheets[name] = blatt;
+        }
+        if (blatt == null || blatt.Width <= 0 || blatt.Height <= 0)
+        {
+            return;
+        }
+        for (var y = 0; y < pPixels.Height; y++)
+        {
+            for (var x = 0; x < pPixels.Width; x++)
+            {
+                var i = (y * pPixels.Width + x) * 4;
+                if (pPixels.Pixels[i + 3] != 0)
+                {
+                    continue;
+                }
+                var q = ((y % blatt.Height) * blatt.Width + (x % blatt.Width)) * 4;
+                pPixels.Pixels[i] = blatt.Pixels[q];
+                pPixels.Pixels[i + 1] = blatt.Pixels[q + 1];
+                pPixels.Pixels[i + 2] = blatt.Pixels[q + 2];
+                pPixels.Pixels[i + 3] = blatt.Pixels[q + 3];
+            }
+        }
+    }
+
+    private string _screenSignature = "";
+
+    private string ScreenSignature()
+    {
+        var screen = Facts.Screen;
+        var sb = new System.Text.StringBuilder();
+        foreach (var (id, p) in screen.Pictures)
+        {
+            if (p != null && p.Name.Length > 0)
+            {
+                sb.Append(id).Append(':').Append(p.Name).Append(',').Append(p.X)
+                    .Append(',').Append(p.Y).Append(',').Append(p.ScaleX)
+                    .Append(',').Append(p.ScaleY).Append(',').Append(p.Opacity)
+                    .Append(';');
+            }
+        }
+        sb.Append('|').Append(screen.Brightness).Append('|')
+            .Append(string.Join(",", screen.Tone));
+        return sb.ToString();
+    }
+
     private bool FuehreTransferAus()
     {
         if (Facts.Player.Erased)
@@ -4186,6 +4298,12 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
                 + $" painted map, which stands at {Facts.Player.X},"
                 + $"{Facts.Player.Y}";
             Facts.Player.PerformTransfer(Maps.Keys);
+            _autorunNachTransfer = true;
+            // Scene_Map.start: a transfer with a fade lightens the screen again.
+            if (Facts.Player.LastFadeType != 2 && Facts.Screen.Brightness < 255)
+            {
+                Facts.Screen.StarteAufhellen(MzScreen.FadeSpeed);
+            }
         }
 
         return Facts.Player.MapId == CurrentMapId
@@ -4569,6 +4687,9 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         // Bildschirm zweimal pro Frame** und ein Fade von 24 Bildern waere in
         // 12 vorbei. Der Motor hat genau ein `Game_Screen.update` pro Bild,
         // und diese Bedingung macht aus zwei Pfaden einen.
+        // Pictures keep moving whether or not a page is running: the page only
+        // waits for them, the screen moves them.
+        Facts.Screen.TickBilder();
         if (Laeufer.Count == 0)
         {
             Facts.Screen.TickTon();
@@ -4822,6 +4943,19 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
             wechselt++;
         }
 
+        // The map a page transferred to starts its own autorun pages once the
+        // page that transferred has ended (the engine has one map interpreter).
+        if (_autorunNachTransfer && Laeufer.Count == 0)
+        {
+            _autorunNachTransfer = false;
+            var neuerLauf = RunPage(StartMode.Autorun);
+            if (neuerLauf.StartsWith("map", StringComparison.Ordinal)
+                || neuerLauf.StartsWith("the map has no events", StringComparison.Ordinal))
+            {
+                AutorunProblem = neuerLauf;
+            }
+        }
+
 
         //
         //
@@ -4973,6 +5107,18 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         if (wechselt > 0 && PaintedMap != null && !BattleActive)
         {
             PaintFigures(PaintedMap);
+        }
+
+        // Pictures, tone, fades and flashes live on the screen, not on a map
+        // figure: when one of them changes, the whole frame is painted again.
+        if (PaintedMap != null && !BattleActive && !TitleVisible && !MenuVisible)
+        {
+            var bildSignatur = ScreenSignature();
+            if (bildSignatur != _screenSignature)
+            {
+                _screenSignature = bildSignatur;
+                Repaint();
+            }
         }
 
         return wechselt;
@@ -7774,7 +7920,9 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         // welches gewinnt, entscheidet die Sortierung des Pfades.**
         var ordner = Path.GetDirectoryName(pRelativePath)?
             .Replace('\\', '/');
-        return string.IsNullOrEmpty(ordner) || !ordner.Contains('/');
+        // MZ keeps its maps in data/, MV in www/data/ (a deeper folder such as data/VN is not the engine's).
+        return string.IsNullOrEmpty(ordner) || !ordner.Contains('/')
+            || ordner.Equals("www/data", StringComparison.OrdinalIgnoreCase);
     }
 
     private static int MapIdOf(MzDataFile pMap)

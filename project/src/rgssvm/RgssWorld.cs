@@ -166,6 +166,17 @@ public sealed class RgssWorld
             return s;
         }
         if (bytes.Length > 30 && bytes[0] == 'B' && bytes[1] == 'M') return DecodeBmp(bytes);
+        if (bytes.Length > 4 && bytes[0] == 0xFF && bytes[1] == 0xD8)
+        {
+            // JPEG (not an RGSS format, but games ship title pictures and backgrounds as .jpg)
+            var g = new Godot.Image();
+            if (g.LoadJpgFromBuffer(bytes) != Godot.Error.Ok) throw new InvalidOperationException("The JPEG could not be decoded: " + name);
+            g.Convert(Godot.Image.Format.Rgba8);
+            var js = new Surface(g.GetWidth(), g.GetHeight());
+            var data = g.GetData();
+            Array.Copy(data, js.P, Math.Min(data.Length, js.P.Length));
+            return js;
+        }
         throw new InvalidOperationException("Unsupported image format: " + name);
     }
 

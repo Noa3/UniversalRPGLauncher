@@ -47,6 +47,8 @@ public sealed class Rm2kEventScheduler
     }
 
     public int ActiveInterpreterCount => _active.Count;
+    public int AutoStartedCount => _autorunStarted.Count;
+    public string DescribeEvents() => string.Join(";", _events.Select(e => $"ev{e.Id}@{e.X},{e.Y} pages={e.Pages.Count} sel={(Rm2kEventPageSelector.Select(e, _state, Rm2kEventTrigger.AutoStart) != null)} active={(Rm2kEventPageSelector.SelectActive(e, _state) is { } ap ? e.Pages.IndexOf(ap) + ":trig" + ap.Trigger : "none")} sw1883={(_state.Switches.Count > 1882 ? _state.Switches[1882] : false)} swCount={_state.Switches.Count} cond=[{string.Join(",", e.Pages.Select(pg => pg.Conditions == null ? "null" : string.Join("/", pg.Conditions.Select(kv => kv.Key + "=" + kv.Value))))}]"));
     public int EventCount => _events.Count;
     public bool HasBlockingInterpreter => _active.Values.Any(interpreter => interpreter.IsRunning && !interpreter.IsParallel);
     public bool IsMessageActive => _presentation?.MessageVisible == true
@@ -181,6 +183,18 @@ public sealed class Rm2kEventScheduler
         StartAutomaticPages(Rm2kEventTrigger.AutoStart, _autorunStarted, restartWhenFinished: false);
         StartAutomaticPages(Rm2kEventTrigger.Parallel, _parallelStarted, restartWhenFinished: true);
         ExecuteActive();
+    }
+
+    /// <summary>Hands pressed key names to every interpreter waiting in a Key Input Processing command.</summary>
+    public bool PressKeys(IReadOnlyList<string> pPressed)
+    {
+        if (_presentation?.PendingKeyInputVariableId == null) return false;
+        foreach (var interpreter in _active.Values.ToList())
+        {
+            interpreter.PressKeys(pPressed);
+            if (_presentation.PendingKeyInputVariableId == null) return true;
+        }
+        return _presentation.PendingKeyInputVariableId == null;
     }
 
     public bool TriggerAction(int pEventId) => Trigger(pEventId, Rm2kEventTrigger.Action);
@@ -405,10 +419,14 @@ public sealed class Rm2kEventScheduler
         }
     }
 
+    /// <summary>Key names pressed since the last frame; read by non-waiting Key Input Processing commands.</summary>
+    public IReadOnlyList<string> RecentKeys { get; set; } = Array.Empty<string>();
+
     private void ExecuteActive()
     {
         foreach (var entry in _active.ToArray())
         {
+            entry.Value.RecentKeys = RecentKeys;
             if (!entry.Value.ExecuteFrame())
             {
                 _active.Remove(entry.Key);

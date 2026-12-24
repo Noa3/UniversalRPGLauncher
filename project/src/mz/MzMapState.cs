@@ -284,6 +284,33 @@ public sealed class MzMapScroll
     /// <summary>How much is left, and the engine's own number.</summary>
     public int Rest => _rest;
 
+    /// <summary>The map size in tiles and the screen size in pixels, set when a map is painted.</summary>
+    public int MapWidth { get; set; }
+
+    /// <summary>Where every event of the map stands, visible or not (events whose page conditions are unmet have no figure but still have a place a script can read and move).</summary>
+    public System.Collections.Generic.Dictionary<int, (int X, int Y)> EventSpots { get; } = new();
+    public int MapHeight { get; set; }
+    public int ScreenWidth { get; set; } = 816;
+    public int ScreenHeight { get; set; } = 624;
+
+    /// <summary>
+    /// The map's left edge as the engine's camera would hold it with the player in the middle
+    /// (<c>Game_Player.updateScroll</c> centres on the player and <c>Game_Map.setDisplayPos</c>
+    /// clamps to the map, or centres a map smaller than the screen). The picture shows the whole
+    /// map, so this is the value a game's script sees, not an offset the picture uses.
+    /// </summary>
+    public double DisplayX(int pPlayerX) => Camera(pPlayerX, MapWidth, ScreenWidth / 48.0);
+
+    /// <summary>The top edge, as <see cref="DisplayX"/>.</summary>
+    public double DisplayY(int pPlayerY) => Camera(pPlayerY, MapHeight, ScreenHeight / 48.0);
+
+    private static double Camera(int pPlayer, int pMapTiles, double pScreenTiles)
+    {
+        if (pMapTiles <= 0) return 0;
+        if (pMapTiles < pScreenTiles) return (pMapTiles - pScreenTiles) / 2.0;
+        return Math.Clamp(pPlayer - (pScreenTiles - 1) / 2.0, 0, pMapTiles - pScreenTiles);
+    }
+
     private int _rest;
 
     private int _richtung;

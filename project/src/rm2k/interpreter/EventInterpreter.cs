@@ -1885,14 +1885,19 @@ public sealed class EventInterpreter
 				// index moves only when the command did not set one. A first
 				// draft returned a bare true here, so a tint that asked to wait
 				// still advanced the page and the wait never happened.
-				var waitBefore = _waitFramesRemaining;
+				// **Correction:** the command advances either way; its wait only delays the NEXT
+				// command. Holding the index made a waiting tint run again after its wait, for ever.
 				ExecuteTintScreen(cmd);
-				return _waitFramesRemaining == waitBefore ? Advance() : IsRunning;
+				return Advance();
 
 			case EraseScreen:
 			case ShowScreen:
-				ExecuteScreenTransition(cmd);
-				return true;
+				{
+					// Held only while a message is open (the transition waits for it); otherwise the command is done.
+					var held = _presentation != null && _presentation.MessageVisible;
+					ExecuteScreenTransition(cmd);
+					return held ? true : Advance();
+				}
 
 			case FlashScreen:
 				ExecuteFlashScreen(cmd);
@@ -2001,8 +2006,15 @@ public sealed class EventInterpreter
 				return true; // index points at the matching Loop command
 
 			case KeyInputProc:
+				if (_keyInputDelivered)
+				{
+					// The key arrived while the command was waiting: the variable holds it, and
+					// the command is done. (Re-running it would open a new wait and lose the key.)
+					_keyInputDelivered = false;
+					return Advance();
+				}
 				ExecuteKeyInputProc(cmd);
-				return true;
+				return _keyInputAdvance ? Advance() : true;
 
 			case ChangeClass:
 				ExecuteChangeClass(cmd);
@@ -2601,6 +2613,15 @@ public sealed class EventInterpreter
 			Malformed("Key input proc");
 			return;
 		}
+		_keyInputAdvance = false;
+		if (!request.Wait && request.VariableId <= GameSimulationState.MaxVariables)
+		{
+			// A command that does not wait reads the keys of this moment and carries on.
+			var now = Rm2kKeyInput.ValueFor(request, RecentKeys);
+			WriteVariable(request.VariableId, now == Rm2kKeyInput.ValueNone ? 0 : now);
+			_keyInputAdvance = true;
+			return;
+		}
 		if (_presentation.PendingKeyInputVariableId == request.VariableId
 			&& _presentation.PendingKeyInputKeys.Count > 0)
 			{
@@ -2637,6 +2658,12 @@ public sealed class EventInterpreter
 	/// put the wait inside the dispatch would re-arm the prompt on every frame
 	/// it stayed open, and the reference resets its key state on every call.
 	/// </remarks>
+	private bool _keyInputDelivered;
+	private bool _keyInputAdvance;
+
+	/// <summary>The key names pressed since the last frame, for Key Input Processing commands that do not wait.</summary>
+	public IReadOnlyList<string> RecentKeys { get; set; } = Array.Empty<string>();
+
 	public void PressKeys(IReadOnlyList<string> pPressed)
 	{
 		if (_presentation == null)
@@ -2653,6 +2680,7 @@ public sealed class EventInterpreter
 			return;
 		}
 		WriteVariable(variableId, value);
+		_keyInputDelivered = true;
 		_state.AddDiagnostic(
 			$"[Event {_eventId}] Key input proc: value {value} -> variable {variableId}");
 	}
@@ -3607,7 +3635,7 @@ public sealed class EventInterpreter
 		// itself, and the adapter is the runtime's way in; a command that went
 		// through the adapter would have to know which of the two it was
 		// talking to, and the answer would be "whichever the caller gave it".
-		if (!_presentation.MovePicture(pictureId, x, y, frames))
+		if (!_presentation.MovePicture(pictureId, x, y, frames, pCmd.Parameters[5], pCmd.Parameters[6]))
 		{
 			_state.AddDiagnostic(
 				$"Move picture {pictureId} was refused: no such picture is on the"

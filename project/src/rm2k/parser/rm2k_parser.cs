@@ -1405,8 +1405,12 @@ public partial class Rm2kParser : RefCounted
 							return Failure($"Invalid event page condition: {conditionFieldsResult.Error!.Message}",
 								(int)((Godot.Collections.Dictionary)conditionChunk)["payload_offset"]);
 						}
+						// **The fields come back as an array of chunks, and a cast of that array to a
+						// dictionary yields an EMPTY dictionary instead of failing -- which made every
+						// page condition read as "none", so every conditional page counted as
+						// unconditional.** Index them by chunk id first.
 						var conditionResult = Rm2kEventPageConditionDecoder.Decode(
-							(Godot.Collections.Dictionary)conditionFieldsResult.Data["fields"]);
+							ChunksById((Godot.Collections.Array<Godot.Collections.Dictionary>)conditionFieldsResult.Data["fields"]));
 						if (!conditionResult.Success) return conditionResult;
 						conditionData = conditionResult.Data;
 					}

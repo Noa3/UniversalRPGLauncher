@@ -52,6 +52,25 @@ public partial class EngineFlowProbe : Node
                     var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
                     GD.Print(rt == null ? "RM2K INFO: no runtime" : $"RM2K INFO: titleName='{rt.TitleImageName}' titleVisible={rt.TitleVisible} problem='{rt.TitleProblem}' menu={rt.MenuVisible} commands=[{string.Join(",", rt.MenuCommands)}] titleCmds=[{string.Join(",", rt.TitleCommands)}] report='{rt.MenuReport}' party={string.Join(",", rt.Simulation.PartyMemberIds)} hp2={(rt.Simulation.PartyMemberIds.Count > 1 ? rt.Simulation.GetActorCurrentHp(rt.Simulation.PartyMemberIds[1]) : -1)} pos=({rt.Simulation.MapX},{rt.Simulation.MapY}) map={rt.Simulation.MapId} hp={rt.Simulation.GetActorCurrentHp(1)} sp={rt.Simulation.GetActorCurrentSp(1)} weapon={rt.Simulation.GetEquipment(1, UniversalRPG.Rm2k.Simulation.GameSimulationState.EquipmentSlot.Weapon)} club={(rt.Simulation.ItemCounts.TryGetValue(17, out var c17) ? c17 : 0)} potion={(rt.Simulation.ItemCounts.TryGetValue(1, out var c1) ? c1 : 0)}");
                 }
+                else if (s == "rgssinfo")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    if (l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) is UniversalRPG.Plugins.RgssVmRuntime vm)
+                    {
+                        GD.Print($"RGSS INFO: state={vm.State} frames={vm.Frames} ended={vm.GameEnded} saveProblem='{vm.SaveProblem}'");
+                        foreach (var m in vm.ScriptProblems.Take(10)) GD.Print("RGSS PROBLEM: " + m);
+                        foreach (var m in vm.Messages.TakeLast(10)) GD.Print("RGSS MSG: " + m);
+                        foreach (var m in vm.AudioProblems.Take(3)) GD.Print("RGSS AUDIO: " + m);
+                    }
+                    else GD.Print("RGSS INFO: no vm runtime: " + l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)?.GetType().Name);
+                }
+                else if (s == "rm2kdiag")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    if (l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) is UniversalRPG.Plugins.Rm2kEngineRuntime rt)
+                    { GD.Print("RM2K PICS: " + string.Join(",", rt.Presentation.Pictures.Values.Select(q => q.Id + "=" + q.Name + "@" + q.X + "," + q.Y))); GD.Print("RM2K SCHED: " + rt.SchedulerReport); GD.Print("RM2K RENDER: dirty? colours=" + (rt.RenderedMap == null ? -1 : rt.RenderedMap.Pixels.Where((b, i) => i % 4 == 0 && b != 0).Count()));
+                        foreach (var d in rt.Simulation.Diagnostics.TakeLast(80)) GD.Print("RM2K DIAG: " + d); }
+                }
                 else if (s == "pad")
                 {
                     var ps = typeof(Main).GetField("_playerSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
@@ -73,6 +92,15 @@ public partial class EngineFlowProbe : Node
                     await Frames(3);
                     Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = pos, Pressed = false });
                     await Frames(after);
+                }
+                else if (s == "mzinfo")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = (UniversalRPG.Plugins.MzEngineRuntime)l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)!;
+                    GD.Print($"MZ INFO: map={rt.CurrentMapId} stopped={rt.Stopped} reason='{rt.StopReason}' stops=[{string.Join(" | ", rt.Stops)}] battleProblem='{rt.BattleProblem}' menuReport='{rt.MenuReport}' lastActions={rt.LastActions.Count} msg={rt.MessageVisible} last=[{string.Join(" | ", rt.LastActions.TakeLast(8).Select(a => a.Command.Code + ":" + a.What))}]");
+                    GD.Print("MZ RUNNING: " + rt.RunningPagesReport + " transfer=[" + rt.LastTransfer + "] pics=" + rt.PicturesDrawn + " picCount=" + rt.Facts.Screen.Pictures.Count() + " bright=" + rt.Facts.Screen.Brightness + " fadeIn=" + rt.Facts.Screen.FadeInDuration + " fadeOut=" + rt.Facts.Screen.FadeOutDuration + " choice=" + rt.ChoicePending + " paint=[" + rt.PaintReason + "]");
+                    foreach (var pp in rt.Facts.Screen.Pictures) GD.Print($"MZ PIC {pp.Key}: {pp.Value.Name} origin={pp.Value.Origin} x={pp.Value.X} y={pp.Value.Y} sc={pp.Value.ScaleX}/{pp.Value.ScaleY} op={pp.Value.Opacity} sheet={(rt.PictureSheet(pp.Value.Name) != null)}");
+                    foreach (var pe in rt.PluginReport) GD.Print("MZ PLUGIN: " + pe);
                 }
                 else if (s == "rm2kko")
                 {

@@ -235,6 +235,11 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
             Problem("Scripts" + _scriptExt + " could not be read: " + ex.Message); return;
         }
 
+        if (_gen == RgssGen.Xp)
+        {
+            try { it.Eval(UniversalRPG.RgssVm.RgssRpgModule.Xp, "RPG (built in)"); }
+            catch (RubyError e) { Problem($"Built-in RPG module: {e.Message}"); return; }
+        }
         for (var i = 0; i < scripts.Count; i++)
         {
             var (name, code) = scripts[i];

@@ -335,7 +335,9 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
                 // finish and the camera follows, because the camera here is derived
                 // from the player's position and the pan together.
                 Simulation.UpdatePan();
+                _eventScheduler.RecentKeys = _recentKeys.ToArray();
                 _eventScheduler.ExecuteFrame();
+                _recentKeys.Clear();
                 TryCarryOutTransfer();
                 RefreshEventPagePoses();
                 RefreshEventPageRoutes();
@@ -383,6 +385,7 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
             }
             if (moving || _isRenderDirty || _eventRoutesMoved || HaveEventGraphicsChanged()
                 || !CurrentTone().Equals(_appliedTone)
+                || _pictureSignature != PictureSignatureNow()
                 || Presentation.FlashCurrentLevel != _appliedFlashLevel
                 || Presentation.ShakePositionX != _appliedShakePosition
                 || Simulation.PanCurrentX != _appliedPanX
@@ -408,6 +411,8 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
     /// from <see cref="Rm2kInputMapper"/>; the ordering inside a turn follows the
     /// verified Player sequence.
     /// </summary>
+    private readonly List<string> _recentKeys = new();
+
     public bool SubmitInput(UniversalRPG.Rm2k.Input.Rm2kInputAction pAction)
     {
         if (State != PluginRuntimeState.Running)
@@ -417,6 +422,36 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
         if (Simulation.IsBattleActive && Simulation.ActiveBattle != null)
         {
             return Simulation.ActiveBattle.Submit(pAction);
+        }
+        _recentKeys.AddRange(pAction switch
+        {
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveUp => new[] { "up" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveDown => new[] { "down" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveLeft => new[] { "left" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveRight => new[] { "right" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.Confirm => new[] { "decision" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.Cancel or UniversalRPG.Rm2k.Input.Rm2kInputAction.Menu => new[] { "cancel" },
+            _ => Array.Empty<string>(),
+        });
+        if (Presentation.PendingKeyInputVariableId != null)
+        {
+            // A game that reads the keys itself (Key Input Processing) gets the key name; the
+            // engine's own keys are not also applied to the hero.
+            var names = pAction switch
+            {
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveUp => new[] { "up" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveDown => new[] { "down" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveLeft => new[] { "left" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveRight => new[] { "right" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.Confirm => new[] { "decision" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.Cancel or UniversalRPG.Rm2k.Input.Rm2kInputAction.Menu => new[] { "cancel" },
+                _ => Array.Empty<string>(),
+            };
+            if (names.Length > 0 && _eventScheduler.PressKeys(names))
+            {
+                _isRenderDirty = true;
+                return true;
+            }
         }
         return _playerTurn.Apply(pAction);
     }
@@ -4814,6 +4849,8 @@ ReadString(entry, "name", v => werte.Name = v);
         _appliedWeatherStrength = Presentation.WeatherStrength;
         Rm2kScreenTonePainter.Apply(frame, tone);
         _appliedTone = tone;
+        PaintPictures(frame);
+        _pictureSignature = PictureSignatureNow();
         // **And the flash is drawn over the tone**, because the engine's tone is
         // applied to the screen bitmap while the flash is an overlay on top of it.
         Rm2kScreenFlashPainter.Apply(
