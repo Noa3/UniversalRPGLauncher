@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace UniversalRPG.Web;
 
@@ -254,6 +255,9 @@ public static class MzSaveContents
             TimerWorking = timer?.Member("_working")?.BoolOr(false) ?? false,
             PartyMembers = partyMembers,
             Gold = party?.Member("_gold")?.IntOr(0) ?? 0,
+            Items = ReadBag(party, "_items"),
+            Weapons = ReadBag(party, "_weapons"),
+            Armors = ReadBag(party, "_armors"),
             Screen = restoredScreen,
             Actors = restoredActors,
             Missing = MissingFrom(pContents),
@@ -670,6 +674,46 @@ public static class MzSaveContents
         return actorList;
     }
 
+    /// <summary>A bag as the engine writes it: a plain object of id to count.</summary>
+    private static MzValue Bag(Dictionary<int, int> pContents)
+    {
+        var bag = new MzValue(MzKind.Object);
+        foreach (var pair in pContents.Where(p => p.Value > 0).OrderBy(p => p.Key))
+        {
+            bag.Keys.Add(pair.Key.ToString());
+            bag.Members[pair.Key.ToString()] = Num(pair.Value);
+        }
+
+        return bag;
+    }
+
+    private static Dictionary<int, int> ReadBag(MzValue? pParty, string pName)
+    {
+        var result = new Dictionary<int, int>();
+        var bag = pParty?.Member(pName);
+        // Older saves of this project wrapped the bag in {"@":..., "_data":{...}}.
+        if (bag?.Member("_data")?.Kind == MzKind.Object)
+        {
+            bag = bag.Member("_data");
+        }
+
+        if (bag?.Kind != MzKind.Object)
+        {
+            return result;
+        }
+
+        foreach (var key in bag.Keys)
+        {
+            var count = bag.Member(key)?.IntOr(0) ?? 0;
+            if (int.TryParse(key, out var id) && id > 0 && count > 0)
+            {
+                result[id] = count;
+            }
+        }
+
+        return result;
+    }
+
     private static MzValue PartyEntry(MzBranchFacts pFacts)
     {
         var partyObj = new MzValue(MzKind.Object);
@@ -693,21 +737,11 @@ public static class MzSaveContents
         partyObj.Members["_actors"] = actorsArr;
 
         partyObj.Keys.Add("_items");
-        var itemsObj = new MzValue(MzKind.Object);
-        itemsObj.Keys.Add("@");
-        itemsObj.Members["@"] = Str("Game_Party");
-        var itemsData = new MzValue(MzKind.Object);
-        if (pFacts.Party != null)
-        {
-            foreach (var kvp in pFacts.Party.Items)
-            {
-                itemsData.Keys.Add(kvp.Key.ToString());
-                itemsData.Members[kvp.Key.ToString()] = Num(kvp.Value);
-            }
-        }
-        itemsObj.Keys.Add("_data");
-        itemsObj.Members["_data"] = itemsData;
-        partyObj.Members["_items"] = itemsObj;
+        partyObj.Members["_items"] = Bag(pFacts.Items);
+        partyObj.Keys.Add("_weapons");
+        partyObj.Members["_weapons"] = Bag(pFacts.Weapons);
+        partyObj.Keys.Add("_armors");
+        partyObj.Members["_armors"] = Bag(pFacts.Armors);
         return partyObj;
     }
 
@@ -1005,6 +1039,15 @@ public sealed class MzLoadedSave
     /// <see cref="Missing"/> answers.
     /// </remarks>
     public int Gold { get; init; }
+
+    /// <summary>The party's items, weapons and armors by id.</summary>
+    public Dictionary<int, int> Items { get; init; } = new();
+
+    /// <summary>The party's weapons by id.</summary>
+    public Dictionary<int, int> Weapons { get; init; } = new();
+
+    /// <summary>The party's armors by id.</summary>
+    public Dictionary<int, int> Armors { get; init; } = new();
 
     /// <summary>
     /// The engine's entries this save does not carry.

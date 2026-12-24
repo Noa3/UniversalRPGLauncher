@@ -191,6 +191,9 @@ public sealed class MzBattleSession : IMzBattle
     public string Problem => "";
 
     /// <inheritdoc />
+    public IReadOnlyList<MzBattleEffect> Effects => Array.Empty<MzBattleEffect>();
+
+    /// <inheritdoc />
     IReadOnlyList<MzBattleSprite> IMzBattle.Sprites =>
         Enemies.Where(e => e.Alive).Select(e => new MzBattleSprite(e.Image, e.X, e.Y)).ToList();
 

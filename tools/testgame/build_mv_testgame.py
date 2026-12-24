@@ -153,7 +153,7 @@ system = {
     "optSlipDeath": False, "optTransparent": False, "partyMembers": [1],
     "ship": {"bgm": audio(), "characterIndex": 0, "characterName": "", "startMapId": 0, "startX": 0, "startY": 0},
     "skillTypes": ["", "Magic"], "sounds": sounds, "startMapId": 1, "startX": 8, "startY": 8,
-    "switches": ["", "Talked to elder", "Won battle"], "terms": terms, "testBattlers": [], "testTroopId": 1,
+    "switches": ["", "Talked to elder", "Won battle", "Braced", "Charged"], "terms": terms, "testBattlers": [], "testTroopId": 1,
     "title1Name": "Title", "title2Name": "", "titleBgm": audio("Theme"), "variables": ["", "Talk count"],
     "versionId": 123456789, "victoryMe": audio(), "weaponTypes": ["", "Sword"],
     "windowTone": [0, 0, 0, 0], "hasEncryptedImages": False, "hasEncryptedAudio": False}
@@ -226,8 +226,19 @@ J("Enemies", [None, {"id": 1, "actions": [{"conditionParam1": 0, "conditionParam
     "params": [30, 0, 14, 4, 10, 4, 8, 10]}])
 cond = {"actorHp": 50, "actorId": 1, "actorValid": False, "enemyHp": 50, "enemyIndex": 0, "enemyValid": False,
         "switchId": 0, "switchValid": False, "turnA": 0, "turnB": 0, "turnEnding": False, "turnValid": False}
+def tc(code, params=None, indent=0): return {"code": code, "indent": indent, "parameters": params or []}
+def cond_(**kw):
+    c = dict(cond); c.update(kw); return c
+start_page = {"conditions": cond_(turnValid=True, turnA=0, turnB=0), "span": 1, "list": [
+    tc(101, ["", 0, 0, 2]), tc(401, ["The slime wobbles angrily."]), tc(0)]}
+wave_page = {"conditions": cond_(turnValid=True, turnA=1, turnB=0), "span": 1, "list": [
+    tc(101, ["", 0, 0, 2]), tc(401, ["The slime splits in two!"]),
+    tc(102, [["Brace", "Charge"], 0, 0, 2, 0]),
+    tc(402, [0, "Brace"]), tc(121, [3, 3, 0], 1),
+    tc(402, [1, "Charge"]), tc(121, [4, 4, 0], 1),
+    tc(404), tc(0)]}
 J("Troops", [None, {"id": 1, "members": [{"enemyId": 1, "x": 408, "y": 330, "hidden": False}], "name": "Slime",
-    "pages": [{"conditions": cond, "list": [{"code": 0, "indent": 0, "parameters": []}], "span": 0}]}])
+    "pages": [start_page, wave_page]}])
 J("States", [None, {"id": 1, "autoRemovalTiming": 0, "chanceByDamage": 100, "description": "", "iconIndex": 1,
     "maxTurns": 1, "message1": " is slain!", "message2": " is slain!", "message3": "", "message4": " is revived!",
     "minTurns": 1, "motion": 3, "name": "Death", "note": "", "overlay": 0, "priority": 100,

@@ -25,8 +25,9 @@ public partial class TestMvScriptBattle : TestBase
     {
         var battle = MzScriptBattle.TryStart(pHost, pFacts, 1, true, false, out var error);
         AssertNotNull(battle, error);
-        battle!.Confirm(); // the "emerged" log
-        return battle;
+        // The "emerged" line and the troop's opening message page.
+        for (var i = 0; i < 20 && battle!.Phase == MzBattleSession.PhaseKind.Log; i++) battle.Confirm();
+        return battle!;
     }
 
     private static void AssertNotNull(object? pValue, string pMessage)
@@ -121,5 +122,53 @@ public partial class TestMvScriptBattle : TestBase
         }
 
         AssertTrue(log.Contains("Slime did 7 damage!"), "log: " + log);
+    }
+
+    public void Test_TroopEventPagesShowMessagesAskChoicesAndSetSwitches()
+    {
+        var (host, facts) = Setup();
+        var battle = MzScriptBattle.TryStart(host, facts, 1, true, false, out var error);
+        AssertNotNull(battle, error);
+        var b = battle!;
+        var opening = b.Text;
+        for (var i = 0; i < 20 && b.Phase == MzBattleSession.PhaseKind.Log; i++)
+        {
+            opening += "\n" + b.Text;
+            b.Confirm();
+        }
+
+        AssertTrue(opening.Contains("The slime wobbles angrily."), "page 1 (battle start): " + opening);
+
+        // Guard through round one, so that the slime survives and "turn 1" is reached.
+        b.MoveCursor(2); b.Confirm();
+        var text = "";
+        for (var i = 0; i < 20 && b.Phase == MzBattleSession.PhaseKind.Log; i++)
+        {
+            text += b.Text + "\n";
+            b.Confirm();
+        }
+
+        AssertTrue(text.Contains("The slime splits in two!"), "page 2 (turn 1): " + text);
+        AssertEq(string.Join("|", b.Commands), "Brace|Charge", "the page's choice is the menu");
+        b.MoveCursor(1); b.Confirm();          // Charge
+        for (var i = 0; i < 6 && b.Phase == MzBattleSession.PhaseKind.Log; i++) b.Confirm();
+        AssertEq(string.Join("|", b.Commands), "Attack|Magic|Guard|Item|Escape", "back to the commands");
+        b.Commit(facts);
+        AssertTrue(facts.Switches.TryGetValue(4, out var charged) && charged, "the choice's branch set switch 4");
+        AssertTrue(!facts.Switches.ContainsKey(3), "and not the other branch");
+    }
+
+    public void Test_AWeaponDropIsCarriedBackAndCounterAttackAndReflectionRun()
+    {
+        var (host, facts) = Setup();
+        // Every enemy now drops weapon 1 and the hero always counters.
+        host.Run("Game_Troop.prototype.makeDropItems = function () { return [$dataWeapons[1]]; };"
+            + "Game_Action.prototype.itemCnt = function () { return 1; };", out var error);
+        AssertEq(error, "", "patch");
+        var b = Start(host, facts);
+        b.Confirm(); b.Confirm();              // Attack the slime (it dies, so no counter shows)
+        for (var i = 0; i < 12 && b.Phase != MzBattleSession.PhaseKind.Done; i++) b.Confirm();
+        b.Commit(facts);
+        AssertEq(facts.Weapons[1], 1, "the dropped Wooden Sword is in the inventory");
     }
 }

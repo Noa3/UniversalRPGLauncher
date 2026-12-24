@@ -79,6 +79,32 @@ public sealed partial class MzEngineRuntime
         }
     }
 
+    // ---- simple battle effects: a hit blinks the enemy, a defeat fades it, a hit on the party shakes the picture
+    private readonly List<(string Kind, int Id, int Age)> _fx = new();
+    private const int FxFrames = 30;
+
+    private void TakeEffects()
+    {
+        if (_battle == null) return;
+        foreach (var effect in _battle.Effects)
+        {
+            _fx.Add((effect.Kind, effect.Id, 0));
+        }
+    }
+
+    private bool AdvanceEffects()
+    {
+        if (_fx.Count == 0) return false;
+        for (var i = _fx.Count - 1; i >= 0; i--)
+        {
+            var e = _fx[i];
+            e.Age++;
+            if (e.Age > FxFrames) _fx.RemoveAt(i); else _fx[i] = e;
+        }
+
+        return true;
+    }
+
     private void RunBattleFrame()
     {
         if (_battle == null)
@@ -91,8 +117,14 @@ public sealed partial class MzEngineRuntime
                 return;
             }
 
+            TakeEffects();
             PaintBattle();
             return;
+        }
+
+        if (AdvanceEffects() && _battle.Phase != MzBattleSession.PhaseKind.Done)
+        {
+            PaintBattle();
         }
 
         if (_battle.Phase == MzBattleSession.PhaseKind.Done)
@@ -127,6 +159,7 @@ public sealed partial class MzEngineRuntime
             }
             else
             {
+                TakeEffects();
                 PaintBattle();
             }
         }
@@ -353,13 +386,27 @@ public sealed partial class MzEngineRuntime
         var back2 = sys?.Root.Member("battleback2Name")?.StringOr("") ?? "";
         DrawStretched(LoadRgba("battlebacks1", back1, key), buffer);
         DrawStretched(LoadRgba("battlebacks2", back2, key), buffer);
+        var shake = _fx.Any(f => f.Kind == "shake") ? (_fx.First(f => f.Kind == "shake").Age % 4 < 2 ? 6 : -6) : 0;
         foreach (var enemy in _battle!.Sprites)
         {
+            var hit = _fx.FirstOrDefault(f => f.Kind == "hit" && f.Id == enemy.Id);
+            var gone = _fx.FirstOrDefault(f => f.Kind == "collapse" && f.Id == enemy.Id);
+            var alpha = 255;
+            if (!enemy.Alive)
+            {
+                if (gone.Kind == null) continue;
+                alpha = 255 - 255 * gone.Age / FxFrames;
+            }
+            else if (hit.Kind != null && hit.Age / 3 % 2 == 1)
+            {
+                continue;
+            }
+
             var picture = LoadRgba(
                 Facts.Spiel != null && _generation.Contains("mz", StringComparison.OrdinalIgnoreCase)
                     ? "enemies" : "enemies", enemy.Image, key);
             if (picture == null) continue;
-            DrawAt(picture, buffer, enemy.X - picture.Width / 2, enemy.Y - picture.Height);
+            DrawAt(picture, buffer, enemy.X - picture.Width / 2 + shake, enemy.Y - picture.Height, alpha);
         }
 
         PaintedMap = buffer;
@@ -401,22 +448,22 @@ public sealed partial class MzEngineRuntime
         }
     }
 
-    private static void DrawAt(MzRgbaImage pImage, Rm2kPixelBuffer pTarget, int pX, int pY)
+    private static void DrawAt(MzRgbaImage pImage, Rm2kPixelBuffer pTarget, int pX, int pY, int pAlpha = 255)
     {
         for (var y = 0; y < pImage.Height; y++)
         {
             for (var x = 0; x < pImage.Width; x++)
             {
-                Blend(pImage, x, y, pTarget, pX + x, pY + y);
+                Blend(pImage, x, y, pTarget, pX + x, pY + y, pAlpha);
             }
         }
     }
 
-    private static void Blend(MzRgbaImage pSrc, int pSx, int pSy, Rm2kPixelBuffer pDst, int pX, int pY)
+    private static void Blend(MzRgbaImage pSrc, int pSx, int pSy, Rm2kPixelBuffer pDst, int pX, int pY, int pAlpha = 255)
     {
         if (pX < 0 || pY < 0 || pX >= pDst.Width || pY >= pDst.Height) return;
         var s = (pSy * pSrc.Width + pSx) * 4;
-        var a = pSrc.Pixels[s + 3];
+        var a = pSrc.Pixels[s + 3] * pAlpha / 255;
         if (a == 0) return;
         var d = (pY * pDst.Width + pX) * 4;
         var inv = 255 - a;

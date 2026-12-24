@@ -27,6 +27,9 @@ public interface IMzBattle
     /// <summary>The enemies that are standing, for drawing.</summary>
     IReadOnlyList<MzBattleSprite> Sprites { get; }
 
+    /// <summary>Effects the last step produced (hit blink, collapse fade, shake).</summary>
+    IReadOnlyList<MzBattleEffect> Effects { get; }
+
     /// <summary>Moves the cursor.</summary>
     bool MoveCursor(int pStep);
 
@@ -47,7 +50,12 @@ public interface IMzBattle
 /// <param name="Image">The file name in img/enemies.</param>
 /// <param name="X">Centre x.</param>
 /// <param name="Y">Bottom y.</param>
-public sealed record MzBattleSprite(string Image, int X, int Y);
+public sealed record MzBattleSprite(string Image, int X, int Y, bool Alive = true, int Id = 0);
+
+/// <summary>A visual effect to play: hit, collapse or shake.</summary>
+/// <param name="Kind">hit, collapse or shake.</param>
+/// <param name="Id">The enemy index.</param>
+public sealed record MzBattleEffect(string Kind, int Id);
 
 /// <summary>
 /// A battle whose rules are the game's own scripts.
@@ -111,6 +119,9 @@ public sealed class MzScriptBattle : IMzBattle
     /// <inheritdoc />
     public IReadOnlyList<MzBattleSprite> Sprites => _view.Sprites;
 
+    /// <inheritdoc />
+    public IReadOnlyList<MzBattleEffect> Effects => _view.Effects;
+
     /// <summary>Starts a battle, or says why not.</summary>
     /// <param name="pHost">The sandbox with the game's engine.</param>
     /// <param name="pFacts">The game's state, copied into the scripts.</param>
@@ -131,7 +142,7 @@ public sealed class MzScriptBattle : IMzBattle
             out pError);
         if (answer == null)
         {
-            pError = "the battle scripts failed: " + pError;
+            pError = "the battle scripts failed: " + pError + " / host: " + pHost.Problem;
             return null;
         }
 
@@ -193,18 +204,25 @@ public sealed class MzScriptBattle : IMzBattle
             using var doc = JsonDocument.Parse(answer);
             var root = doc.RootElement;
             pFacts.Gold = root.GetProperty("gold").GetInt32();
-            foreach (var key in pFacts.Items.Keys.ToList())
+            ReplaceBag(pFacts.Items, root.GetProperty("items"));
+            ReplaceBag(pFacts.Weapons, root.GetProperty("weapons"));
+            ReplaceBag(pFacts.Armors, root.GetProperty("armors"));
+            foreach (var sw in root.GetProperty("switches").EnumerateArray())
             {
-                pFacts.Items.Remove(key);
+                var id = sw.GetProperty("id").GetInt32();
+                if (sw.GetProperty("on").GetBoolean())
+                {
+                    pFacts.Switches[id] = true;
+                }
+                else
+                {
+                    pFacts.Switches.Remove(id);
+                }
             }
 
-            foreach (var item in root.GetProperty("items").EnumerateObject())
+            foreach (var v in root.GetProperty("variables").EnumerateArray())
             {
-                var count = item.Value.GetInt32();
-                if (count > 0 && int.TryParse(item.Name, out var id))
-                {
-                    pFacts.Items[id] = count;
-                }
+                pFacts.Variables[v.GetProperty("id").GetInt32()] = v.GetProperty("v").GetInt32();
             }
 
             foreach (var entry in root.GetProperty("actors").EnumerateArray())
@@ -228,6 +246,19 @@ public sealed class MzScriptBattle : IMzBattle
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
         {
             Problem = "the battle outcome could not be read: " + ex.Message;
+        }
+    }
+
+    private static void ReplaceBag(Dictionary<int, int> pTarget, JsonElement pBag)
+    {
+        pTarget.Clear();
+        foreach (var item in pBag.EnumerateObject())
+        {
+            var count = item.Value.GetInt32();
+            if (count > 0 && int.TryParse(item.Name, out var id))
+            {
+                pTarget[id] = count;
+            }
         }
     }
 
@@ -272,7 +303,13 @@ public sealed class MzScriptBattle : IMzBattle
             {
                 view.Sprites.Add(new MzBattleSprite(
                     s.GetProperty("image").GetString() ?? "",
-                    s.GetProperty("x").GetInt32(), s.GetProperty("y").GetInt32()));
+                    s.GetProperty("x").GetInt32(), s.GetProperty("y").GetInt32(),
+                    s.GetProperty("alive").GetBoolean(), s.GetProperty("id").GetInt32()));
+            }
+
+            foreach (var f in r.GetProperty("fx").EnumerateArray())
+            {
+                view.Effects.Add(new MzBattleEffect(f.GetProperty("k").GetString() ?? "", f.GetProperty("i").GetInt32()));
             }
 
             _view = view;
@@ -294,6 +331,20 @@ public sealed class MzScriptBattle : IMzBattle
             w.WriteNumber("gold", pFacts.Gold);
             w.WriteStartObject("items");
             foreach (var item in pFacts.Items)
+            {
+                w.WriteNumber(item.Key.ToString(), item.Value);
+            }
+
+            w.WriteEndObject();
+            w.WriteStartObject("weapons");
+            foreach (var item in pFacts.Weapons)
+            {
+                w.WriteNumber(item.Key.ToString(), item.Value);
+            }
+
+            w.WriteEndObject();
+            w.WriteStartObject("armors");
+            foreach (var item in pFacts.Armors)
             {
                 w.WriteNumber(item.Key.ToString(), item.Value);
             }
@@ -369,6 +420,7 @@ public sealed class MzScriptBattle : IMzBattle
         public List<string> Lines { get; } = new();
         public List<bool> Enabled { get; } = new();
         public List<MzBattleSprite> Sprites { get; } = new();
+        public List<MzBattleEffect> Effects { get; } = new();
     }
 
     /// <summary>
@@ -377,7 +429,7 @@ public sealed class MzScriptBattle : IMzBattle
     /// </summary>
     public const string Script = """
 var URPG = (function () {
-    var S = null;
+    var S = null, S0 = null;
     function Msg() { return $dataSystem.terms.messages; }
     function Term(n) { return $dataSystem.terms.commands[n]; }
     function fmt(text) {
@@ -418,9 +470,11 @@ var URPG = (function () {
         }
         return JSON.stringify({
             phase: S.phase, text: text, lines: lines, enabled: enabled, result: S.result,
-            sprites: liveFoes().map(function (e) {
-                return { image: e.battlerName(), x: Math.round(e.screenX()), y: Math.round(e.screenY()) };
-            })
+            sprites: foes().map(function (e) {
+                return { image: e.battlerName(), x: Math.round(e.screenX()), y: Math.round(e.screenY()),
+                         alive: e.isAlive(), id: $gameTroop.members().indexOf(e) };
+            }),
+            fx: S.fx.splice(0, S.fx.length)
         });
     }
     function say(line) { if (line) { S.log.push(line); } }
@@ -429,10 +483,27 @@ var URPG = (function () {
         if ((S.page + 1) * 3 < S.log.length) { S.page++; return; }
         if (S.after === 'done') { S.phase = 'done'; }
         else if (S.after === 'input') { startInput(); }
+        else if (S.after === 'pump') { afterMessage(); }
     }
+
+    // No sound device in the sandbox: everything the engine asks of its audio managers is a no-op.
+    [typeof SoundManager !== 'undefined' ? SoundManager : null,
+     typeof AudioManager !== 'undefined' ? AudioManager : null].forEach(function (m) {
+        if (!m) { return; }
+        Object.keys(m).forEach(function (k) {
+            if (typeof m[k] === 'function' && /^(play|stop|fade|replay|save|static|load|preload|check|update)/i.test(k)) {
+                m[k] = function () { return null; };
+            }
+        });
+    });
 
     function applySync(o) {
         DataManager.createGameObjects();
+        $gameParty._weapons = {};
+        $gameParty._armors = {};
+        Object.keys(o.weapons).forEach(function (k) { if (o.weapons[k] > 0) { $gameParty._weapons[k] = o.weapons[k]; } });
+        Object.keys(o.armors).forEach(function (k) { if (o.armors[k] > 0) { $gameParty._armors[k] = o.armors[k]; } });
+        S0 = { switches: o.switches.slice(), variables: Object.keys(o.variables) };
         $gameParty._gold = o.gold;
         $gameParty._items = {};
         Object.keys(o.items).forEach(function (k) { if (o.items[k] > 0) { $gameParty._items[k] = o.items[k]; } });
@@ -463,18 +534,22 @@ var URPG = (function () {
     function begin(sync, troopId, canEscape, mz) {
         applySync(sync);
         $gameTroop.setup(troopId);
+        BattleManager._actionBattlers = [];
+        BattleManager._actionForcedBattler = null;
+        BattleManager._phase = 'start';
         $gameParty.onBattleStart();
         $gameTroop.onBattleStart();
-        S = { phase: 'log', after: 'input', log: [], menu: null, actorIndex: -1, result: null,
+        S = { phase: 'log', after: 'input', fx: [], log: [], menu: null, actorIndex: -1, result: null,
               canEscape: canEscape, mz: mz, ratio: 0 };
         S.ratio = $gameTroop.agility() > 0 ? 0.5 * $gameParty.agility() / $gameTroop.agility() : 1;
         $gameTroop.enemyNames().forEach(function (n) { say(fmt(Msg().emerge, n)); });
-        showLog('input');
+        events(function () { if (!checkAbort()) { showLog('input'); } });
         return view();
     }
 
     function startInput() {
         S.log = [];
+        BattleManager._phase = 'input';
         S.phase = 'menu';
         S.actorIndex = -1;
         party().forEach(function (a) { a.makeActions(); });
@@ -552,6 +627,13 @@ var URPG = (function () {
         if (S.phase !== 'menu') { return view(); }
         var it = S.menu.items[i];
         if (!it || it.enabled === false || it.k === 'none') { return view(); }
+        if (S.menu.kind === 'choice') {
+            $gameMessage.onChoice(it.v);
+            $gameMessage.clear();
+            S.log = [];
+            pump();
+            return view();
+        }
         var act = party()[S.actorIndex].currentAction();
         if (S.menu.kind === 'command') {
             if (it.k === 'attack') { act.setAttack(); selectTarget(); }
@@ -565,7 +647,7 @@ var URPG = (function () {
         return view();
     }
     function cancel() {
-        if (S.phase !== 'menu') { return view(); }
+        if (S.phase !== 'menu' || S.menu.kind === 'choice') { return view(); }
         if (S.menu.kind === 'command') { previousActor(); } else { openCommand(); }
         return view();
     }
@@ -581,7 +663,7 @@ var URPG = (function () {
             S.ratio += 0.1;
             say(Msg().escapeFailure);
             party().forEach(function (a) { a.clearActions(); });
-            resolveRound(true);
+            resolveRound();
         }
     }
 
@@ -618,6 +700,10 @@ var URPG = (function () {
     function resultText(t) {
         var r = t.result(), M = Msg();
         if (!r.used) { return; }
+        if (!t.isActor()) {
+            var idx = $gameTroop.members().indexOf(t);
+            if (r.hpDamage > 0 && !r.missed && !r.evaded) { S.fx.push({ k: t.isAlive() ? 'hit' : 'collapse', i: idx }); }
+        } else if (r.hpDamage > 0 && !r.missed && !r.evaded) { S.fx.push({ k: 'shake', i: 0 }); }
         if (r.critical) { say(t.isActor() ? M.criticalToActor : M.criticalToEnemy); }
         if (r.missed) {
             say(r.physical ? fmt(t.isActor() ? M.actorNoHit : M.enemyNoHit, t.name()) : fmt(M.actionFailure, t.name()));
@@ -635,23 +721,48 @@ var URPG = (function () {
         actionText(s, item);
         s.useItem(item);
         act.applyGlobal();
-        act.makeTargets().forEach(function (t) {
+        act.makeTargets().forEach(function (target) {
             for (var n = 0; n < act.numRepeats(); n++) {
-                act.apply(t);
-                resultText(t);
-                t.refresh();
+                var t = target;
+                if (t.isDying() && !act.isCertainHit() && t.friendsUnit().substituteBattler) {
+                    var sub = t.friendsUnit().substituteBattler();
+                    if (sub && sub !== t) { say(fmt(Msg().substitute, sub.name(), t.name())); t = sub; }
+                }
+                if (Math.random() < act.itemCnt(t)) {
+                    var back = new Game_Action(t);
+                    back.setAttack();
+                    say(fmt(Msg().counterAttack, t.name()));
+                    back.apply(s);
+                    resultText(s);
+                    s.refresh();
+                } else if (Math.random() < act.itemMrf(t)) {
+                    say(fmt(Msg().magicReflection, t.name()));
+                    act.apply(s);
+                    resultText(s);
+                    s.refresh();
+                } else {
+                    act.apply(t);
+                    resultText(t);
+                    t.refresh();
+                }
             }
         });
     }
     function over() { return partyDead() || foesDead(); }
 
-    function resolveRound(escapeFailed) {
+    function resolveRound() {
         liveFoes().forEach(function (e) { e.makeActions(); });
-        var subjects = all();
-        subjects.forEach(function (b) { b.makeSpeed(); });
-        subjects.sort(function (a, b) { return b.speed() - a.speed(); });
-        for (var n = 0; n < subjects.length && !over(); n++) {
-            var s = subjects[n];
+        S.subjects = all();
+        S.subjects.forEach(function (b) { b.makeSpeed(); });
+        S.subjects.sort(function (a, b) { return b.speed() - a.speed(); });
+        S.qi = 0;
+        BattleManager._phase = 'turn';
+        events(roundStep);
+    }
+    function roundStep() {
+        if (checkAbort()) { return; }
+        while (S.qi < S.subjects.length && !over()) {
+            var s = S.subjects[S.qi++];
             if (!s.isAlive()) { continue; }
             var guard = 0;
             while (s.currentAction() && guard++ < 10) {
@@ -664,7 +775,12 @@ var URPG = (function () {
             s.clearActions();
             s.onAllActionsEnd();
             stateText(s);
+            events(roundStep);
+            return;
         }
+        endRound();
+    }
+    function endRound() {
         if (!over()) {
             all().forEach(function (b) {
                 if (!b.isAlive()) { return; }
@@ -674,17 +790,87 @@ var URPG = (function () {
                 stateText(b);
             });
             $gameTroop.increaseTurn();
-        }
+            BattleManager._phase = 'turnEnd';
+            events(settle);
+        } else { settle(); }
+    }
+    function settle() {
+        if (checkAbort()) { return; }
         if (foesDead()) { victory(); }
         else if (partyDead()) {
             S.result = 'lose';
             say(fmt(Msg().defeat, $gameParty.name()));
             finishBattle();
+        }
+        showLog(S.result ? 'done' : 'input');
+    }
+    function checkAbort() {
+        if (BattleManager.isAborting && BattleManager.isAborting()) {
+            S.result = 'escape';
+            finishBattle();
             showLog('done');
+            return true;
+        }
+        return false;
+    }
+
+    // ---- troop event pages: the engine's own interpreter, between the actions
+    function plain(text) {
+        var t = Window_Base.prototype.convertEscapeCharacters.call(Window_Base.prototype, String(text));
+        return t.replace(/\u001b[A-Za-z]+\[\d*\]/g, '').replace(/\u001b[.|!<>^{}$]/g, '');
+    }
+    function events(next) {
+        S.next = next;
+        pump();
+    }
+    function pump() {
+        var setups = 0;
+        for (var guard = 0; guard < 6000; guard++) {
+            if ($gameMessage.isBusy()) { presentMessage(); return; }
+            $gameTroop.updateInterpreter();
+            if (BattleManager._actionForcedBattler) { runForced(); continue; }
+            if (BattleManager.isAborting && BattleManager.isAborting()) { break; }
+            if ($gameTroop.isEventRunning()) { continue; }
+            if (setups < 8) { setups++; if ($gameTroop.setupBattleEvent() || $gameTroop.isEventRunning()) { continue; } }
+            break;
+        }
+        var n = S.next; S.next = null;
+        if (n) { n(); }
+    }
+    function runForced() {
+        var s = BattleManager._actionForcedBattler;
+        BattleManager._actionForcedBattler = null;
+        var act = s.currentAction();
+        if (act && s.isAlive()) {
+            act.prepare();
+            if (act.isValid()) { doAction(s, act); }
+            s.removeCurrentAction();
+        }
+    }
+    function presentMessage() {
+        if ($gameMessage.hasText()) {
+            plain($gameMessage.allText()).split('\n').forEach(function (l) { say(l); });
+        }
+        S.phase = 'log';
+        S.after = 'pump';
+        S.page = 0;
+        if (S.log.length === 0) { afterMessage(); }
+    }
+    function afterMessage() {
+        if ($gameMessage.isChoice()) {
+            S.phase = 'menu';
+            S.menu = { kind: 'choice', items: $gameMessage.choices().map(function (c, i) {
+                return { t: plain(c), k: 'choice', v: i };
+            }) };
             return;
         }
-        if (S.result) { showLog('done'); } else { showLog('input'); }
+        if ($gameMessage.isNumberInput()) { $gameVariables.setValue($gameMessage.numInputVariableId(), 0); }
+        else if ($gameMessage.isItemChoice()) { $gameVariables.setValue($gameMessage.itemChoiceVariableId(), 0); }
+        $gameMessage.clear();
+        S.log = [];
+        pump();
     }
+
     function victory() {
         S.result = 'win';
         var M = Msg();
@@ -716,6 +902,13 @@ var URPG = (function () {
         return JSON.stringify({
             gold: $gameParty.gold(),
             items: $gameParty._items,
+            weapons: $gameParty._weapons,
+            armors: $gameParty._armors,
+            switches: (S0 ? S0.switches : []).concat($gameSwitches._data.map(function (v, i) { return v ? i : 0; })
+                .filter(function (i) { return i > 0; })).filter(function (v, i, a) { return a.indexOf(v) === i; })
+                .map(function (id) { return { id: id, on: !!$gameSwitches.value(id) }; }),
+            variables: $gameVariables._data.map(function (v, i) { return { id: i, v: v }; })
+                .filter(function (e) { return e.id > 0 && typeof e.v === 'number'; }),
             actors: $gameParty.allMembers().map(function (a) {
                 return { id: a.actorId(), hp: a.hp, mp: a.mp, level: a.level, exp: a.currentExp(),
                          skills: a._skills.slice() };

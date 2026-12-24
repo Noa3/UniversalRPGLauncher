@@ -438,6 +438,7 @@ public sealed class MzPluginHost
             ("$dataEnemies", "Enemies.json"),
             ("$dataTroops", "Troops.json"),
             ("$dataStates", "States.json"),
+            ("$dataCommonEvents", "CommonEvents.json"),
         };
 
         foreach (var (global, datei) in paare)
