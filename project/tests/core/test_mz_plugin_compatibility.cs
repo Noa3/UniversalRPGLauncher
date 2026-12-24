@@ -90,6 +90,19 @@ var $plugins = [
         AssertEq(host.Evaluate("goodRan"), "1");
     }
 
+    public void Test_PluginsReceiveTheirParametersBeforeTheyRun()
+    {
+        Write("js/rmmz_core.js",
+            "var PluginManager = { _p: {}, setParameters: function (n, p) { this._p[n.toLowerCase()] = p; },"
+            + " parameters: function (n) { return this._p[n.toLowerCase()] || {}; } };");
+        Write("js/plugins.js",
+            "var $plugins = [{\"name\":\"Cfg\",\"status\":true,\"description\":\"\",\"parameters\":{\"mode\":\"Auto\"}}];");
+        Write("js/plugins/Cfg.js", "var seen = PluginManager.parameters('Cfg')['mode'].toLowerCase();");
+        var host = MzPluginHost.Start(_root);
+        Status(MzPluginCompatibility.Build(host), "Cfg", PluginStatus.Executed);
+        AssertEq(host.Evaluate("seen"), "auto");
+    }
+
     public void Test_TextReportListsOnlyProblems()
     {
         BuildProject("", "rmmz_core.js");

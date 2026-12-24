@@ -454,6 +454,7 @@ public sealed class MzPluginHost
             }
             try
             {
+                RegisterParameters(pEngine, name);
                 pEngine.Execute(File.ReadAllText(pfad));
                 pOk.Add(name);
             }
@@ -461,6 +462,34 @@ public sealed class MzPluginHost
             {
                 pFehler.Add((name, Kurz(ausnahme)));
             }
+        }
+    }
+
+    /// <summary>
+    /// The engine's own <c>PluginManager.setup</c> hands each plugin its
+    /// parameters before its script runs, and plugins read them at load time
+    /// (<c>PluginManager.parameters(name)</c>). The sandbox does not use
+    /// <c>setup</c>, because that loads scripts through the DOM, so the
+    /// parameters are registered here, one plugin at a time. Without this a
+    /// plugin read <c>undefined</c> for every parameter and failed.
+    /// </summary>
+    private static void RegisterParameters(Engine pEngine, string pName)
+    {
+        pEngine.SetValue("__urpgPluginName", pName);
+        try
+        {
+            pEngine.Execute(
+                "(function(n){ if (typeof PluginManager === 'undefined' "
+                + "|| typeof PluginManager.setParameters !== 'function' "
+                + "|| typeof $plugins === 'undefined') { return; } "
+                + "for (var i = 0; i < $plugins.length; i++) { "
+                + "if ($plugins[i] && $plugins[i].name === n) { "
+                + "PluginManager.setParameters(n, $plugins[i].parameters || {}); "
+                + "return; } } })(__urpgPluginName);");
+        }
+        catch (Exception)
+        {
+            // The plugin then runs without parameters and reports why it fails.
         }
     }
 
