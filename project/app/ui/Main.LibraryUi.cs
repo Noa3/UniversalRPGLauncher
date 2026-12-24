@@ -130,15 +130,17 @@ public partial class Main
                 || p.Entry.Detection.GetEngineName().Contains(query, StringComparison.OrdinalIgnoreCase)
                 || p.Entry.Path.Contains(query, StringComparison.OrdinalIgnoreCase));
         var visible = (_sortMode == GameSortMode.Engine
-                ? games.OrderBy(p => p.Entry.Detection.GetEngineName(), StringComparer.OrdinalIgnoreCase)
+                ? games.OrderByDescending(p => _userData.IsFavorite(p.Entry.Id))
+                    .ThenBy(p => p.Entry.Detection.GetEngineName(), StringComparer.OrdinalIgnoreCase)
                     .ThenBy(p => p.Entry.Title, StringComparer.OrdinalIgnoreCase)
-                : games.OrderBy(p => p.Entry.Title, StringComparer.OrdinalIgnoreCase))
+                : games.OrderByDescending(p => _userData.IsFavorite(p.Entry.Id))
+                    .ThenBy(p => p.Entry.Title, StringComparer.OrdinalIgnoreCase))
             .ThenBy(p => p.Entry.Path, StringComparer.OrdinalIgnoreCase).ToList();
 
         _gameList.Clear();
         foreach (var (entry, index) in visible)
         {
-            var row = _gameList.AddItem($"{entry.Title}  |  {entry.Detection.GetEngineName()}");
+            var row = _gameList.AddItem($"{(_userData.IsFavorite(entry.Id) ? "★ " : "")}{entry.Title}  |  {entry.Detection.GetEngineName()}");
             _gameList.SetItemMetadata(row, index);
             _gameList.SetItemTooltip(row, entry.Path);
         }

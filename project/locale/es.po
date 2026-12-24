@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "Tu biblioteca está vacía"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "Elige tu carpeta de juegos arriba. Los juegos aparecerán aquí tras el análisis."
+msgstr "¡Bienvenido! Para añadir juegos: 1. Pulsa «Elegir carpeta» y selecciona la carpeta con tus juegos de RPG Maker, o 2. pulsa «Importar ZIP…» para añadir un juego desde un archivo ZIP. Los juegos detectados aparecen aquí; elige uno y pulsa Iniciar."
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "No hay juegos que coincidan"
@@ -303,3 +303,18 @@ msgstr "Tamaño del mando"
 
 msgid "PREF_GAMEPAD_LEFT_HANDED"
 msgstr "Diseño para zurdos"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ Añadir a favoritos"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ Quitar de favoritos"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "Aún sin jugar"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "Tiempo de juego: {time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "Volumen"

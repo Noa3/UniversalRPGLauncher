@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "Deine Bibliothek ist leer"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "Wähle oben deinen Spieleordner. Nach dem Scan erscheinen deine Spiele hier."
+msgstr "Willkommen! So kommen Spiele hinzu: 1. „Ordner wählen“ drücken und den Ordner mit Ihren RPG-Maker-Spielen auswählen, oder 2. „ZIP importieren…“ drücken und ein Spiel aus einer ZIP-Datei hinzufügen. Erkannte Spiele erscheinen hier, dann eines auswählen und Starten drücken."
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "Keine passenden Spiele gefunden"
@@ -381,3 +381,18 @@ msgstr "Gamepad-Größe"
 
 msgid "PREF_GAMEPAD_LEFT_HANDED"
 msgstr "Linkshänder-Layout"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ Zu Favoriten"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ Aus Favoriten entfernen"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "Noch nicht gespielt"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "Spielzeit: {time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "Lautstärke"

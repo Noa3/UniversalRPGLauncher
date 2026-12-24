@@ -185,6 +185,7 @@ private MzAudioOutput _mzAudio = null!;
 	public override void _ExitTree()
 	{
 		_closing = true;
+		FlushPlayTime();
 		_scanOperation?.Dispose();
 		_scanOperation = null;
 		if (IsInsideTree()) GetViewport().SizeChanged -= ApplyResponsiveLayout;
@@ -515,6 +516,7 @@ _mzAudio = new MzAudioOutput();
 		_submitInputButton.Text = "Submit input";
 		_submitInputButton.Pressed += SubmitRuntimeInput;
 		_presentationControls.AddChild(_submitInputButton);
+		BuildUserDataControls(details);
 		_launchButton = new Button();
 		_launchButton.Text = Tr("ACTION_NOT_PLAYABLE");
 		_launchButton.CustomMinimumSize = new Vector2(0, 50);
@@ -759,6 +761,7 @@ _mzAudio = new MzAudioOutput();
 		_launchButton.Disabled = _launchInProgress
 			|| support.State != RuntimeLauncher.SupportState.Available;
 		_launchButton.Text = !_launchButton.Disabled ? Tr("ACTION_START_GAME") : Tr("ACTION_NOT_PLAYABLE");
+		ShowUserData();
 	}
 
 	private void SelectDetectedEngine(long pIndex)
@@ -786,6 +789,7 @@ _mzAudio = new MzAudioOutput();
 		_presentationState.Text = "";
 		_launchButton.Disabled = true;
 		_launchButton.Text = Tr("DETAIL_NO_SELECTION");
+		ShowUserData();
 	}
 
 	private void ChooseFolder()
@@ -1028,6 +1032,7 @@ _mzAudio = new MzAudioOutput();
 
 	public override void _Process(double pDelta)
 	{
+		TrackPlayTime(pDelta);
 		if (_closing) return;
 		ProcessLibraryScan();
 		// Background fetchers only enqueue plain text; all Godot calls stay here.
@@ -1597,6 +1602,7 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 
 	private void StopActiveRuntime()
 	{
+		EndPlaySession();
 		var result = _launcher.Stop();
 		_status.Text = result.Success ? "Runtime stopped." : result.Error?.Message ?? "Runtime stop failed.";
 		_presentationControls.Visible = false;
@@ -1657,6 +1663,7 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 				() => _launcher.Launch(game, plattform));
 			if (_closing) return;
 			_status.Text = result.Message;
+			if (_launcher.ActiveRuntimeState == PluginRuntimeState.Running) BeginPlaySession(game);
 			foreach (var diagnostic in result.Diagnostics)
 				_status.Text += $"\n[{diagnostic.Severity}/{diagnostic.Code}] {diagnostic.Message}";
 

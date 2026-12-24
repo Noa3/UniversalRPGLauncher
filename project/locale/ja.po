@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "ライブラリは空です"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "上のボタンでゲームフォルダーを選んでください。スキャン後にゲームが表示されます。"
+msgstr "ようこそ！ゲームの追加方法: 1.「フォルダを選択」を押して RPG Maker のゲームがあるフォルダを選ぶ、または 2.「ZIP をインポート…」を押して ZIP ファイルからゲームを追加します。検出されたゲームがここに表示されるので、選んで開始を押してください。"
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "一致するゲームがありません"
@@ -302,3 +302,18 @@ msgstr "ゲームパッドの大きさ"
 
 msgid "PREF_GAMEPAD_LEFT_HANDED"
 msgstr "左利き用レイアウト"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ お気に入りに追加"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ お気に入りから外す"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "未プレイ"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "プレイ時間: {time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "音量"

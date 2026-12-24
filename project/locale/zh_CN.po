@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "游戏库为空"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "请在上方选择游戏文件夹。扫描完成后，游戏将显示在这里。"
+msgstr "欢迎！添加游戏的方法：1. 点击“选择文件夹”，选取存放 RPG Maker 游戏的文件夹；或 2. 点击“导入 ZIP…”，从 ZIP 文件添加游戏。检测到的游戏会显示在这里，选中一个后点击开始。"
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "没有匹配的游戏"
@@ -302,3 +302,18 @@ msgstr "手柄大小"
 
 msgid "PREF_GAMEPAD_LEFT_HANDED"
 msgstr "左手布局"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ 加入收藏"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ 取消收藏"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "尚未游玩"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "游玩时间：{time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "音量"

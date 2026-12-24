@@ -61,8 +61,17 @@ public partial class Main
             window.ContentScaleFactor = factor;
         }
         _gamepad?.Apply(_playerSettings);
+        ApplyMasterVolume();
         UpdateGamepadVisibility();
         UpdateTouchEdgeInput();
+    }
+
+    private void ApplyMasterVolume()
+    {
+        var volume = _playerSettings.MasterVolume;
+        AudioServer.SetBusVolumeDb(0, volume <= 0.001f ? -80f : Mathf.LinearToDb(volume));
+        AudioServer.SetBusMute(0, volume <= 0.001f);
+        _gameScreen?.SetVolume(volume);
     }
 
     private bool GamepadEnabled => _playerSettings.ShouldShowGamepad(DisplayServer.IsTouchscreenAvailable());
@@ -74,6 +83,12 @@ public partial class Main
         _gamepad.PauseRequested += () => _gameScreen.TogglePause();
         AddChild(_gamepad);
         _gameScreen.VisibilityChanged += UpdateGamepadVisibility;
+        _gameScreen.VolumeRequested += pVolume =>
+        {
+            _playerSettings.MasterVolume = pVolume;
+            ApplyMasterVolume();
+            SavePlayerSettings();
+        };
     }
 
     private void UpdateGamepadVisibility()

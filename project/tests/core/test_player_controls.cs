@@ -104,4 +104,41 @@ public partial class TestPlayerControls : TestBase
         s.Gamepad = GamepadMode.Always; AssertTrue(s.ShouldShowGamepad(false));
         s.Gamepad = GamepadMode.Never; AssertFalse(s.ShouldShowGamepad(true));
     }
+
+    public void Test_UserDataKeepsFavoritesAndPlayTime()
+    {
+        var path = ProjectSettings.GlobalizePath("user://userdata-" + System.Guid.NewGuid().ToString("N") + ".cfg");
+        try
+        {
+            var data = new UniversalRPG.App.Library.GameUserData(path);
+            AssertFalse(data.IsFavorite("g1"));
+            data.SetFavorite("g1", true);
+            data.AddPlayTime("g1", 125, 1000);
+            data.AddPlayTime("g1", -5);
+            data.AddPlayTime("g1", double.NaN);
+            data.AddPlayTime("g1", 0.4);
+            var again = new UniversalRPG.App.Library.GameUserData(path);
+            AssertTrue(again.IsFavorite("g1"));
+            AssertFalse(again.IsFavorite("g2"));
+            AssertEq(again.PlaySeconds("g1"), 125L);
+            AssertEq(again.LastPlayedUnix("g1"), 1000L);
+            AssertEq(UniversalRPG.App.Library.GameUserData.FormatPlayTime(3900), "1 h 05 min");
+            AssertEq(UniversalRPG.App.Library.GameUserData.FormatPlayTime(600), "10 min");
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    public void Test_VolumeIsClampedAndPersisted()
+    {
+        var path = ProjectSettings.GlobalizePath("user://vol-" + System.Guid.NewGuid().ToString("N") + ".cfg");
+        try
+        {
+            var s = new PlayerSettings { MasterVolume = 7f };
+            AssertEq(s.MasterVolume, 1f);
+            s.MasterVolume = 0.35f;
+            s.Save(path);
+            AssertEq(PlayerSettings.Load(path).MasterVolume, 0.35f);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
 }

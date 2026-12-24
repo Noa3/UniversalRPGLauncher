@@ -29,6 +29,7 @@ public partial class LauncherUiLayoutProbe : Node
             Field<GameLibrary>("_library").Dispose();
             typeof(Main).GetField("_library", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_main, library);
             _main.PlayerSettingsPath = Path.Combine(_output, "player.cfg");
+            _main.UserDataPath = Path.Combine(_output, "user_data.cfg");
             _main.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             AddChild(_main);
             var timeout = DateTime.UtcNow.AddSeconds(10);
@@ -95,6 +96,14 @@ public partial class LauncherUiLayoutProbe : Node
             settings.ButtonPressed = true;
             await Frames();
             await Capture("preferences-375");
+            // Favorites pin a game and mark it in the list.
+            var favorite = Field<Button>("_favoriteButton");
+            if (!favorite.Visible) throw new InvalidOperationException("The favorite button is hidden for a selected game.");
+            favorite.ButtonPressed = true;
+            await Frames();
+            if (!Field<ItemList>("_gameList").GetItemText(0).StartsWith("★"))
+                throw new InvalidOperationException("A favorite game is not marked in the list.");
+            await Capture("favorite");
             // On-screen gamepad: shown over the game, reachable in both orientations, and it reports actions.
             settings.ButtonPressed = false;
             Field<object>("_playerSettings").GetType().GetProperty("Gamepad")!

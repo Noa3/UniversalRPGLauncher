@@ -27,9 +27,13 @@ public sealed class PlayerSettings
     private float _textScale = 1f;
     private float _gamepadScale = 1f;
     private float _gamepadOpacity = 0.8f;
+    private float _masterVolume = 1f;
 
     /// <summary>Interface text size factor, 0.8 to 2.0.</summary>
     public float TextScale { get => _textScale; set => _textScale = Clamp(value, MinTextScale, MaxTextScale, 1f); }
+
+    /// <summary>Master volume, 0 to 1.</summary>
+    public float MasterVolume { get => _masterVolume; set => _masterVolume = Clamp(value, 0f, 1f, 1f); }
 
     public bool HighContrast { get; set; }
     public GamepadMode Gamepad { get; set; } = GamepadMode.Auto;
@@ -62,6 +66,7 @@ public sealed class PlayerSettings
         settings.Gamepad = Enum.TryParse<GamepadMode>(mode, true, out var parsed) && Enum.IsDefined(parsed) ? parsed : GamepadMode.Auto;
         settings.GamepadScale = ReadFloat(config, "gamepad_scale", 1f);
         settings.GamepadOpacity = ReadFloat(config, "gamepad_opacity", 0.8f);
+        settings.MasterVolume = ReadFloat(config, "master_volume", 1f);
         var mirrored = config.GetValue(Section, "gamepad_mirrored", false);
         settings.GamepadMirrored = mirrored.VariantType == Variant.Type.Bool && mirrored.AsBool();
         return settings;
@@ -78,6 +83,7 @@ public sealed class PlayerSettings
         config.SetValue(Section, "gamepad_scale", GamepadScale);
         config.SetValue(Section, "gamepad_opacity", GamepadOpacity);
         config.SetValue(Section, "gamepad_mirrored", GamepadMirrored);
+        config.SetValue(Section, "master_volume", MasterVolume);
         return config.Save(pPath);
     }
 
