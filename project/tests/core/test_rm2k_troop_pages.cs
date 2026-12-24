@@ -75,4 +75,20 @@ public partial class TestRm2kTroopPages : TestBase
         var unknown = new Rm2kTroopPage { Flags = Rm2kTroopPage.FlagFatigue };
         AssertTrue(!Rm2kTroopPageCondition.Holds(s, unknown), "an unjudgeable condition never runs the page");
     }
+
+    public void Test_OwnTurnConditionsOfEnemiesAndActors()
+    {
+        var s = new GameSimulationState { MapId = 1 };
+        s.TroopMembers.Add(new Godot.Collections.Dictionary { ["hp"] = 10, ["max_hp"] = 10, ["hidden"] = false });
+        s.CurrentHp[1] = 5;
+        var enemy = new Rm2kTroopPage { Flags = Rm2kTroopPage.FlagTurnEnemy, TurnEnemyId = 0, TurnEnemyA = 1 };
+        s.BattleTurn = 0;
+        AssertTrue(!Rm2kTroopPageCondition.Holds(s, enemy), "not on turn 0");
+        s.BattleTurn = 1;
+        AssertTrue(Rm2kTroopPageCondition.Holds(s, enemy), "on turn 1 while alive");
+        s.SetMonsterHp(0, 0);
+        AssertTrue(!Rm2kTroopPageCondition.Holds(s, enemy), "a defeated enemy has no turn");
+        var actor = new Rm2kTroopPage { Flags = Rm2kTroopPage.FlagTurnActor, TurnActorId = 1, TurnActorA = 1 };
+        AssertTrue(Rm2kTroopPageCondition.Holds(s, actor), "actor 1 alive on turn 1");
+    }
 }

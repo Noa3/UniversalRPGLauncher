@@ -35,6 +35,12 @@ public sealed record Rm2kTroopPage
     public int ActorId { get; init; }
     public int ActorHpMin { get; init; }
     public int ActorHpMax { get; init; } = 100;
+    public int TurnEnemyId { get; init; }
+    public int TurnEnemyA { get; init; }
+    public int TurnEnemyB { get; init; }
+    public int TurnActorId { get; init; } = 1;
+    public int TurnActorA { get; init; }
+    public int TurnActorB { get; init; }
 
     /// <summary>The decoded commands; may be empty.</summary>
     public List<Godot.Collections.Dictionary> Commands { get; init; } = new();
@@ -179,6 +185,12 @@ public static class Rm2kTroopPages
             ActorId = Get(0x0D, 1),
             ActorHpMin = Get(0x0E, 0),
             ActorHpMax = Get(0x0F, 100),
+            TurnEnemyId = Get(0x10, 0),
+            TurnEnemyA = Get(0x11, 0),
+            TurnEnemyB = Get(0x12, 0),
+            TurnActorId = Get(0x13, 1),
+            TurnActorA = Get(0x14, 0),
+            TurnActorB = Get(0x15, 0),
         };
     }
 }

@@ -643,6 +643,30 @@ public sealed partial class Rm2kBattleController
                         eligible.Add(a);
                     }
                     break;
+                case Rm2kEnemyAction.ConditionActors:
+                    // Parameter 1 names an actor who must be in the party and alive.
+                    if (_state.PartyMemberIds.Contains(a.Param1)
+                        && _state.GetActorCurrentHp(a.Param1) > 0)
+                    {
+                        eligible.Add(a);
+                    }
+                    break;
+                case Rm2kEnemyAction.ConditionHp:
+                    // This enemy's HP percentage lies between the parameters.
+                    var pct = _state.MonsterHp(pIndex) * 100 / Math.Max(1, _state.MonsterMaxHp(pIndex));
+                    if (pct >= a.Param1 && pct <= a.Param2)
+                    {
+                        eligible.Add(a);
+                    }
+                    break;
+                case Rm2kEnemyAction.ConditionPartyLevel:
+                    // The party's average level reaches parameter 1.
+                    if (_state.PartyMemberIds.Count > 0
+                        && _state.PartyMemberIds.Average(id => _state.GetActorLevel(id)) >= a.Param1)
+                    {
+                        eligible.Add(a);
+                    }
+                    break;
                 default:
                     if (_unjudged.Add(a.ConditionType))
                     {

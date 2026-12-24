@@ -242,4 +242,36 @@ public partial class TestRm2kBattleController : TestBase
         AssertTrue(c.Log.Any(l => l.Contains("afflicted")), "the state was inflicted: " + string.Join("|", c.Log));
         AssertTrue(s.DatabaseData != null && c.Log.Any(l => l.Contains("recovers from")), "and released after its hold turn");
     }
+
+    public void Test_AnEnemyActionWithAnHpConditionOnlyRunsInItsRange()
+    {
+        // count 1, entry 1: skill kind, skill 3, condition type 4 (hp), 0..50 percent.
+        var bytes = new byte[] { 1, 1, 0x01, 0x01, 0x01, 0x03, 0x01, 0x03, 0x05, 0x01, 0x04, 0x06, 0x01, 0x00, 0x07, 0x01, 0x32, 0x00 };
+        foreach (var hp in new[] { 100, 40 })
+        {
+            var s = Battle(100, 0);
+            s.SetMonsterHp(0, hp);
+            Raw(s.DatabaseData["enemies"].AsGodotArray()[0].AsGodotDictionary(), 0x2A, bytes);
+            var c = new Rm2kBattleController(s, 1);
+            Play(c, Rm2kInputAction.MoveDown, Rm2kInputAction.Confirm); // Defend, so only the enemy acts.
+            AssertEq(s.GetActorCurrentHp(1), hp == 100 ? 100 : 75, "skill (power 50, halved by defend) only at <= 50% HP (hp " + hp + "): " + string.Join("|", c.Log));
+        }
+    }
+
+    public void Test_HeroRanksComeFromTheActorsRankList()
+    {
+        var s = Battle(1000, 0);
+        var actor = Row(("id", 1));
+        Raw(actor, 0x48, 4); // rank E for state 1
+        s.DatabaseData["actors"] = new Godot.Collections.Array { actor };
+        var sk = s.DatabaseData["skills"].AsGodotArray()[0].AsGodotDictionary();
+        Raw(sk, 0x2A, 1);
+        s.DatabaseData["states"] = new Godot.Collections.Array { Row(("id", 1), ("e_rate", 0)) };
+        // The enemy uses the state skill on the hero: rank E means 0 percent, so no state sticks.
+        var bytes = new byte[] { 1, 1, 0x01, 0x01, 0x01, 0x03, 0x01, 0x03, 0x05, 0x01, 0x00, 0x00 };
+        Raw(s.DatabaseData["enemies"].AsGodotArray()[0].AsGodotDictionary(), 0x2A, bytes);
+        var c = new Rm2kBattleController(s, 1);
+        Play(c, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        AssertTrue(!c.Log.Any(l => l.Contains("afflicted")), "rank E resists the state: " + string.Join("|", c.Log));
+    }
 }

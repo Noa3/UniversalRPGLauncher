@@ -51,6 +51,16 @@ public sealed partial class Rm2kBattleController
         return null;
     }
 
+    /// <summary>A hero's rank (0..4) in a rank list; C when the list is missing.</summary>
+    private int HeroRank(int pHeroId, int pField, int pIndex)
+    {
+        var actor = Find("actors", pHeroId);
+        var classId = Field(actor, "class_id", 0);
+        var source = classId > 0 && Find("classes", classId) is { } cls ? cls : actor;
+        var ranks = RawField(source, pField) ?? RawField(actor, pField);
+        return ranks != null && pIndex >= 0 && pIndex < ranks.Length ? ranks[pIndex] : HeroDefaultRank;
+    }
+
     private Godot.Collections.Dictionary? FindState(int pId) => Find("states", pId);
 
     /// <summary>The state ids a skill inflicts.</summary>
@@ -137,7 +147,7 @@ public sealed partial class Rm2kBattleController
         foreach (var stateId in StatesOfSkill(pSkill))
         {
             if (_state.GetActorCurrentHp(pHeroId) <= 0
-                || _random.Next(100) >= StateRate(stateId, HeroDefaultRank))
+                || _random.Next(100) >= StateRate(stateId, HeroRank(pHeroId, 0x48, stateId - 1)))
             {
                 continue;
             }

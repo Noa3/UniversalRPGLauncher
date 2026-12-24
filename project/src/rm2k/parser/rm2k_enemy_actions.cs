@@ -22,6 +22,11 @@ public sealed record Rm2kEnemyAction(
     public const int ConditionAlways = 0;
     public const int ConditionSwitch = 1;
     public const int ConditionTurn = 2;
+    public const int ConditionActors = 3;
+    public const int ConditionHp = 4;
+    public const int ConditionSp = 5;
+    public const int ConditionPartyLevel = 6;
+    public const int ConditionPartyFatigue = 7;
 
     /// <summary>Default rating when the field is absent.</summary>
     public const int DefaultRating = 50;

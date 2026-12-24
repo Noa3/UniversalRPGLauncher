@@ -16,7 +16,6 @@ namespace UniversalRPG.Rm2k.Interpreter;
 public static class Rm2kTroopPageCondition
 {
     private const int Unsupported = Rm2kTroopPage.FlagFatigue
-        | Rm2kTroopPage.FlagTurnEnemy | Rm2kTroopPage.FlagTurnActor
         | Rm2kTroopPage.FlagCommandActor;
 
     /// <summary>Whether every flagged condition is one this runtime can evaluate.</summary>
@@ -51,8 +50,25 @@ public static class Rm2kTroopPageCondition
             if (pct < pPage.ActorHpMin || pct > pPage.ActorHpMax) return false;
         }
 
+        // Own-turn conditions: every battler acts once per round, so its own
+        // turn counter equals the battle turn while it is alive (approximation).
+        if ((f & Rm2kTroopPage.FlagTurnEnemy) != 0)
+        {
+            if (!pState.CanMonsterAct(pPage.TurnEnemyId)
+                || !TurnMatches(pState.BattleTurn, pPage.TurnEnemyA, pPage.TurnEnemyB)) return false;
+        }
+
+        if ((f & Rm2kTroopPage.FlagTurnActor) != 0)
+        {
+            if (pState.GetActorCurrentHp(pPage.TurnActorId) <= 0
+                || !TurnMatches(pState.BattleTurn, pPage.TurnActorA, pPage.TurnActorB)) return false;
+        }
+
         return true;
     }
+
+    private static bool TurnMatches(int pTurn, int pA, int pB)
+        => pB <= 0 ? pTurn == pA : pTurn >= pA && (pTurn - pA) % pB == 0;
 
     /// <summary>Turn a, or every b turns from a on.</summary>
     public static bool TurnMatches(int pTurn, Rm2kTroopPage pPage)
