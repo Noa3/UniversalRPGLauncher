@@ -1014,6 +1014,16 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     public MzPluginHost? PluginHost { get; set; }
 
     /// <summary>
+    /// Which of the game's plugins ran and which did not, with reasons and
+    /// advice; empty when no plugin host is attached. Safe to show or copy:
+    /// it holds plugin names and short engine messages only.
+    /// </summary>
+    public IReadOnlyList<PluginCompatibilityEntry> PluginReport =>
+        PluginHost == null
+            ? Array.Empty<PluginCompatibilityEntry>()
+            : MzPluginCompatibility.Build(PluginHost);
+
+    /// <summary>
     /// And where <see cref="TitleCommands"/> came from.
     /// </summary>
     /// <remarks>

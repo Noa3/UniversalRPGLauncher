@@ -95,6 +95,18 @@ The compatibility database is data-driven. Game-specific behavior uses centraliz
 - **Node.js dependencies**: Some games rely on Node-specific APIs
 - **Canvas/WebGL**: Rendering compatibility varies by game
 
+**Plugin report (implemented):** `MzPluginCompatibility` lists every plugin of
+`js/plugins.js` with a status: `Executed`, `Disabled`, `FileMissing`,
+`NeedsHostApi` (Node.js/NW.js/file/network, never offered to imported games),
+`NeedsUnsupportedFeature` (browser or engine feature not emulated),
+`StoppedByLimit` (time, memory, statement or recursion limit) or `Failed`,
+with the engine message and advice. A plugin that does not run never fails
+silently; `MzEngineRuntime.PluginReport` exposes the list and
+`MzPluginCompatibility.RenderText` produces a copyable summary without game
+content. MV projects (`rpg_*.js`, with or without a `www/` folder) use the
+same sandbox as MZ. This is verified with synthetic projects only; no real
+MV game has been run through it yet (no test games available).
+
 ## Diagnostic Mode
 
 Built-in debugging overlays show:

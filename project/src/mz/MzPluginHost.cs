@@ -222,7 +222,7 @@ public sealed class MzPluginHost
     /// </returns>
     public static IReadOnlyList<string> ActivePluginNames(string pGameDirectory)
     {
-        var pfad = Path.Combine(pGameDirectory, "js", "plugins.js");
+        var pfad = Path.Combine(ResolveRoot(pGameDirectory), "js", "plugins.js");
         if (!File.Exists(pfad))
         {
             return Array.Empty<string>();
@@ -294,10 +294,10 @@ public sealed class MzPluginHost
 
         engine.Execute(Sandkasten);
 
-        var jsOrdner = Path.Combine(pGameDirectory, "js");
+        var jsOrdner = Path.Combine(ResolveRoot(pGameDirectory), "js");
         var geladen = new List<string>();
         var problem = "";
-        foreach (var name in EngineFileNames)
+        foreach (var name in EngineFileNamesFor(jsOrdner))
         {
             var pfad = Path.Combine(jsOrdner, name);
             if (!File.Exists(pfad))
@@ -319,7 +319,7 @@ public sealed class MzPluginHost
         if (problem.Length == 0 && geladen.Count == 0)
         {
             problem = "The project has none of the engine's own js/rmmz_*.js "
-                + "files, and a plugin patches an engine that is not there.";
+                + "or js/rpg_*.js files, and a plugin patches an engine that is not there.";
         }
 
         var ok = new List<string>();
@@ -354,8 +354,46 @@ public sealed class MzPluginHost
         "rmmz_windows.js",
     };
 
+    /// <summary>
+    /// MV keeps its whole web project in <c>www/</c> when it was deployed from
+    /// the editor, MZ keeps it beside the executable. Returns the folder that
+    /// holds <c>js/</c> and <c>data/</c>.
+    /// </summary>
+    public static string ResolveRoot(string pGameDirectory)
+    {
+        if (Directory.Exists(Path.Combine(pGameDirectory, "js")))
+        {
+            return pGameDirectory;
+        }
+
+        var www = Path.Combine(pGameDirectory, "www");
+        return Directory.Exists(Path.Combine(www, "js")) ? www : pGameDirectory;
+    }
+
+    /// <summary>MV's engine files, in load order (the same order as MZ's).</summary>
+    private static readonly string[] MvEngineFileNames =
+    {
+        "rpg_core.js",
+        "rpg_managers.js",
+        "rpg_objects.js",
+        "rpg_scenes.js",
+        "rpg_sprites.js",
+        "rpg_windows.js",
+    };
+
+    /// <summary>
+    /// The engine files of whichever generation the project is: MZ when
+    /// <c>rmmz_core.js</c> exists, MV when <c>rpg_core.js</c> does.
+    /// </summary>
+    private static string[] EngineFileNamesFor(string pJsFolder) =>
+        !File.Exists(Path.Combine(pJsFolder, "rmmz_core.js"))
+            && File.Exists(Path.Combine(pJsFolder, "rpg_core.js"))
+            ? MvEngineFileNames
+            : EngineFileNames;
+
     private static void LadeDaten(Engine pEngine, string pGameDirectory)
     {
+        pGameDirectory = ResolveRoot(pGameDirectory);
         var paare = new (string Global, string Datei)[]
         {
             ("$dataSystem", "System.json"),
@@ -388,6 +426,7 @@ public sealed class MzPluginHost
         Engine pEngine, string pGameDirectory,
         List<string> pOk, List<(string, string)> pFehler)
     {
+        pGameDirectory = ResolveRoot(pGameDirectory);
         var pluginsPfad = Path.Combine(pGameDirectory, "js", "plugins.js");
         if (!File.Exists(pluginsPfad))
         {
