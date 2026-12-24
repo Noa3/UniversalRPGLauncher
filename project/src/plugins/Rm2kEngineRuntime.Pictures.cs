@@ -29,12 +29,18 @@ public sealed partial class Rm2kEngineRuntime
         if (_pictureCache.TryGetValue(key, out var cached)) return cached;
         (int, int, byte[])? result = null;
         var root = ResolveGameDirectory();
-        var dir = root == null ? null : Directory.EnumerateDirectories(root).FirstOrDefault(d => Path.GetFileName(d).Equals("Picture", StringComparison.OrdinalIgnoreCase));
-        if (dir != null)
+        string? dir = null, file = null;
+        foreach (var r in root == null ? Array.Empty<string>() : UniversalRPG.Rtp.Rm2kRtp.Roots(root))
         {
-            var file = Directory.EnumerateFiles(dir).FirstOrDefault(f =>
+            dir = Directory.EnumerateDirectories(r).FirstOrDefault(d => Path.GetFileName(d).Equals("Picture", StringComparison.OrdinalIgnoreCase));
+            if (dir == null) continue;
+            file = Directory.EnumerateFiles(dir).FirstOrDefault(f =>
                 Path.GetFileNameWithoutExtension(f).Equals(pName, StringComparison.OrdinalIgnoreCase)
                 && Path.GetExtension(f).ToLowerInvariant() is ".png" or ".bmp");
+            if (file != null) break;
+        }
+        if (dir != null)
+        {
             if (file != null)
             {
                 try

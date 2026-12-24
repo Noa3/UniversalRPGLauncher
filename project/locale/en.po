@@ -244,7 +244,7 @@ msgid "RTP_DIALOG_TITLE"
 msgstr "This game needs a runtime package"
 
 msgid "RTP_DIALOG_BODY"
-msgstr "{game} was made with {engine} and needs the {rtp} runtime. It is {size} and comes from the official RPG Maker site."
+msgstr "{game} was made with {engine} and needs the {rtp} runtime. It is {size} and comes from the official RPG Maker site. Without it, maps may stay black or the game may stop with a missing-file message."
 
 msgid "RTP_DIALOG_DOWNLOAD"
 msgstr "Download and unpack"
@@ -469,3 +469,6 @@ msgstr "Saves exported."
 msgid "SAVES_IMPORTED"
 msgstr "Imported {count} save slot(s)."
 
+
+msgid "RTP_STILL_MISSING"
+msgstr "Started without the runtime package: missing pictures, maps or sounds are expected. Use Start game again and choose \"Download and unpack\" to fetch it."

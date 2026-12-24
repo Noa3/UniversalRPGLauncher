@@ -391,3 +391,6 @@ msgstr "Partidas exportadas."
 msgid "SAVES_IMPORTED"
 msgstr "Se importaron {count} ranura(s)."
 
+
+msgid "RTP_STILL_MISSING"
+msgstr "Started without the runtime package: missing pictures, maps or sounds are expected. Use Start game again and choose Download and unpack to fetch it."

@@ -100,6 +100,16 @@ public static class RtpPruefer
 
         var nennung = pNennung.Trim();
 
+        // The names games write in their Game.ini (RTP1=Standard, RTP=RPGVX, RTP=RPGVXAce)
+        // are not the keys of the archive table.
+        nennung = nennung.ToLowerInvariant() switch
+        {
+            "standard" => "rmxp",
+            "rpgvx" => "rmvx",
+            "rpgvxace" => "rmvxace",
+            _ => nennung,
+        };
+
         if (!RtpArchivFakten.Alle().TryGetValue(nennung, out var fakt))
         {
             return new Ergebnis

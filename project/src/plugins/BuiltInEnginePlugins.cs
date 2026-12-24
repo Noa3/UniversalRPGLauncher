@@ -355,7 +355,9 @@ public abstract class LcfPlugin : BuiltInEnginePlugin
             evidence.Add("RPG_RT.ini [RPG_RT] section");
             score += 40;
         }
-        return Match(snapshot, score, "LCF database/map-tree signatures matched.", evidence, IniValue(snapshot, "GameTitle"));
+        // A game that does not carry the runtime package itself (FullPackageFlag is not 1) needs the RTP.
+        var rtp = IniValue(snapshot, "FullPackageFlag").Trim() == "1" ? "" : Generation;
+        return Match(snapshot, score, "LCF database/map-tree signatures matched.", evidence, IniValue(snapshot, "GameTitle"), null, rtp);
     }
 }
 

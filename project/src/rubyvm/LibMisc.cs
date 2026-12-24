@@ -248,6 +248,7 @@ public sealed partial class Interp
             return (RClass)cur!;
         }
         object? Reg(object? o) { objs.Add(o); return o; }
+        public int Consumed => p;
         public object? Read()
         {
             var v = Read0(null);
@@ -355,7 +356,7 @@ public sealed partial class Interp
         var M = NewBuiltinClass("Marshal", null, true);
         M.Consts["MAJOR_VERSION"] = 4L; M.Consts["MINOR_VERSION"] = 8L;
         DefS(M, "dump", -1, (it, self, a, b) => { var w = new MarshalWriter(it); w.Write(a[0]); var s = RString.FromBytes(w.B.ToArray(), true); if (a.Length > 1 && a[1] is not long) { it.Send(a[1], "write", s); return a[1]; } return s; });
-        DefS(M, "load", -1, (it, self, a, b) => { RString s; if (a[0] is RString rs) s = rs; else if (it.RespondTo(a[0], "read")) s = (RString)it.Send(a[0], "read")!; else throw it.TypeError("instance of IO needed"); var proc = a.Length > 1 ? a[1] as RProc : null; return new MarshalReader(it, s.ToBytes(), proc).Read(); });
+        DefS(M, "load", -1, (it, self, a, b) => { RString s; if (a[0] is RString rs) s = rs; else if (it.RespondTo(a[0], "read")) s = it.Send(a[0], "read", (long)int.MaxValue) as RString ?? throw it.ArgError("marshal data too short"); else throw it.TypeError("instance of IO needed"); var proc = a.Length > 1 ? a[1] as RProc : null; if (a[0] is RString) return new MarshalReader(it, s.ToBytes(), proc).Read(); var bytesRead = s.ToBytes(); var start = it.RespondTo(a[0], "pos") && it.RespondTo(a[0], "seek") && it.Send(a[0], "pos") is long endPos ? endPos - bytesRead.Length : (long?)null; var rd = new MarshalReader(it, bytesRead, proc); var val = rd.Read(); if (start.HasValue) it.Send(a[0], "seek", start.Value + rd.Consumed); return val; });
         Alias(SingletonOf(M), "restore", "load");
     }
 

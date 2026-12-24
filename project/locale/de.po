@@ -250,7 +250,7 @@ msgid "RTP_DIALOG_TITLE"
 msgstr "Dieses Spiel braucht ein Laufzeitpaket"
 
 msgid "RTP_DIALOG_BODY"
-msgstr "{game} wurde mit {engine} erstellt und braucht die Laufzeit {rtp}. Sie ist {size} gross und kommt von der offiziellen RPG-Maker-Seite."
+msgstr "{game} wurde mit {engine} erstellt und braucht die Laufzeit {rtp}. Sie ist {size} gross und kommt von der offiziellen RPG-Maker-Seite. Ohne sie bleiben Karten eventuell schwarz, oder das Spiel bricht mit einer Meldung über fehlende Dateien ab."
 
 msgid "RTP_DIALOG_DOWNLOAD"
 msgstr "Herunterladen und entpacken"
@@ -469,3 +469,6 @@ msgstr "Spielstände exportiert."
 msgid "SAVES_IMPORTED"
 msgstr "{count} Spielstand-Platz/Plätze importiert."
 
+
+msgid "RTP_STILL_MISSING"
+msgstr "Ohne Laufzeitpaket gestartet: fehlende Bilder, Karten oder Töne sind zu erwarten. Mit \"Spiel starten\" erneut starten und \"Herunterladen und entpacken\" wählen."

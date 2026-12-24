@@ -390,3 +390,6 @@ msgstr "セーブデータを書き出しました。"
 msgid "SAVES_IMPORTED"
 msgstr "{count} 個のスロットを読み込みました。"
 
+
+msgid "RTP_STILL_MISSING"
+msgstr "Started without the runtime package: missing pictures, maps or sounds are expected. Use Start game again and choose Download and unpack to fetch it."

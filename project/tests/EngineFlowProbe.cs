@@ -107,6 +107,15 @@ public partial class EngineFlowProbe : Node
                     foreach (var pp in rt.Facts.Screen.Pictures) GD.Print($"MZ PIC {pp.Key}: {pp.Value.Name} origin={pp.Value.Origin} x={pp.Value.X} y={pp.Value.Y} sc={pp.Value.ScaleX}/{pp.Value.ScaleY} op={pp.Value.Opacity} sheet={(rt.PictureSheet(pp.Value.Name) != null)}");
                     foreach (var pe in rt.PluginReport) GD.Print("MZ PLUGIN: " + pe);
                 }
+                else if (s == "mzsave" || s == "mzload" || s == "mzmenu")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = (UniversalRPG.Plugins.MzEngineRuntime)l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)!;
+                    if (s == "mzsave") GD.Print("MZ SAVE: " + rt.Speichern(1) + " problem='" + rt.SaveProblem + "'");
+                    else if (s == "mzload") GD.Print("MZ LOAD: " + rt.Laden(1) + " problem='" + rt.SaveProblem + "' map=" + rt.CurrentMapId);
+                    else { rt.OpenMenu(); GD.Print("MZ MENU: " + string.Join(",", rt.MenuCommands) + " visible=" + rt.MenuVisible); }
+                    await Frames(10);
+                }
                 else if (s == "rm2kko")
                 {
                     var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;

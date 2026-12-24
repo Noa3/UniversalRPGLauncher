@@ -133,6 +133,8 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
 
     public PluginOperationResult Initialize(EnginePluginRuntimeContext pContext)
     {
+        UniversalRPG.Rtp.Rm2kRtp.CurrentGeneration = _game.Generation;
+        UniversalRPG.Rtp.Rm2kRtp.CurrentGeneration = _game.Generation;
         if (State != PluginRuntimeState.Created)
         {
             return Fail(PluginErrorCode.InvalidLifecycleTransition, "RM2K runtime was already initialized.", "initialize");
@@ -1681,7 +1683,12 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
         // Datenbank und nennt keine Endung, -- **und in keinem der
         // drei Spiele existiert ein Name in beiden Formen**, --
         // **also ist die Suche eindeutig, sobald man beide versucht.**
-        var chipsetPath = FindChipset(root, _chipsetName);
+        string? chipsetPath = null;
+        foreach (var chipRoot in UniversalRPG.Rtp.Rm2kRtp.Roots(root))
+        {
+            chipsetPath = FindChipset(chipRoot, _chipsetName);
+            if (chipsetPath != null) break;
+        }
         if (chipsetPath == null)
         {
             RenderDiagnostic =
@@ -3102,6 +3109,11 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
         foreach (var ext in new[] { ".png", ".bmp" })
         {
             var path = Path.Combine(root, "Title", TitleImageName + ext);
+            foreach (var rtpRoot in UniversalRPG.Rtp.Rm2kRtp.Roots(root))
+            {
+                path = Path.Combine(rtpRoot, "Title", TitleImageName + ext);
+                if (File.Exists(path)) break;
+            }
             if (!File.Exists(path))
             {
                 continue;
@@ -3168,6 +3180,11 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
         foreach (var ext in new[] { ".png", ".bmp" })
         {
             var path = Path.Combine(root, "Title", GameoverImageName + ext);
+            foreach (var rtpRoot in UniversalRPG.Rtp.Rm2kRtp.Roots(root))
+            {
+                path = Path.Combine(rtpRoot, "Title", GameoverImageName + ext);
+                if (File.Exists(path)) break;
+            }
             if (!File.Exists(path))
             {
                 continue;
@@ -5280,6 +5297,11 @@ ReadString(entry, "name", v => werte.Name = v);
                 continue;
             }
             var path = Path.Combine(root, "CharSet", name + ".png");
+            foreach (var rtpRoot in UniversalRPG.Rtp.Rm2kRtp.Roots(root))
+            {
+                path = Path.Combine(rtpRoot, "CharSet", name + ".png");
+                if (File.Exists(path)) break;
+            }
             if (!File.Exists(path))
             {
                 Simulation.AddDiagnostic($"RM2K charset '{name}.png' is missing from CharSet.");

@@ -1072,6 +1072,8 @@ _mzAudio = new MzAudioOutput();
 		return false;
 	}
 
+	private string _rtpHint = "";
+
 	private void ApplyRenderFrameRate(int pFramesPerSecond)
 	{
 		if (pFramesPerSecond <= 0 || _appliedRenderFps == pFramesPerSecond) return;
@@ -1139,7 +1141,8 @@ _mzAudio = new MzAudioOutput();
 			_mapPreview.SetRenderedMap(null);
 			return;
 		}
-		_status.Text = $"Runtime running: {_launcher.ActiveRuntime?.GetType().Name}";
+		_status.Text = $"Runtime running: {_launcher.ActiveRuntime?.GetType().Name}"
+			+ (_rtpHint.Length > 0 ? "\n" + _rtpHint : "");
 		_mapPreview.SetMapData(null);
 		_mapPreview.SetFramebuffer(null);
 		_mapPreview.SetRenderedMap(null);
@@ -1738,6 +1741,8 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 			if (_launcher.ActiveRuntimeState == PluginRuntimeState.Running) BeginPlaySession(game);
 			foreach (var diagnostic in result.Diagnostics)
 				_status.Text += $"\n[{diagnostic.Severity}/{diagnostic.Code}] {diagnostic.Message}";
+			_rtpHint = RtpPruefer.Pruefe(game.Detection.RtpDependency).Fehlt ? Tr("RTP_STILL_MISSING") : "";
+			if (_rtpHint.Length > 0) _status.Text += "\n" + _rtpHint;
 
 			// **Und der verwaltete Speicherort wird gesetzt**, -- **denn ein
 			// Spiel, das in den Import-Ordner schreibt, aendert Daten, die

@@ -390,3 +390,6 @@ msgstr "存档已导出。"
 msgid "SAVES_IMPORTED"
 msgstr "已导入 {count} 个存档位。"
 
+
+msgid "RTP_STILL_MISSING"
+msgstr "Started without the runtime package: missing pictures, maps or sounds are expected. Use Start game again and choose Download and unpack to fetch it."

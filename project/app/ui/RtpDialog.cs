@@ -61,6 +61,8 @@ public static class RtpDialog
 	public static async System.Threading.Tasks.Task<Antwort> Fragen(
 		Node pParent, GameLibrary.GameEntry pSpiel, RtpPruefer.Ergebnis pBedarf)
 	{
+		// Test hook for scripted runs: answer without showing the dialog.
+		if (System.Environment.GetEnvironmentVariable("URPG_RTP_ANSWER") == "without") return Antwort.Trotzdem;
 		var gewaehlt = Antwort.Abbrechen;
 		var dialog = new ConfirmationDialog();
 		dialog.Title = Tr("RTP_DIALOG_TITLE");
@@ -72,20 +74,20 @@ public static class RtpDialog
 		// nicht  der  Abbruch.** --
 		// **Und ein Spiel kann RTP-unabhaengig  sein,  selbst  wenn
 		// seine  `Game.ini`  ein  RTP  nennt.**
-		var ohne = new Button();
-		ohne.Text = Tr("RTP_DIALOG_START_WITHOUT");
-		ohne.Pressed += () =>
+		dialog.AddButton(Tr("RTP_DIALOG_START_WITHOUT"), false, "without");
+		dialog.CustomAction += pAction =>
 		{
-			dialog.Hide();
+			if (pAction.ToString() != "without") return;
 			gewaehlt = Antwort.Trotzdem;
+			dialog.Hide();
 		};
-		dialog.AddChild(ohne);
+		dialog.DialogAutowrap = true;
 
 		dialog.Confirmed += () => gewaehlt = Antwort.Laden;
 		dialog.Canceled += () => gewaehlt = Antwort.Abbrechen;
 
 		pParent.AddChild(dialog);
-		dialog.PopupCentered(new Vector2I(560, 260));
+		dialog.PopupCentered(new Vector2I(640, 300));
 
 		// **Und  gewartet  wird  wirklich,  bis  der  Benutzer
 		// entschieden  hat.** --
@@ -118,9 +120,19 @@ public static class RtpDialog
 		return Tr("RTP_DIALOG_BODY")
 			.Replace("{game}", pSpiel.Title)
 			.Replace("{engine}", pSpiel.Detection.GetEngineName())
-			.Replace("{rtp}", pBedarf.Nennung)
+			.Replace("{rtp}", FriendlyName(pBedarf.Nennung))
 			.Replace("{size}", groesse);
 	}
+
+	private static string FriendlyName(string pKey) => pKey switch
+	{
+		"rm2k" => "RPG Maker 2000 RTP",
+		"rm2k3" => "RPG Maker 2003 RTP",
+		"rmxp" => "RPG Maker XP RTP (Standard)",
+		"rmvx" => "RPG Maker VX RTP",
+		"rmvxace" => "RPG Maker VX Ace RTP",
+		_ => pKey,
+	};
 
 	private static string Tr(string pKey) =>
 		TranslationServer.Translate(pKey);

@@ -76,9 +76,19 @@ public sealed class Rm2kBattleArt
 
     private string? Find(string pFolder, string pName)
     {
+        foreach (var root in UniversalRPG.Rtp.Rm2kRtp.Roots(_root))
+        {
+            var found = FindIn(root, pFolder, pName);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static string? FindIn(string pRoot, string pFolder, string pName)
+    {
         // Folder names are matched without regard to case (Linux and Android).
         string? folder = null;
-        foreach (var dir in Directory.EnumerateDirectories(_root))
+        foreach (var dir in Directory.EnumerateDirectories(pRoot))
         {
             if (Path.GetFileName(dir).Equals(pFolder, StringComparison.OrdinalIgnoreCase))
             {

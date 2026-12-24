@@ -230,14 +230,18 @@ public partial class Rm2kAudioOutput : Node
                 extensionsToTry = new[] { ".wav", ".ogg", ".mp3" };
             }
 
-            foreach (var ext in extensionsToTry)
+            foreach (var audioRoot in UniversalRPG.Rtp.Rm2kRtp.Roots(_wurzel))
             {
-                var tryPath = System.IO.Path.Combine(_wurzel, _ordner[pIndex], name + ext);
-                if (System.IO.File.Exists(tryPath))
+                foreach (var ext in extensionsToTry)
                 {
-                    pfad = tryPath;
-                    break;
+                    var tryPath = System.IO.Path.Combine(audioRoot, _ordner[pIndex], name + ext);
+                    if (System.IO.File.Exists(tryPath))
+                    {
+                        pfad = tryPath;
+                        break;
+                    }
                 }
+                if (pfad != null) break;
             }
 
             if (pfad == null)

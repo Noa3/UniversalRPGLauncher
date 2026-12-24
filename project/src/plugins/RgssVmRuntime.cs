@@ -113,6 +113,17 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
             if (!Directory.Exists(_game.GameDirectory)) throw new DirectoryNotFoundException("Game directory not found: " + _game.GameDirectory);
             var archive = Directory.EnumerateFiles(_game.GameDirectory).FirstOrDefault(f => Path.GetExtension(f).Equals(_archiveExt, StringComparison.OrdinalIgnoreCase)
                 || (_gen == RgssGen.Vx && Path.GetExtension(f).Equals(".rgss2a", StringComparison.OrdinalIgnoreCase)));
+            if (RtpRoots.Count == 0)
+            {
+                var rtpKey = _short switch { "xp" => "rmxp", "vx" => "rmvx", _ => "rmvxace" };
+                var found = new List<string>();
+                foreach (var ort in UniversalRPG.Rtp.RtpAblage.Orte(rtpKey))
+                {
+                    var path = ort.StartsWith("user://", StringComparison.Ordinal) ? Godot.ProjectSettings.GlobalizePath(ort) : ort;
+                    if (Directory.Exists(path)) found.Add(path);
+                }
+                RtpRoots = found;
+            }
             _files = new RgssFileSystem(_game.GameDirectory, SaveDirectory, archive, RtpRoots);
             var scripts = _files.Read("Data/Scripts" + _scriptExt);
             if (scripts == null)
@@ -165,9 +176,28 @@ public sealed class RgssVmRuntime : IEngineRuntime, IRgssFrameSource, IRgssInput
         lock (_gate) _frame = new RgssRenderedFrame(buf, "");
         Interlocked.Increment(ref _frames);
         _world!.It.Steps = 0;
+        RunTestHook();
         _frameReady.Release();
         _resume.Wait(_cts.Token);
         _world.It.Steps = 0;
+    }
+
+    private int _hookDone;
+
+    /// <summary>Test hook for the flow probe: <c>URPG_RGSS_EVAL=frame:file.rb</c> runs a Ruby file once on the VM thread at that frame; its result lands in <see cref="Messages"/>.</summary>
+    private void RunTestHook()
+    {
+        var spec = Environment.GetEnvironmentVariable("URPG_RGSS_EVAL");
+        if (string.IsNullOrEmpty(spec) || _hookDone != 0) return;
+        var cut = spec.IndexOf(':');
+        if (cut < 1 || !int.TryParse(spec.AsSpan(0, cut), out var at) || _frames < at) return;
+        _hookDone = 1;
+        try
+        {
+            var r = _world!.It.Eval(File.ReadAllText(spec[(cut + 1)..]), "(hook)");
+            _world.Message("HOOK: " + (r is RString rs ? rs.Value : r?.ToString() ?? "nil"));
+        }
+        catch (Exception ex) { _world!.Message("HOOK failed: " + ex.Message); }
     }
 
     private static string Where(Interp pIt, RubyError pError)

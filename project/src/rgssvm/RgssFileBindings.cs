@@ -162,7 +162,7 @@ public static class RgssFileBindings
         {
             var pat = P(a[0]); var ix = pat.LastIndexOf('/'); var dir = ix < 0 ? "" : pat.Substring(0, ix); var fp = pat.Substring(ix + 1);
             var rx = new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(fp).Replace("\\*", ".*").Replace("\\?", ".") + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            var res = Entries(dir).Where(e => rx.IsMatch(e)).Select(e => (object?)new RString(dir.Length > 0 ? dir + "/" + e : e)).ToList();
+            var res = Entries(dir.Length == 0 ? "." : dir).Where(e => rx.IsMatch(e)).Select(e => (object?)new RString(dir.Length > 0 ? dir + "/" + e : e)).ToList();
             if (b != null) { foreach (var r in res) i.CallProcFull(b, new[] { r }, null); return null; }
             return new RArray(res);
         });

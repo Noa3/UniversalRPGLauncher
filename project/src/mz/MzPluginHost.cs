@@ -589,6 +589,7 @@ var Image = function () { this.width = 0; this.height = 0;
     this.addEventListener = function () {}; this.removeEventListener = function () {}; };
 var XMLHttpRequest = function () {
     this.open = function () {}; this.send = function () {}; this.abort = function () {};
+    this.overrideMimeType = function () {}; this.setRequestHeader = function () {};
     this.addEventListener = function () {}; this.removeEventListener = function () {};
 };
 var URL = { createObjectURL: function () { return ''; }, revokeObjectURL: function () {} };
