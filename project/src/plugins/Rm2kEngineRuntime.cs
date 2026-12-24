@@ -21,7 +21,7 @@ namespace UniversalRPG.Plugins;
 /// by the scheduler during Update(); unsupported commands remain data-only and
 /// diagnostic. Launching no longer requires the original RPG_RT executable.
 /// </summary>
-public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRuntimeDebugTools
+public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRuntimeDebugTools
 {
     private const int MaxGold = 999999;
     private readonly string _pluginId;
@@ -3403,6 +3403,11 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
             return true;
         }
 
+        if (HandleFieldMenuChoice(pSymbol))
+        {
+            return true;
+        }
+
         if (CurrentMenu == Rm2kMenuState.Save)
         {
             if (pSymbol.StartsWith("slot"))
@@ -3457,6 +3462,7 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     private void OpenItemMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Items", "Weapons", "Armors", "Key Items", "All" };
         _subMenuSymbols = new[] { "items", "weapons", "armors", "keyItems", "all" };
         CurrentMenu = Rm2kMenuState.Item;
@@ -3466,6 +3472,7 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     private void OpenSkillMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Skills" };
         _subMenuSymbols = new[] { "skills" };
         CurrentMenu = Rm2kMenuState.Skill;
@@ -3475,6 +3482,7 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     private void OpenEquipMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Equip", "Optimize", "Clear" };
         _subMenuSymbols = new[] { "equip", "optimize", "clear" };
         CurrentMenu = Rm2kMenuState.Equip;

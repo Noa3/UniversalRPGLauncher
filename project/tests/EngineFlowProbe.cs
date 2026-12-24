@@ -50,7 +50,29 @@ public partial class EngineFlowProbe : Node
                 {
                     var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
                     var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
-                    GD.Print(rt == null ? "RM2K INFO: no runtime" : $"RM2K INFO: titleName='{rt.TitleImageName}' titleVisible={rt.TitleVisible} problem='{rt.TitleProblem}' menu={rt.MenuVisible} commands=[{string.Join(",", rt.MenuCommands)}] titleCmds=[{string.Join(",", rt.TitleCommands)}] report='{rt.MenuReport}' pos=({rt.Simulation.MapX},{rt.Simulation.MapY}) map={rt.Simulation.MapId}");
+                    GD.Print(rt == null ? "RM2K INFO: no runtime" : $"RM2K INFO: titleName='{rt.TitleImageName}' titleVisible={rt.TitleVisible} problem='{rt.TitleProblem}' menu={rt.MenuVisible} commands=[{string.Join(",", rt.MenuCommands)}] titleCmds=[{string.Join(",", rt.TitleCommands)}] report='{rt.MenuReport}' pos=({rt.Simulation.MapX},{rt.Simulation.MapY}) map={rt.Simulation.MapId} hp={rt.Simulation.GetActorCurrentHp(1)} sp={rt.Simulation.GetActorCurrentSp(1)} weapon={rt.Simulation.GetEquipment(1, UniversalRPG.Rm2k.Simulation.GameSimulationState.EquipmentSlot.Weapon)} club={(rt.Simulation.ItemCounts.TryGetValue(17, out var c17) ? c17 : 0)} potion={(rt.Simulation.ItemCounts.TryGetValue(1, out var c1) ? c1 : 0)}");
+                }
+                else if (s == "rm2kgive")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = (UniversalRPG.Plugins.Rm2kEngineRuntime)l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)!;
+                    var sim = rt.Simulation; bool med = false, wpn = false, shield = false;
+                    foreach (var rawItem in sim.DatabaseData["items"].AsGodotArray())
+                    {
+                        var it = rawItem.AsGodotDictionary(); if (!it.ContainsKey("type")) continue;
+                        var t = it["type"].AsInt32(); var id = it["id"].AsInt32();
+                        if (t == 6 && !med && it.ContainsKey("recover_hp") && it["recover_hp"].AsInt32() > 0) { sim.ItemCounts[id] = 2; med = true; }
+                        if (t == 1 && !wpn) { sim.ItemCounts[id] = 2; wpn = true; }
+                        if (t == 2 && !shield) { sim.ItemCounts[id] = 1; shield = true; }
+                    }
+                    var hero = sim.PartyMemberIds[0]; sim.CurrentHp[hero] = 1;
+                    foreach (var rawSk in sim.DatabaseData["skills"].AsGodotArray())
+                    {
+                        var sk = rawSk.AsGodotDictionary();
+                        if (sk.ContainsKey("affect_hp") && sk["affect_hp"].AsInt32() != 0 && sk.ContainsKey("scope") && sk["scope"].AsInt32() >= 2 && sk.ContainsKey("type") && sk["type"].AsInt32() == 0)
+                        { sim.SkillsOf(hero).Add(sk["id"].AsInt32()); sim.CurrentSp[hero] = 99; break; }
+                    }
+                    GD.Print($"RM2K GIVE: items={string.Join(",", sim.ItemCounts.Select(e => e.Key + "x" + e.Value))} skills={string.Join(",", sim.SkillsOf(hero))} hero={hero}");
                 }
                 else if (s == "rm2kmidi") await Rm2kMidiCheck();
                 else if (s == "saves")

@@ -1060,7 +1060,7 @@ _mzAudio = new MzAudioOutput();
 		{
 			if (step != 0) pRuntime.MoveMenuCursor(step);
 			else if (pAction == Rm2kInputAction.Confirm) pRuntime.ChooseMenuCommand();
-			else if (pAction == Rm2kInputAction.Cancel) pRuntime.CloseMenu();
+			else if (pAction == Rm2kInputAction.Cancel) pRuntime.BackMenu();
 			return true;
 		}
 		if (pAction == Rm2kInputAction.Cancel && pRuntime.Simulation.WaitingFor == UniversalRPG.Rm2k.Simulation.GameSimulationState.WaitReason.None
@@ -1277,7 +1277,11 @@ _mzAudio = new MzAudioOutput();
 			if (rm2k.TitleVisible && rm2k.TitleCommands.Count > 0)
 				_gameScreen.SetCommandWindow(116, 156, 88, 16 * rm2k.TitleCommands.Count + 16, 16, rm2k.TitleCommands, rm2k.TitleIndex);
 			else if (rm2k.MenuVisible && rm2k.CurrentMenuCommandsForView.Count > 0)
-				_gameScreen.SetCommandWindow(0, 0, 88, 16 * rm2k.CurrentMenuCommandsForView.Count + 16, 16, rm2k.CurrentMenuCommandsForView, rm2k.CurrentMenuIndexForView);
+				{
+				var longest = 0;
+				foreach (var line in rm2k.CurrentMenuCommandsForView) longest = Math.Max(longest, line.Length);
+				_gameScreen.SetCommandWindow(0, 0, Math.Clamp(longest * 7 + 20, 88, 320), 16 * rm2k.CurrentMenuCommandsForView.Count + 16, 16, rm2k.CurrentMenuCommandsForView, rm2k.CurrentMenuIndexForView);
+			}
 			else
 				_gameScreen.SetCommandWindow(0, 0, 0, 0, 0, null, 0);
 
