@@ -34,6 +34,8 @@ public partial class Rm2kBattleView : Control
     private const int ZeilenHoehe = 22;
 
     private GameSimulationState? _zustand;
+    private Rm2kBattleArt? _art;
+    private string? _artRoot;
 
     /// <summary>And it takes the state.</summary>
     public void SetzeZustand(GameSimulationState? pZustand)
@@ -94,6 +96,7 @@ public partial class Rm2kBattleView : Control
             return;
         }
 
+        DrawField(_zustand, Size.X, Size.Y);
         var y = 24;
         // **Und  die  Beschriftung  ist  englisch  und  nicht
         //  uebersetzt** -- **und  das  ist  die  Konvention  der
@@ -265,38 +268,39 @@ public partial class Rm2kBattleView : Control
         var w = Size.X;
         var h = Size.Y;
         DrawRect(new Rect2(0, 0, w, h), new Color(0.06f, 0.07f, 0.16f, 0.92f));
-        var top = 12f;
-        var rowH = Math.Max(34f, (h - 150f) / Math.Max(4, st.TroopMembers.Count));
+        DrawField(st, w, h);
+        var top = 8f;
         for (var i = 0; i < st.TroopMembers.Count; i++)
         {
-            var y = top + i * rowH;
+            var y = top + i * 30f;
             var alive = st.CanMonsterAct(i);
-            DrawRect(new Rect2(16, y, 90, rowH - 6), alive ? new Color("7a3b3b") : new Color("3b3b3b"));
-            DrawString(font, new Vector2(22, y + 18), st.TroopMembers[i]["name"].AsString(),
-                HorizontalAlignment.Left, 80, 13, Colors.White);
-            DrawString(font, new Vector2(22, y + 34), $"{st.MonsterHp(i)}/{st.MonsterMaxHp(i)}",
-                HorizontalAlignment.Left, 80, 12, new Color("ffd0d0"));
-            DrawBar(new Rect2(112, y + 8, 60, 6), pBattle.GaugeOf(false, i), Rm2kBattleController.GaugeFull, new Color("e0a040"));
+            DrawRect(new Rect2(6, y, 118, 26), new Color(0f, 0f, 0.1f, 0.7f));
+            DrawString(font, new Vector2(10, y + 12), st.TroopMembers[i]["name"].AsString(),
+                HorizontalAlignment.Left, 108, 12, alive ? Colors.White : new Color("808080"));
+            DrawString(font, new Vector2(10, y + 24), $"{st.MonsterHp(i)}/{st.MonsterMaxHp(i)}",
+                HorizontalAlignment.Left, 60, 11, new Color("ffd0d0"));
+            DrawBar(new Rect2(66, y + 17, 52, 5), pBattle.GaugeOf(false, i), Rm2kBattleController.GaugeFull, new Color("e0a040"));
         }
 
         for (var i = 0; i < st.PartyMemberIds.Count; i++)
         {
             var id = st.PartyMemberIds[i];
-            var y = top + i * 54f;
-            var x = w - 190f;
+            var rowH = 44f;
+            var y = h - 14f - (st.PartyMemberIds.Count - i) * rowH;
+            var x = w - 186f;
             var choosing = pBattle.CurrentStage is Rm2kBattleController.Stage.Command
                 or Rm2kBattleController.Stage.SkillList or Rm2kBattleController.Stage.ItemList
                 or Rm2kBattleController.Stage.Target;
-            DrawRect(new Rect2(x, y, 176, 48), choosing && i == pBattle.HeroSlot ? new Color("4a7aa8") : new Color("2c3a52"));
+            DrawRect(new Rect2(x, y, 178, rowH - 4), choosing && i == pBattle.HeroSlot ? new Color("4a7aa8") : new Color(0.1f, 0.14f, 0.3f, 0.85f));
             var v = st.GetOrCreateActorValues(id);
             var name = st.GetActorName(id);
-            DrawString(font, new Vector2(x + 6, y + 15), name.Length > 0 ? name : "Hero " + id,
-                HorizontalAlignment.Left, 80, 13, Colors.White);
-            DrawString(font, new Vector2(x + 6, y + 31), $"HP {st.GetActorCurrentHp(id)}/{v.BaseMaxHp}",
-                HorizontalAlignment.Left, 100, 12, new Color("d8f0ff"));
-            DrawString(font, new Vector2(x + 90, y + 31), $"SP {st.GetActorCurrentSp(id)}/{v.BaseMaxSp}",
-                HorizontalAlignment.Left, 80, 12, new Color("b8d8ff"));
-            DrawBar(new Rect2(x + 6, y + 38, 164, 6), pBattle.GaugeOf(true, i), Rm2kBattleController.GaugeFull, new Color("60c0ff"));
+            DrawString(font, new Vector2(x + 6, y + 13), name.Length > 0 ? name : "Hero " + id,
+                HorizontalAlignment.Left, 80, 12, Colors.White);
+            DrawString(font, new Vector2(x + 6, y + 27), $"HP {st.GetActorCurrentHp(id)}/{v.BaseMaxHp}",
+                HorizontalAlignment.Left, 100, 11, new Color("d8f0ff"));
+            DrawString(font, new Vector2(x + 92, y + 27), $"SP {st.GetActorCurrentSp(id)}/{v.BaseMaxSp}",
+                HorizontalAlignment.Left, 80, 11, new Color("b8d8ff"));
+            DrawBar(new Rect2(x + 6, y + 32, 164, 5), pBattle.GaugeOf(true, i), Rm2kBattleController.GaugeFull, new Color("60c0ff"));
         }
 
         var menuTop = h - 118f;
@@ -327,10 +331,86 @@ public partial class Rm2kBattleView : Control
         }
 
         var log = pBattle.Log;
-        for (var i = Math.Max(0, log.Count - 4); i < log.Count; i++)
+        var first = Math.Max(0, log.Count - 4);
+        DrawRect(new Rect2(164, menuTop, Math.Max(40f, w - 360f), 110), new Color(0f, 0f, 0.1f, 0.6f));
+        for (var i = first; i < log.Count; i++)
         {
-            DrawString(font, new Vector2(170, menuTop + 20 + (i - Math.Max(0, log.Count - 4)) * 20), log[i],
-                HorizontalAlignment.Left, w - 180, 13, new Color("d0d0e0"));
+            DrawString(font, new Vector2(170, menuTop + 20 + (i - first) * 20), log[i],
+                HorizontalAlignment.Left, Math.Max(40f, w - 370f), 12, new Color("d0d0e0"));
+        }
+    }
+
+    /// <summary>
+    /// The battlefield: backdrop, enemy pictures at their troop positions and,
+    /// for the gauge battle, the heroes at their battle positions. The field is
+    /// 320x240 and scaled to the view. A missing picture is a labelled block.
+    /// </summary>
+    private void DrawField(GameSimulationState pState, float pW, float pH)
+    {
+        if (_artRoot != pState.GameRoot)
+        {
+            _artRoot = pState.GameRoot;
+            _art = string.IsNullOrEmpty(_artRoot) ? null : new Rm2kBattleArt(_artRoot);
+        }
+
+        var scale = Math.Min(pW / 320f, pH / 240f);
+        var font = ThemeDB.FallbackFont;
+        var back = _art?.Backdrop(pState.BattleBackground);
+        if (back != null)
+        {
+            DrawTextureRect(back, new Rect2(0, 0, 320 * scale, 240 * scale), false);
+        }
+
+        for (var i = 0; i < pState.TroopMembers.Count; i++)
+        {
+            var m = pState.TroopMembers[i];
+            if (m.ContainsKey("invisible") && (bool)m["invisible"])
+            {
+                continue;
+            }
+
+            var x = m.ContainsKey("x") ? m["x"].AsInt32() : 60;
+            var y = m.ContainsKey("y") ? m["y"].AsInt32() : 80 + i * 30;
+            var tex = _art?.Monster(m.ContainsKey("battler_name") ? m["battler_name"].AsString() : "");
+            var alive = pState.CanMonsterAct(i);
+            if (tex != null)
+            {
+                // Troop positions are the picture's bottom centre.
+                var size = tex.GetSize() * scale;
+                DrawTextureRect(tex, new Rect2(x * scale - size.X / 2, y * scale - size.Y, size.X, size.Y), false,
+                    alive ? Colors.White : new Color(1, 1, 1, 0.25f));
+            }
+            else
+            {
+                var r = new Rect2(x * scale - 24 * scale, y * scale - 40 * scale, 48 * scale, 40 * scale);
+                DrawRect(r, alive ? new Color("7a3b3b") : new Color("3b3b3b"));
+                DrawString(font, r.Position + new Vector2(2, 14), m["name"].AsString(),
+                    HorizontalAlignment.Left, r.Size.X - 4, 11, Colors.White);
+            }
+        }
+
+        if (pState.ActiveBattle is not { Gauge: true })
+        {
+            return;
+        }
+
+        for (var i = 0; i < pState.PartyMemberIds.Count; i++)
+        {
+            var id = pState.PartyMemberIds[i];
+            var values = pState.GetOrCreateActorValues(id);
+            var x = 230 + i % 2 * 20;
+            var y = 90 + i * 28;
+            var frame = _art?.CharFrame(values.SpriteName, values.SpriteIndex, 1); // facing left
+            var dead = pState.GetActorCurrentHp(id) <= 0;
+            if (frame != null)
+            {
+                DrawTextureRect(frame, new Rect2(x * scale - 12 * scale, y * scale - 32 * scale, 24 * scale, 32 * scale),
+                    false, dead ? new Color(1, 1, 1, 0.35f) : Colors.White);
+            }
+            else
+            {
+                DrawRect(new Rect2(x * scale - 12 * scale, y * scale - 32 * scale, 24 * scale, 32 * scale), new Color("3b5a7a"));
+            }
         }
     }
 

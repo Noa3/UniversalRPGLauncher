@@ -31,3 +31,10 @@ TestGame databases (see `EASYRPG_PROVENANCE.md`). Code: `project/src/rm2k/simula
 | 22 | Gauge battle | bars fill by `10 + agility` per frame up to 3000, bars wait while a menu is open, a turn is one action per living hero, actions pause 24 frames | pace and wait/active mode |
 | 23 | Gauge detection | battle type 2 in the 2003 battle command settings | games that switch at run time |
 | 24 | Battler pictures | not drawn; blocks with names are shown | looks |
+
+## Battle pictures (M5)
+
+- Backdrop (`Backdrop/<name>`), enemy pictures (`Monster/<battler_name>`) at the troop position and, in the gauge battle, hero figures are drawn from the game's own files. A missing file falls back to a labelled block.
+- Enemy position is taken as the picture's bottom centre; the 320x240 field is scaled to the view. Not verified against a real game.
+- Hero figures use the map charset (facing left, middle frame) at a fixed spot. The battle charset (`BattleCharSet`, battler animation chunk 0x20 of the LDB) is not decoded yet, and neither are actor battle_x/battle_y. Battle animations are not drawn.
+- Tested only with generated pictures (probe `tests/BattleViewProbe.cs`).

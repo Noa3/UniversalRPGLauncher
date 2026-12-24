@@ -193,6 +193,7 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         // **And before, the host read them only for sprite names** -- not for their
         // values -- and the menu therefore showed a hero with no values at all.
         ReadActorValues(database.Data);
+        Simulation.GameRoot = ResolveGameDirectory();
 
         // **And the party comes from the bank's system chunk.**
         ReadStartParty(database.Data);
