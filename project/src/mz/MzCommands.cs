@@ -2065,7 +2065,7 @@ public static class MzCommands
                     _ => (int)MzBattleResult.Lose,
                 };
 
-                if (!pFacts.InBattle)
+                if (pFacts.Kampf.Ausgang == null)
                 {
                     pFacts.Notices.Add(
                         $"{pCommand.Code} was asked for outside a battle, "
@@ -3863,6 +3863,8 @@ case MzCommandTable.ChangeExp:
                         At(pCommand, 1),
                         Flag(pCommand, 2),
                         Flag(pCommand, 3))));
+                // Scene_Battle is pushed: the page waits until the battle is over.
+                pInterpreter.WaitFor(MzWaitMode.Battle);
                 return true;
             }
 

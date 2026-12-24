@@ -2124,6 +2124,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         PaintedMap = pixel;
         TitleVisible = true;
         TitleIndex = 0;
+        PlayTitleMusic();
         return true;
     }
 
@@ -2221,12 +2222,14 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         }
 
         TitleVisible = false;
+        Facts.Screen.Play(Facts.Screen.Bgm, "", 90, 100, 0);
         if (!Maps.ContainsKey(_startMapId))
         {
             return false;
         }
 
         CurrentMapId = _startMapId;
+        SetupStartingParty();
         Repaint();
 
         // **Und die automatischen Seiten laufen, sobald die Karte steht.**
@@ -2237,6 +2240,18 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
             AutorunProblem = autorun;
         }
         return true;
+    }
+
+    /// <summary>Scene_Title plays System.json's titleBgm.</summary>
+    private void PlayTitleMusic()
+    {
+        var bgm = ReadData("System.json")?.Root.Member("titleBgm");
+        var name = bgm?.Member("name")?.StringOr("") ?? "";
+        Facts.Screen.Play(
+            Facts.Screen.Bgm, name,
+            bgm?.Member("volume")?.IntOr(90) ?? 90,
+            bgm?.Member("pitch")?.IntOr(100) ?? 100,
+            bgm?.Member("pan")?.IntOr(0) ?? 0);
     }
 
     /// <summary>
@@ -2383,6 +2398,13 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
     /// </remarks>
     public bool Repaint()
     {
+        if (BattleActive)
+        {
+            // A battle owns the picture; the map comes back when it ends.
+            PaintBattle();
+            return true;
+        }
+
         PaintedMap = null;
         PaintReason = "";
         if (!Maps.TryGetValue(CurrentMapId, out var karte))
@@ -4055,6 +4077,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
             MzWaitMode.Animation =>
                 !AnimationLaeuft(pInterpretierer.AnimationCharacterId),
             MzWaitMode.Choice => ChoiceAnswered(pInterpretierer),
+            MzWaitMode.Battle => !Facts.InBattle,
             _ => WaitBeantwortet(pModus),
         };
     }
@@ -4942,72 +4965,12 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         // **Und der Kampf laeuft, wenn die Partei in einem ist.**
         if (Facts.InBattle)
         {
-            // Initialize battle runner if not yet loaded
-            if (_battleRunner == null)
-            {
-                _battleRunner = new MzBattleRunner(Facts, _game.GameDirectory);
-                var troopsPath = DataPfad("Troops.json");
-                if (troopsPath.Length > 0)
-                {
-                    try
-                    {
-                        var troopsData = MzDataFile.Read("data/Troops.json", File.ReadAllBytes(troopsPath));
-                        // **And a page that cannot be read names its reason.**
-                        // The reason was discarded here, so a battle whose page
-                        // failed to load ran no command and nothing said why.
-                        //
-                        // **And the battle is deliberately NOT ended here.**
-                        // Ending it changes where a parallel page stops on a
-                        // map change -- measured: `TestMvParallelPageDepth`
-                        // moved from index 440 to 445 and ran on into the next
-                        // map. That is a behaviour question about the transfer
-                        // command and needs its own measurement, so this stays
-                        // a diagnostic and nothing else.
-                        if (!_battleRunner.Lade(troopsData, Facts.BattleTroop, out var warum))
-                        {
-                            BattleProblem = $"troop {Facts.BattleTroop}: {warum}";
-                        }
-                    }
-                    catch (MzDataException ausnahme)
-                    {
-                        // If troops data can't be loaded, battle ends
-                        BattleProblem = $"Troops.json could not be read: {ausnahme.Message}";
-                        Facts.EndBattle(true);
-                    }
-                }
-                else
-                {
-                    // **And a project without the file cannot run its page at
-                    // all**, which the run has to be able to say.
-                    BattleProblem = "this project has no data/Troops.json, so no troop page can be read";
-                }
-            }
-
-            // Process one frame of battle
-            if (_battleRunner != null && _battleRunner.Laeuft)
-            {
-                var battleContinues = _battleRunner.Schritt();
-                if (!battleContinues)
-                {
-                    // Battle page finished - determine outcome from battle result
-                    var result = Facts.Kampf.Ausgang;
-                    bool lost = result == MzBattleResult.Lose;
-                    bool escaped = result == MzBattleResult.Escape;
-                    Facts.EndBattle(lost);
-
-                    // Clean up battle runner
-                    _battleRunner = null;
-                    wechselt++;
-                }
-                else
-                {
-                    wechselt++;
-                }
-            }
+            RunBattleFrame();
+            wechselt++;
         }
 
         Frames++;
-        if (wechselt > 0 && PaintedMap != null)
+        if (wechselt > 0 && PaintedMap != null && !BattleActive)
         {
             PaintFigures(PaintedMap);
         }
@@ -6713,6 +6676,11 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
             }
         }
 
+        if (BattleActive)
+        {
+            return SubmitBattleInput(pAction);
+        }
+
         // **And an open menu takes the keys.**
         //
         // **Und das ist der neunte Fall dieser Art, und der erste, der aus
@@ -6899,7 +6867,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         // **Und der Held wird sofort neu gezeichnet, nicht erst beim
         // naechsten Takt der Laufzeit** -- `Update` malt die Figuren nur,
         // wenn die Laufuhr feuert, und eine Taste erzeugt keine Route.
-        if (PaintedMap != null)
+        if (PaintedMap != null && !BattleActive)
         {
             PaintFigures(PaintedMap);
         }
@@ -7177,7 +7145,7 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
         if (fort > 0)
         {
             Repaint();
-            if (PaintedMap != null)
+            if (PaintedMap != null && !BattleActive)
             {
                 PaintFigures(PaintedMap);
             }
@@ -7683,9 +7651,9 @@ public sealed partial class MzEngineRuntime : IEngineRuntime
 
     public string EncryptionKey()
     {
-        var pfad = Path.Combine(
-            _game.GameDirectory, "data", "System.json");
-        if (!File.Exists(pfad))
+        // MV keeps its data under www/data, which DataPfad also looks in.
+        var pfad = DataPfad("System.json");
+        if (pfad.Length == 0)
         {
             return "";
         }

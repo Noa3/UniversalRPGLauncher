@@ -186,6 +186,9 @@ public sealed class MzBattle
     /// wrong.</strong>
     /// </remarks>
 
+    /// <summary>Forgets the last battle's outcome, as a new battle starts.</summary>
+    public void Neustart() => Ausgang = null;
+
     /// <summary>
     /// <c>BattleManager.endBattle(result)</c> and its callback, and the
     /// three numbers are the enum's.

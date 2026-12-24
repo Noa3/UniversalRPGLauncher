@@ -48,7 +48,21 @@ public partial class MvPlayProbe : Node
             Invoke("LaunchSelectedGame");
             await Frames(240);
             await Capture("01_title");
+            GD.Print("AUDIO bgm channel playing: " + Field<MzAudioOutput>("_mzAudio").Traegt(0));
             await Press(Key.Enter, 60); await Capture("02_map");
+            if (System.Environment.GetEnvironmentVariable("URPG_PLAY_BATTLE") == "1")
+            {
+                await Press(Key.Up, 40); await Press(Key.Up, 40);
+                await Press(Key.Enter, 30); await Press(Key.Enter, 30);
+                await Press(Key.Enter, 40); await Capture("b1_battle_start");
+                await Press(Key.Enter, 20); await Capture("b2_target");
+                await Press(Key.Enter, 20); await Capture("b3_log");
+                for (var i = 0; i < 12; i++) { await Press(Key.Enter, 15); if (i == 1) await Capture("b4_round2"); }
+                await Frames(60); await Capture("b5_after_battle");
+                GD.Print("battle probe finished");
+                GetTree().Quit(0);
+                return;
+            }
             await Press(Key.Up, 40); await Press(Key.Up, 40); await Capture("03_next_to_elder");
             await Press(Key.Enter, 30); await Capture("04_message");
             await Press(Key.Enter, 30); await Capture("05_choice");

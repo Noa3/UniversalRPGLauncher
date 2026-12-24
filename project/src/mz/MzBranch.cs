@@ -989,6 +989,7 @@ public sealed class MzBranchFacts
     public string StartBattle(int pTroop, bool pCanEscape, bool pCanLose)
     {
         InBattle = true;
+        Kampf.Neustart();
         BattleTroop = pTroop;
         BattleCanEscape = pCanEscape;
         BattleCanLose = pCanLose;

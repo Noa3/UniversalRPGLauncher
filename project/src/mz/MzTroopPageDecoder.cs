@@ -83,7 +83,11 @@ public static class MzTroopPageDecoder
             return false;
         }
 
-        var troopsMember = pBank.Root.Member("troops");
+        // The engine's Troops.json is a bare array (index = troop id); an
+        // object with a "troops" member is the form older tests wrote.
+        var troopsMember = pBank.Root.Kind == MzKind.Array
+            ? pBank.Root
+            : pBank.Root.Member("troops");
         if (troopsMember?.Kind != MzKind.Array)
         {
             pFehler = "troops array not found";

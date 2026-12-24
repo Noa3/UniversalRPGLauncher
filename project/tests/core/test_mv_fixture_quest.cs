@@ -135,13 +135,10 @@ public partial class TestMvFixtureQuest : TestBase
 
         // the cave NPC (8,4) opens the save screen with command 352
         for (var i = 0; i < 6; i++) { rt.SubmitInput(Rm2kInputAction.MoveUp); Frames(rt, 30); }
-        Trace(rt, "at the cave npc"); Console.WriteLine("TRACE menu state: " + rt.CurrentMenu);
         rt.SubmitInput(Rm2kInputAction.Confirm);
         Frames(rt, 5);
         AssertTrue(rt.MessageVisible && rt.MessageText.Contains("cave is quiet"), "cave npc speaks: " + rt.MessageText);
-        Console.WriteLine("TRACE before close: " + rt.CurrentMenu);
         rt.SubmitInput(Rm2kInputAction.Confirm);
-        Console.WriteLine("TRACE after close: " + rt.CurrentMenu);
         Frames(rt, 5);
         Console.WriteLine($"TRACE save: menu={rt.CurrentMenu} cmds={rt.CurrentMenuCommands.Count} first={(rt.CurrentMenuCommands.Count > 0 ? rt.CurrentMenuCommands[0] : "")} scene={rt.Facts.Szene.Current} running={rt.EventReport}");
         AssertEq(rt.CurrentMenu, MzMenuState.Save, "event 352 opens the save screen");
@@ -163,5 +160,42 @@ public partial class TestMvFixtureQuest : TestBase
         AssertTrue(again.SubmitInput(Rm2kInputAction.Confirm), "Continue loads the save: " + again.TitleProblem);
         AssertTrue(again.Facts.Switches.TryGetValue(1, out var on2) && on2, "the switch survived the load");
         launcher2.Stop();
+    }
+
+    public void Test_FightingTheSlimeIsAPlayableBattleAndTheEventGoesOn()
+    {
+        var rt = Launch(out var launcher);
+        Frames(rt, 10);
+        rt.SubmitInput(Rm2kInputAction.Confirm);
+        Frames(rt, 10);
+        for (var i = 0; i < 2; i++) { rt.SubmitInput(Rm2kInputAction.MoveUp); Frames(rt, 30); }
+        rt.SubmitInput(Rm2kInputAction.Confirm);
+        Frames(rt, 5);
+        rt.SubmitInput(Rm2kInputAction.Confirm);
+        Frames(rt, 5);
+        AssertTrue(rt.ChoicePending, "the choice is open");
+        rt.SubmitInput(Rm2kInputAction.Confirm); // Fight a slime
+        Frames(rt, 5);
+        AssertTrue(rt.BattleActive, "a battle starts and the page waits for it: " + rt.BattleProblem);
+        AssertTrue(rt.Facts.InBattle, "the facts say so too");
+        AssertTrue(!rt.MessageVisible, "the event does not talk through the battle");
+        Shot(rt, "07_battle_start");
+        Frames(rt, 3);
+
+        var rounds = 0;
+        while (rt.BattleActive && rounds++ < 60)
+        {
+            if (rt.BattleShowsLog) { rt.SubmitInput(Rm2kInputAction.Confirm); continue; }
+            // Attack, then the first enemy
+            rt.SubmitInput(Rm2kInputAction.Confirm);
+            if (rt.BattleActive && !rt.BattleShowsLog) rt.SubmitInput(Rm2kInputAction.Confirm);
+        }
+
+        AssertTrue(!rt.BattleActive, "the battle ends");
+        AssertTrue(!rt.Facts.InBattle, "and the party is out of it");
+        Frames(rt, 20);
+        AssertTrue(rt.Facts.Switches.TryGetValue(2, out var won) && won, "the event goes on after the battle (switch 2)");
+        AssertEq(rt.Facts.Gold, 15, "the slime's gold was won");
+        launcher.Stop();
     }
 }

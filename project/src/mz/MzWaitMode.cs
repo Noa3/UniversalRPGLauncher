@@ -195,4 +195,11 @@ public enum MzWaitMode
     /// condition, because the answer also decides which branch runs next.
     /// </summary>
     Choice = 9,
+
+    /// <summary>
+    /// Held while a battle started by 301 is fought. The engine pushes
+    /// Scene_Battle, so the map and its interpreter stand still until the
+    /// battle ends and the result is known to 601, 602 and 603.
+    /// </summary>
+    Battle = 10,
 }

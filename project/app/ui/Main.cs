@@ -1118,7 +1118,16 @@ _mzAudio = new MzAudioOutput();
 			// steht (`Scene_Title.commandWindowRect`) und wie hoch eine Zeile
 			// ist (`Window_Base.lineHeight`), und die Ansicht skaliert es mit
 			// dem Bild.
-			if (mz.MenuVisible && mz.CurrentMenuCommands.Count > 0)
+			if (mz.BattleActive && !mz.BattleShowsLog && mz.BattleCommands.Count > 0)
+			{
+				// Der Kampf: Befehle oder Ziele in einem Fenster unten links.
+				_gameScreen.SetCommandWindow(
+					mz.BattleWindow.X, mz.BattleWindow.Y,
+					mz.BattleWindow.Width, mz.BattleWindow.Height,
+					MzEngineRuntime.WindowLineHeight,
+					mz.BattleCommands, mz.BattleIndex);
+			}
+			else if (mz.MenuVisible && mz.CurrentMenuCommands.Count > 0)
 			{
 				// **Und das Menue hat ein eigenes Fenster, an der Stelle, die
 				// `Scene_Menu` ihm gibt** -- gemessen `(1040, 52, 240, 608)`
@@ -1151,7 +1160,8 @@ _mzAudio = new MzAudioOutput();
 			// stumm: man konnte herumlaufen und es wurde nie etwas gesagt.
 			// `SetPresentation` nimmt nur Zustand, also geht derselbe Weg.
 			_gameScreen.SetPresentation(
-				mz.MessageVisible, mz.MessageText,
+				mz.MessageVisible || mz.BattleActive,
+				mz.BattleActive ? mz.BattleText : mz.MessageText,
 				mz.ChoicePending ? mz.ChoiceOptions : null,
 				mz.ChoicePending ? mz.ChoiceIndex : -1,
 				false, 0);
