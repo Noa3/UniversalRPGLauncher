@@ -32,9 +32,12 @@ TestGame databases (see `EASYRPG_PROVENANCE.md`). Code: `project/src/rm2k/simula
 | 23 | Gauge detection | battle type 2 in the 2003 battle command settings | games that switch at run time |
 | 24 | Battler pictures | not drawn; blocks with names are shown | looks |
 
-## Battle pictures (M5)
+## Battle pictures, hero figures and animations (M5)
 
-- Backdrop (`Backdrop/<name>`), enemy pictures (`Monster/<battler_name>`) at the troop position and, in the gauge battle, hero figures are drawn from the game's own files. A missing file falls back to a labelled block.
+- Backdrop (`Backdrop/<name>`), enemy pictures (`Monster/<battler_name>`) and, in the gauge battle, hero figures are drawn from the game's own files. A missing file falls back to a labelled block (heroes: map charset first).
 - Enemy position is taken as the picture's bottom centre; the 320x240 field is scaled to the view. Not verified against a real game.
-- Hero figures use the map charset (facing left, middle frame) at a fixed spot. The battle charset (`BattleCharSet`, battler animation chunk 0x20 of the LDB) is not decoded yet, and neither are actor battle_x/battle_y. Battle animations are not drawn.
-- Tested only with generated pictures (probe `tests/BattleViewProbe.cs`).
+- Hero figures: actor battler animation (LDB chunk 0x20, now kept raw by the parser and decoded in `Rm2kBattleAnimations`) and battle position (actor fields 0x3B/0x3C, default 220/120; heroes sharing a spot are staggered by slot). Pose numbers follow liblcf's enum (idle, attack, skill, dead, damage, defend, victory, item). Shown: idle loop, attack, skill, item, damage, defend, dead, victory.
+- APPROXIMATIONS: `BattleCharSet/<name>` figures are 48x48 with three frames across and the pose's `battler_index` as the row; idle loop order 0-1-2-1 every 10 frames; poses are held 30 frames. Poses whose type is "battle animation" instead of a figure are not drawn (fallback charset).
+- Battle animations (`Battle/`, or `Battle2/` when "large"): played on the target of an action, with the skill's, item's or weapon's `animation_id` (weapon = first equipped weapon that names one). APPROXIMATIONS: cells are 96x96 (128x128 for Battle2), five per row, cell ids from 0; one animation frame lasts 3 engine frames; the animation's "position" moves it to the target's top, middle or bottom (monsters 40 high, heroes 32); "all targets" plays once per target; flashes and screen shake are not drawn.
+- Animation sounds (timing rows) go through the normal sound effect channel at their frame. A repeated identical effect now restarts, and WAV files are loaded with Godot's WAV importer.
+- Tested with generated pictures (probe `tests/BattleViewProbe.cs`) on the pinned fixtures' real animation and battler data; not with real game art.

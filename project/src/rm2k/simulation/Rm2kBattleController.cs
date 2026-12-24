@@ -161,6 +161,7 @@ public sealed partial class Rm2kBattleController
     /// <summary>One frame: plays the round's actions when it is time.</summary>
     public void Update()
     {
+        TickEffects();
         if (Gauge)
         {
             UpdateGauge();
@@ -482,6 +483,7 @@ public sealed partial class Rm2kBattleController
 
     private void ExecuteHero(PlannedAction pAction)
     {
+        _animationForHit = 0;
         var heroId = _state.PartyMemberIds[pAction.Slot];
         if (_state.GetActorCurrentHp(heroId) <= 0)
         {
@@ -533,6 +535,9 @@ public sealed partial class Rm2kBattleController
                     return;
                 }
 
+                HoldPose(pAction.Slot, PoseAttackRight);
+                _animationForHit = WeaponAnimation(heroId);
+
                 var damage = Rm2kSimulatedAttack.Compute(
                     Stat(heroId, Rm2kActorValues.ParameterAttack) / 2, EnemyStat(target, "defense"), 100,
                     0, 0, 4, _random);
@@ -577,6 +582,8 @@ public sealed partial class Rm2kBattleController
             + Stat(pHeroId, Rm2kActorValues.ParameterAttack) * physical / 20
             + Stat(pHeroId, Rm2kActorValues.ParameterSpirit) * magical / 40;
         Say(pName + " uses " + skillName + ".");
+        HoldPose(pAction.Slot, PoseSkill);
+        _animationForHit = Field(skill, "animation_id", 0);
         if (Field(skill, "affect_hp", 0) == 0)
         {
             Say("Nothing happens.");
@@ -629,6 +636,8 @@ public sealed partial class Rm2kBattleController
         }
 
         _state.ItemCounts[pAction.ItemId] = count - 1;
+        HoldPose(pAction.Slot, PoseItem);
+        _animationForHit = Field(item, "animation_id", 0);
         var heroId = _state.PartyMemberIds[pAction.TargetIndex];
         var maxHp = _state.GetOrCreateActorValues(heroId).BaseMaxHp;
         var heal = Field(item, "recover_hp", 0)
@@ -738,6 +747,7 @@ public sealed partial class Rm2kBattleController
 
     private void ExecuteEnemy(PlannedAction pAction)
     {
+        _animationForHit = 0;
         if (!_state.CanMonsterAct(pAction.Slot))
         {
             return;
@@ -847,6 +857,7 @@ public sealed partial class Rm2kBattleController
             + Int(pEnemy, "attack") * physical / 20
             + Int(pEnemy, "spirit") * magical / 40;
         Say(pEnemyName + " uses " + skillName + ".");
+        _animationForHit = Field(skill, "animation_id", 0);
         if (Rm2kFertigkeitZiel.ZieltAufGegner(scope))
         {
             // From the enemy's side "enemy" means the party.
@@ -894,6 +905,13 @@ public sealed partial class Rm2kBattleController
 
         var hp = Math.Max(0, _state.GetActorCurrentHp(pHeroId) - pDamage);
         _state.CurrentHp[pHeroId] = hp;
+        var slot = _state.PartyMemberIds.IndexOf(pHeroId);
+        if (slot >= 0)
+        {
+            HoldPose(slot, PoseDamage);
+            PlayAnimation(true, slot);
+        }
+
         Say(pPrefix + " for " + pDamage + (hp == 0 ? ", defeating them." : "."));
     }
 
@@ -924,6 +942,7 @@ public sealed partial class Rm2kBattleController
     {
         var enemy = _state.TroopMembers[pIndex];
         _state.SetMonsterHp(pIndex, _state.MonsterHp(pIndex) - pDamage);
+        PlayAnimation(false, pIndex);
         var target = enemy["name"].AsString();
         var line = (pActorName != null ? pActorName + " attacks " : "")
             + target + " for " + pDamage
@@ -943,6 +962,7 @@ public sealed partial class Rm2kBattleController
         var hp = _state.GetActorCurrentHp(heroId);
         var healed = Math.Clamp(hp + Math.Max(0, pAmount), hp, Math.Max(hp, max));
         _state.CurrentHp[heroId] = healed;
+        PlayAnimation(true, pSlot);
         Say(HeroName(heroId) + " recovers " + (healed - hp) + " HP.");
     }
 

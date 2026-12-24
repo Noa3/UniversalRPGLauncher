@@ -499,6 +499,7 @@ public partial class Rm2kParser : RefCounted
 		var engineFamily = "RPG Maker 2000";
 		var version = 0;
 		Godot.Collections.Array<Godot.Collections.Dictionary>? chipsetPassabilityObjects = null;
+		var battlerAnimationObjects = new Godot.Collections.Array<Godot.Collections.Dictionary>();
 		var chipsetPassabilityOffset = 0;
 
 		foreach (var chunk in (Godot.Collections.Array<Godot.Collections.Dictionary>)top.Data["chunks"])
@@ -526,6 +527,11 @@ public partial class Rm2kParser : RefCounted
 				}
 				section["count"] = (int)arrayResult.Data["count"];
 				sectionCounts[sectionName] = (int)arrayResult.Data["count"];
+			if (id == 0x20)
+			{
+				// BattlerAnimation (liblcf, MIT): kept raw, the battle view decodes poses itself.
+				battlerAnimationObjects = (Godot.Collections.Array<Godot.Collections.Dictionary>)arrayResult.Data["objects"];
+			}
 			if (id == 0x14)
 			{
 				// liblcf ChunkChipset: passable_data_lower (0x04, bitflag x 162)
@@ -684,6 +690,7 @@ public partial class Rm2kParser : RefCounted
 			{ "attributes", attributes },
 			{ "troops", troops },
 			{ "animations", animations },
+			{ "battler_animation_objects", battlerAnimationObjects },
 			{ "chipsets", chipsets },
 			{ "states", states },
 			{ "classes", classes },

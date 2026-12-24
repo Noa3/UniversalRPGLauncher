@@ -21,6 +21,8 @@ public sealed class Rm2kBattleArt
 
     public ImageTexture? Monster(string pName) => Load("Monster", pName, true);
     public ImageTexture? Backdrop(string pName) => Load("Backdrop", pName, false);
+    public ImageTexture? BattleChar(string pName) => Load("BattleCharSet", pName, true);
+    public ImageTexture? Animation(string pName, bool pLarge) => Load(pLarge ? "Battle2" : "Battle", pName, true);
     public ImageTexture? CharSet(string pName) => Load("CharSet", pName, true);
 
     /// <summary>One 24x32 frame of a charset: cell (index) and facing row, middle frame.</summary>

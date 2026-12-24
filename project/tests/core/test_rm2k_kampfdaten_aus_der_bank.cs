@@ -64,8 +64,8 @@ public partial class TestRm2kKampfdatenAusDerBank : TestBase
         Console.WriteLine("Kapseln (" + namen.Count + "): "
             + string.Join(", ", namen));
 
-        AssertEq(24, namen.Count,
-            "**and it holds twenty four capsules** -- and I wrote"
+        AssertEq(25, namen.Count,
+            "**and it holds twenty five capsules** (the raw battler animations are the 25th) -- and I wrote"
                 + " three because I had not printed them, and the"
                 + " list above is the parser's own and not mine");
     }

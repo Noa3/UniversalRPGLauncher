@@ -389,27 +389,139 @@ public partial class Rm2kBattleView : Control
             }
         }
 
-        if (pState.ActiveBattle is not { Gauge: true })
+        var battle = pState.ActiveBattle;
+        if (battle is { Gauge: true })
         {
-            return;
+            DrawHeroes(pState, battle, scale);
         }
 
+        if (battle != null)
+        {
+            DrawEffects(pState, battle, scale);
+        }
+    }
+
+    /// <summary>
+    /// Where a hero stands on the 320x240 field. APPROXIMATION: actor
+    /// battle_x/battle_y; heroes that share a spot are staggered by slot.
+    /// </summary>
+    private Vector2 HeroSpot(GameSimulationState pState, int pSlot)
+    {
+        var (_, x, y) = Rm2kBattleAnimations.ActorBattleInfo(pState.DatabaseData, pState.PartyMemberIds[pSlot]);
+        for (var i = 0; i < pSlot; i++)
+        {
+            var (_, ox, oy) = Rm2kBattleAnimations.ActorBattleInfo(pState.DatabaseData, pState.PartyMemberIds[i]);
+            if (ox == x && oy == y)
+            {
+                y += 28 * pSlot;
+                x += 12 * pSlot;
+                break;
+            }
+        }
+
+        return new Vector2(x, y);
+    }
+
+    private void DrawHeroes(GameSimulationState pState, Rm2kBattleController pBattle, float pScale)
+    {
         for (var i = 0; i < pState.PartyMemberIds.Count; i++)
         {
             var id = pState.PartyMemberIds[i];
-            var values = pState.GetOrCreateActorValues(id);
-            var x = 230 + i % 2 * 20;
-            var y = 90 + i * 28;
-            var frame = _art?.CharFrame(values.SpriteName, values.SpriteIndex, 1); // facing left
+            var spot = HeroSpot(pState, i);
             var dead = pState.GetActorCurrentHp(id) <= 0;
-            if (frame != null)
+            var tint = dead ? new Color(1, 1, 1, 0.5f) : Colors.White;
+            var pose = pBattle.PoseOf(i);
+            var (animId, _, _) = Rm2kBattleAnimations.ActorBattleInfo(pState.DatabaseData, id);
+            Texture2D? figure = null;
+            var size = new Vector2(24, 32);
+            if (animId > 0 && pBattle.Battlers.TryGetValue(animId, out var poses) && pose < poses.Count
+                && poses[pose].AnimationType == 0)
             {
-                DrawTextureRect(frame, new Rect2(x * scale - 12 * scale, y * scale - 32 * scale, 24 * scale, 32 * scale),
-                    false, dead ? new Color(1, 1, 1, 0.35f) : Colors.White);
+                // APPROXIMATION: 48x48 figures, three frames across, the pose's index picks the row.
+                var sheet = _art?.BattleChar(poses[pose].Sheet);
+                if (sheet != null)
+                {
+                    var column = pose == Rm2kBattleController.PoseIdle ? new[] { 0, 1, 2, 1 }[pBattle.Tick / 10 % 4]
+                        : Math.Min(2, (pBattle.Tick % Rm2kBattleController.PoseFrames) / 10);
+                    figure = new AtlasTexture
+                    {
+                        Atlas = sheet,
+                        Region = new Rect2(column * 48, poses[pose].Index * 48, 48, 48),
+                    };
+                    size = new Vector2(48, 48);
+                }
+            }
+
+            if (figure == null)
+            {
+                // Fallback: the map charset, facing left.
+                var values = pState.GetOrCreateActorValues(id);
+                figure = _art?.CharFrame(values.SpriteName, values.SpriteIndex, 1);
+            }
+
+            var rect = new Rect2((spot.X - size.X / 2) * pScale, (spot.Y - size.Y) * pScale, size.X * pScale, size.Y * pScale);
+            if (figure != null)
+            {
+                DrawTextureRect(figure, rect, false, tint);
             }
             else
             {
-                DrawRect(new Rect2(x * scale - 12 * scale, y * scale - 32 * scale, 24 * scale, 32 * scale), new Color("3b5a7a"));
+                DrawRect(rect, new Color("3b5a7a"));
+            }
+        }
+    }
+
+    private void DrawEffects(GameSimulationState pState, Rm2kBattleController pBattle, float pScale)
+    {
+        foreach (var effect in pBattle.Effects)
+        {
+            var frame = pBattle.FrameOf(effect);
+            var animation = effect.Animation;
+            if (frame < 0 || frame >= animation.Frames.Count)
+            {
+                continue;
+            }
+
+            var sheet = _art?.Animation(animation.Sheet, animation.Large);
+            if (sheet == null)
+            {
+                continue;
+            }
+
+            // The target's point: the picture's bottom centre, moved by the animation's position
+            // (0 top, 1 middle, 2 bottom). APPROXIMATION: monsters are 40 high, heroes 32.
+            Vector2 foot;
+            float height;
+            if (effect.OnHero)
+            {
+                foot = HeroSpot(pState, effect.Index);
+                height = 32;
+            }
+            else
+            {
+                var m = pState.TroopMembers[effect.Index];
+                foot = new Vector2(m.ContainsKey("x") ? m["x"].AsInt32() : 60, m.ContainsKey("y") ? m["y"].AsInt32() : 80);
+                height = 40;
+            }
+
+            var center = foot + new Vector2(0, animation.Position switch { 0 => -height, 1 => -height / 2, _ => 0 });
+            var cell = animation.CellSize;
+            // APPROXIMATION: five cells per row, cell ids counted from 0.
+            foreach (var c in animation.Frames[frame])
+            {
+                var col = c.CellId % 5;
+                var row = c.CellId / 5;
+                if ((row + 1) * cell > sheet.GetHeight())
+                {
+                    continue;
+                }
+
+                var zoom = c.Zoom / 100f;
+                var size = cell * zoom * pScale;
+                var at = (center + new Vector2(c.X, c.Y)) * pScale - new Vector2(size / 2, size / 2);
+                var alpha = 1f - Math.Clamp(c.Transparency, 0, 100) / 100f;
+                DrawTextureRectRegion(sheet, new Rect2(at, new Vector2(size, size)),
+                    new Rect2(col * cell, row * cell, cell, cell), new Color(1, 1, 1, alpha));
             }
         }
     }

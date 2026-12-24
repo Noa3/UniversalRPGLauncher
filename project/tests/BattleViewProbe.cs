@@ -39,7 +39,23 @@ public partial class BattleViewProbe : Node
                 ["attack"] = 30, ["defense"] = 5, ["spirit"] = 5, ["agility"] = 10 + i * 4, ["hidden"] = false,
                 ["battler_name"] = "probe_slime", ["x"] = 70 + i * 55, ["y"] = 90 + i * 25,
             });
-        s.DatabaseData = new Godot.Collections.Dictionary { ["enemies"] = new Godot.Collections.Array() };
+        var fixture = System.Environment.GetEnvironmentVariable("URPG_BATTLE_PROBE_LDB");
+        s.DatabaseData = string.IsNullOrEmpty(fixture)
+            ? new Godot.Collections.Dictionary { ["enemies"] = new Godot.Collections.Array() }
+            : new UniversalRPG.Rm2k.Parser.Rm2kParser().ParseDatabase(fixture).GetData();
+        var animList = Rm2kBattleAnimations.LoadAnimations(s.DatabaseData);
+        var battlerList = Rm2kBattleAnimations.LoadBattlers(s.DatabaseData);
+        if (!string.IsNullOrEmpty(game))
+        {
+            var need = new System.Collections.Generic.List<string>();
+            foreach (var a in animList.Values) if (a.Frames.Count > 0) need.Add($"{(a.Large ? "Battle2" : "Battle")}/{a.Sheet}");
+            for (var id = 1; id <= 2; id++)
+            {
+                var (bid, _, _) = Rm2kBattleAnimations.ActorBattleInfo(s.DatabaseData, id);
+                if (battlerList.TryGetValue(bid, out var poses)) foreach (var p in poses) need.Add("BattleCharSet/" + p.Sheet);
+            }
+            File.WriteAllLines(Path.Combine(output, "needed.txt"), need);
+        }
         var battle = new Rm2kBattleController(s, 7, gaugeMode);
         s.ActiveBattle = battle;
         var view = new Rm2kBattleView();
@@ -47,6 +63,17 @@ public partial class BattleViewProbe : Node
         view.SetzeZustand(s);
         AddChild(view);
         GetWindow().Size = new Vector2I(640, 480);
+        var animId = int.Parse(System.Environment.GetEnvironmentVariable("URPG_BATTLE_PROBE_ANIM") ?? "0");
+        if (animId > 0)
+        {
+            battle.ShowAnimation(animId, false, 1);
+            battle.ShowAnimation(animId, true, 0);
+            await Frames(3);
+            for (var k = 0; k < 4; k++) battle.Update();
+            view.QueueRedraw();
+            await Frames(3);
+            GetViewport().GetTexture().GetImage().SavePng(Path.Combine(output, $"{(gaugeMode ? "gauge" : "classic")}_anim.png"));
+        }
         await Frames(3);
         for (var shot = 0; shot < 3; shot++)
         {
