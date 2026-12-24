@@ -41,7 +41,7 @@ namespace UniversalRPG.Rm2k.Simulation;
 /// public RPG Maker 2000 mechanics, not copied from any other player.
 /// </para>
 /// </remarks>
-public sealed class Rm2kBattleController
+public sealed partial class Rm2kBattleController
 {
     /// <summary>Where the controller is in a round.</summary>
     public enum Stage
@@ -463,6 +463,32 @@ public sealed class Rm2kBattleController
 
         var name = HeroName(heroId);
         var values = _state.GetOrCreateActorValues(heroId);
+        var heroRestriction = HeroRestriction(heroId);
+        if (heroRestriction == Rm2kStateRestriction.DoNothing)
+        {
+            Say(name + " cannot act.");
+            return;
+        }
+
+        if (heroRestriction != Rm2kStateRestriction.None && pAction.Kind != Command.Escape)
+        {
+            // Confused or berserk: a plain attack on a forced side.
+            var forced = heroRestriction == Rm2kStateRestriction.AttackAlly
+                ? LivingHeroSlots().Where(x => x != pAction.Slot).ToList()
+                : new List<int>();
+            if (forced.Count > 0)
+            {
+                var victimId = _state.PartyMemberIds[forced[_random.Next(forced.Count)]];
+                HurtHero(victimId, Rm2kSimulatedAttack.Compute(
+                    Stat(heroId, Rm2kActorValues.ParameterAttack) / 2,
+                    Stat(victimId, Rm2kActorValues.ParameterDefense), 100, 0, 0, 4, _random),
+                    name + " attacks " + HeroName(victimId));
+                return;
+            }
+
+            pAction = pAction with { Kind = Command.Attack, TargetIndex = -1 };
+        }
+
         switch (pAction.Kind)
         {
             case Command.Defend:
@@ -546,7 +572,9 @@ public sealed class Rm2kBattleController
                 var damage = Rm2kSimulatedAttack.Compute(
                     baseValue, EnemyStat(victim, "defense"), physical,
                     EnemyStat(victim, "spirit"), magical, variance, _random);
+                damage = damage * ElementRateForEnemy(skill, victim) / 100;
                 HurtEnemy(victim, damage, null);
+                InflictOnEnemy(skill, victim);
             }
 
             return;
@@ -665,6 +693,25 @@ public sealed class Rm2kBattleController
 
         var enemy = _state.TroopMembers[pAction.Slot];
         var enemyName = enemy["name"].AsString();
+        var enemyRestriction = EnemyRestriction(pAction.Slot);
+        if (enemyRestriction == Rm2kStateRestriction.DoNothing)
+        {
+            Say(enemyName + " cannot act.");
+            return;
+        }
+
+        if (enemyRestriction == Rm2kStateRestriction.AttackAlly)
+        {
+            var mates = LivingEnemies().Where(x => x != pAction.Slot).ToList();
+            if (mates.Count > 0)
+            {
+                var m = mates[_random.Next(mates.Count)];
+                HurtEnemy(m, Rm2kSimulatedAttack.Compute(
+                    Int(enemy, "attack") / 2, EnemyStat(m, "defense"), 100, 0, 0, 4, _random), enemyName);
+                return;
+            }
+        }
+
         var action = pAction.EnemyAction;
         if (action != null && action.Kind == Rm2kEnemyAction.KindSkill)
         {
@@ -761,6 +808,7 @@ public sealed class Rm2kBattleController
                 var damage = Rm2kSimulatedAttack.Compute(
                     baseValue, Stat(heroId, Rm2kActorValues.ParameterDefense), physical, Stat(heroId, Rm2kActorValues.ParameterSpirit), magical, variance, _random);
                 HurtHero(heroId, damage, HeroName(heroId));
+                InflictOnHero(skill, heroId);
             }
 
             return;
@@ -846,6 +894,7 @@ public sealed class Rm2kBattleController
     {
         _plan.Clear();
         _defending.Clear();
+        TickStates();
         _state.BattleTurn++;
         HeroSlot = NextLivingHero(0);
         if (HeroSlot < 0)

@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using UniversalRPG.Rm2k.Input;
 using UniversalRPG.Rm2k.Simulation;
@@ -204,5 +205,41 @@ public partial class TestRm2kBattleController : TestBase
         AssertEq(s.GetActorExp(1), 12, "12 EXP earned");
         AssertEq(s.GetActorLevel(1), 2, "12 EXP passes total(2)=10 but not total(3)=25");
         AssertEq(s.GetOrCreateActorValues(1).BaseMaxHp, 150, "level 2 max HP from the actor table");
+    }
+
+    private static void Raw(Godot.Collections.Dictionary pEntry, int pField, params byte[] pData)
+    {
+        if (!pEntry.ContainsKey("unknown_fields")) pEntry["unknown_fields"] = new Godot.Collections.Array();
+        pEntry["unknown_fields"].AsGodotArray().Add(
+            new Godot.Collections.Dictionary { ["id"] = pField, ["data"] = pData });
+    }
+
+    public void Test_ElementRateScalesSkillDamageByTheEnemysRank()
+    {
+        var s = Battle(1000, 0);
+        s.SkillsOf(1).Add(3);
+        Raw(s.DatabaseData["skills"].AsGodotArray()[0].AsGodotDictionary(), 0x2C, 1);   // attribute 1
+        var enemy = s.DatabaseData["enemies"].AsGodotArray()[0].AsGodotDictionary();
+        Raw(enemy, 0x22, 0);                                                            // rank A
+        s.DatabaseData["attributes"] = new Godot.Collections.Array { Row(("id", 1), ("a_rate", 200)) };
+        var c = new Rm2kBattleController(s, 1);
+        Play(c, Rm2kInputAction.MoveDown, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        AssertEq(s.MonsterHp(0), 1000 - 102, "power 50 + spirit share 1, doubled by rank A at 200%: " + string.Join("|", c.Log));
+    }
+
+    public void Test_AStateFromASkillRestrictsThenReleases()
+    {
+        var s = Battle(1000, 0);
+        s.SkillsOf(1).Add(3);
+        Raw(s.DatabaseData["skills"].AsGodotArray()[0].AsGodotDictionary(), 0x2A, 1);   // state 1
+        s.DatabaseData["states"] = new Godot.Collections.Array
+        {
+            Row(("id", 1), ("restriction", 1), ("priority", 50), ("c_rate", 100), ("hold_turn", 1), ("auto_release_prob", 100)),
+        };
+        var c = new Rm2kBattleController(s, 1);
+        Play(c, Rm2kInputAction.MoveDown, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm, Rm2kInputAction.Confirm);
+        // The enemy had no rank list, so rank C (100%) applied: afflicted, then released at round end (hold 1, 100%).
+        AssertTrue(c.Log.Any(l => l.Contains("afflicted")), "the state was inflicted: " + string.Join("|", c.Log));
+        AssertTrue(s.DatabaseData != null && c.Log.Any(l => l.Contains("recovers from")), "and released after its hold turn");
     }
 }
