@@ -84,6 +84,8 @@ Rendering, audio, battle, plugin API surface inside the Jint sandbox, plugin com
   - itch.io games tagged RPG Maker with MIT/CC licences.
   Rule: never commit third-party game assets unless the licence explicitly allows redistribution; otherwise tests download on demand and skip with a named reason when absent.
 
+- **Pages:** documentation, downloads and compatibility list only; no web demo.
+- **Android (recommendation accepted):** arm64-v8a only, minimum API 24 (Android 7.0, Godot's floor), target the current stable API level, signed APK attached to GitHub Releases, import through the Storage Access Framework. Test matrix: one low-end and one current phone plus one tablet.
+
 ## Remaining open questions
-1. Should the GitHub Pages site also host a web demo, or only documentation and downloads?
-2. Android: minimum supported version and device class to target?
+None blocking. Next step on approval: M2 (hermetic tests, CI matrix, LICENSE).
