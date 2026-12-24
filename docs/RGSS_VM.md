@@ -3,7 +3,7 @@
 Status: implemented and tested with **own synthetic games**; **not yet verified against real commercial or demo games** (none were available, see "Not verified").
 
 ## Why a new Ruby core, and why not mruby
-The earlier interpreter (`src/ruby/RubyInterpreter.cs`) deviated from real Ruby in roughly 116 of 200 measured idioms and could not carry real RGSS scripts. A new managed Ruby VM lives in `src/rubyvm` (namespace `UniversalRPG.RubyVm`). It was written for this project; no GPL code (EasyRPG Player, mkxp) was used.
+The earlier interpreter (`src/ruby/RubyInterpreter.cs`, removed in the integration of M5-M8) deviated from real Ruby in roughly 116 of 200 measured idioms and could not carry real RGSS scripts. A new managed Ruby VM lives in `src/rubyvm` (namespace `UniversalRPG.RubyVm`). It was written for this project; no GPL code (EasyRPG Player, mkxp) was used.
 
 **mruby was considered and rejected:**
 - It needs a native build per platform (Windows, Linux, macOS, Android arm64) loaded through GDExtension, which adds a native binary to every release artifact.
