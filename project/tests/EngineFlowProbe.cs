@@ -121,13 +121,19 @@ public partial class EngineFlowProbe : Node
                     Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = pos, GlobalPosition = pos });
                     await Frames(parts.Length > 2 ? int.Parse(parts[2]) : 40);
                 }
+                else if (s == "mzbt")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = (UniversalRPG.Plugins.MzEngineRuntime)l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)!;
+                    GD.Print($"MZ BT: active={rt.BattleActive} log={rt.BattleShowsLog} idx={rt.BattleIndex} cmds={string.Join(",", rt.BattleCommands)} text='{rt.BattleText.Replace("\n", " | ")}'");
+                }
                 else if (s == "mzbattle")
                 {
                     var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
                     var rt = (UniversalRPG.Plugins.MzEngineRuntime)l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)!;
                     GD.Print("MZ BATTLE: " + rt.Facts.StartBattle(1, true, false));
                     await Frames(30);
-                    GD.Print($"MZ BATTLE STATE: active={rt.BattleActive} cmds={string.Join(",", rt.BattleCommands)} idx={rt.BattleIndex} win={rt.BattleWindow.X},{rt.BattleWindow.Y},{rt.BattleWindow.Width},{rt.BattleWindow.Height} problem='{rt.BattleProblem}'");
+                    GD.Print($"MZ BATTLE STATE: active={rt.BattleActive} cmds={string.Join(",", rt.BattleCommands)} idx={rt.BattleIndex} text='{rt.BattleText.Replace("\n"," | ")}' win={rt.BattleWindow.X},{rt.BattleWindow.Y},{rt.BattleWindow.Width},{rt.BattleWindow.Height} problem='{rt.BattleProblem}'");
                 }
                 else if (s == "mzpos")
                 {
