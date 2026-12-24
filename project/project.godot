@@ -38,3 +38,10 @@ project/assembly_name="UniversalRPG"
 
 locale/fallback="en"
 locale/translations=PackedStringArray("res://locale/en.po", "res://locale/de.po", "res://locale/es.po", "res://locale/fr.po", "res://locale/ja.po", "res://locale/ko.po", "res://locale/zh_CN.po")
+
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/enable_file_logging.pc=true
+file_logging/enable_file_logging.mobile=true
+file_logging/max_log_files=5
