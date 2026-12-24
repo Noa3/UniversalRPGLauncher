@@ -31,6 +31,7 @@ Godot 4.8 stable shipped 2026-12-10 and requires .NET 10 for C#.
 - **Done (PR 2):** two real Linux/Android bugs found this way: RTP assets were not found when the file-name case differed (case-sensitive file systems), and the RTP checker had no search location outside Windows (now also `<LocalAppData>/UniversalRPG/RTP/<name>`).
 - Still open: Windows CI job (needs the Godot Windows .NET editor) and the EasyRPG provenance review: `LICENSE` (MIT + AI use restriction, owner's choice) is added, but it is only valid if no GPL-3.0 EasyRPG Player code was taken over (240 reference comments found, none marks verbatim copying; needs a human comparison).
 - Fuzz harnesses for every binary parser (LCF, PNG, archives) with copyright-free corpora, run in CI.
+- **Done (PR 2):** Godot file logging enabled on desktop and mobile (`user://logs/`, 5 files kept) so players can attach a log. Still open: a visible "copy report" action in the UI.
 - Crash/diagnostic log in app-owned storage with a player-visible "copy report" action; no telemetry without explicit opt-in.
 
 ### M3 — Security closure (imported games are untrusted)
@@ -43,7 +44,7 @@ Close the open items in `docs/IMPORT_SECURITY.md` and PROJECT_STATUS risks:
 - Independent security review of the import path and VMs before M9.
 
 ### M4 — Persistence and player-facing save/load
-**Status:** shared container `GameSaveStore` + `docs/SAVE_FORMAT.md` done (7 tests). Engine payloads, launcher save/load UI, and backup/export are open.
+**Status:** shared container `GameSaveStore`, `SaveBackup` (export/import), RM2K payload on the container, per-game save directories via `GameIdFor` (docs/SAVE_FORMAT.md). MV/MZ intentionally keep engine-native save files. Note: MZ already writes all ten engine entries (screen, timer, actors, party included), so the older execplan wording about four missing entries is stale. Open: complete RM2K durable state (see K-PROD-SAVE-STATE, in the M5 thread), RGSS payloads (XP/VX/VX Ace thread), launcher UI to list/export/import saves per game (launcher thread), content-hash identity key.
 (`K-PROD-SAVE-STATE`, `K-PROD-SAVE-UI`)
 - Complete durable state (screen, timers, actors, party, pictures, vehicles) with refusal of malformed saves before touching live state.
 - Managed per-game save directory; original saves never overwritten; Continue only for loadable slots.
