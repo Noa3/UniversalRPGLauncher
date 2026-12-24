@@ -2521,6 +2521,12 @@ public sealed class GameSimulationState
     }
     public bool IsBattleActive { get; set; }
     public int BattleTurn { get; set; }
+
+    /// <summary>The playable battle flow of the running battle; never saved.</summary>
+    public Rm2kBattleController? ActiveBattle { get; set; }
+
+    /// <summary>The game's folder, so the battle view can find Monster, Backdrop and CharSet pictures; never saved.</summary>
+    public string? GameRoot { get; set; }
     public int BattlePhase { get; set; } // 0=initial, 1=player, 2=enemy, 3=reward, 4=escape, -1=none
 
     /// <summary>What a battle may be escaped from, from <c>10710</c>'s fourth parameter.</summary>

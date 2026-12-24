@@ -55,6 +55,7 @@ public partial class Rm2kAudioOutput : Node
     private readonly AudioStreamMP3[] _mp3Stream = new AudioStreamMP3[Kanaele];
     private readonly AudioStreamOggVorbis[] _oggStream = new AudioStreamOggVorbis[Kanaele];
     private readonly string[] _geladen = new string[Kanaele];
+    private UniversalRPG.Rm2k.Simulation.Rm2kTrack? _letzterEffekt;
     private readonly string[] _ordner =
     {
         "BGM", "BGS", "ME", "SE",
@@ -178,6 +179,20 @@ public partial class Rm2kAudioOutput : Node
         var player = _player[pIndex];
         var name = pKanal?.Name ?? "";
 
+        // Names come from the game, which is untrusted: never walk out of the folder.
+        if (name.Contains('/') || name.Contains('\\') || name.Contains(".."))
+        {
+            name = "";
+        }
+
+        // A sound effect asked for again is a new request, also with the same name.
+        if (pIndex == 3 && pKanal != null && !ReferenceEquals(pKanal, _letzterEffekt))
+        {
+            _letzterEffekt = pKanal;
+            _geladen[pIndex] = "";
+            player.Stop();
+        }
+
         if (name.Length == 0)
         {
             player.Stop();
@@ -219,9 +234,7 @@ public partial class Rm2kAudioOutput : Node
                 switch (ext)
                 {
                     case ".wav":
-                        var wavStream = new AudioStreamWav();
-                        wavStream.Data = System.IO.File.ReadAllBytes(pfad);
-                        stream = wavStream;
+                        stream = AudioStreamWav.LoadFromFile(pfad);
                         break;
                     case ".mp3":
                         stream = AudioStreamMP3.LoadFromFile(pfad);
