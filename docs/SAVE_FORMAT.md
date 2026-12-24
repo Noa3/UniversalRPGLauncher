@@ -21,5 +21,8 @@ One container for every engine (RM2000/2003, XP, VX, VX Ace, MV, MZ). Engine thr
 ## Safety guarantees (tested in `TestGameSaveStore`)
 Portable names only, no links, size bounds, atomic replace via unique temp file (a failed write keeps the previous save), junk/foreign/newer/corrupt files are refused with a reason, wrong-engine saves are refused.
 
+## MV / MZ: engine-native files by design
+MV and MZ keep the engine's own files (`file{N}.rmmzsave` / `.rvdata2`, zlib JSON, handled by the hardened `MzSaveStore`) inside the app-owned per-game directory `{SaveRoot}/{gameId}/`, because the game's own JavaScript (`StorageManager`) and original saves expect that shape. They are bounded, atomic and link-safe like the shared container, but are not `urpg-save` envelopes. The launcher treats both kinds uniformly through the per-game directory (`GameSaveStore.GameIdFor("mz"|"mv"|"rm2k", title, pathKey)`).
+
 ## Not part of this format
 Original RPG Maker save files (`.lsd`, `.rvdata2`, `.rmmzsave`) are not read or written here. Importing them is a separate, explicit feature.
