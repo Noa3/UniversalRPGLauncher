@@ -1168,11 +1168,15 @@ public sealed class RubyInterpreter
                 ]);
         }
 
-        return Apply(
-            links,
-            Evaluate(Operands(pNode)[0]),
-            Evaluate(Operands(pNode)[1]),
-            pNode);
+        var linkerWert = Evaluate(Operands(pNode)[0]);
+        var rechterWert = Evaluate(Operands(pNode)[1]);
+        if (links == "<<" && linkerWert.Kind == RubyValueKind.Object && linkerWert.IsList)
+        {
+            // `list << value` appends in place and returns the list, like `push`.
+            return rangeErweitert(linkerWert, [rechterWert]);
+        }
+
+        return Apply(links, linkerWert, rechterWert, pNode);
     }
     /// <summary>
     /// Two strings compared the way Ruby compares them.
@@ -2312,6 +2316,17 @@ public sealed class RubyInterpreter
             : RubyValue.OfSymbol("self");
         var methode = pNode.Name ?? string.Empty;
         var argumente = EvaluateChildren(pNode, RubyNodeRole.Argument);
+
+        if (pNode.Kind != RubyNodeKind.Call && pNode.Kind != RubyNodeKind.MethodCall
+            && _self is { } eingebauterSelf
+            && eingebauterSelf.Kind != RubyValueKind.Symbol
+            && (eingebauterSelf.Kind != RubyValueKind.Object || string.IsNullOrEmpty(eingebauterSelf.ClassName))
+            && !KernelFunktionen.Contains(methode))
+        {
+            // Inside `class Array; def f; size; end; end` a bare `size` asks the array.
+            empfaenger = eingebauterSelf;
+        }
+
 
         // **`new` ist Sprache und nicht Skript.** `Klasse.new(1, 2)` macht
         // ein Objekt und ruft `initialize` auf,
@@ -7499,6 +7514,38 @@ public sealed class RubyInterpreter
         ? "Object"
         : null;
 
+    private static readonly HashSet<string> KernelFunktionen = new(StringComparer.Ordinal)
+    {
+        "puts", "p", "print", "raise", "fail", "rand", "srand", "format", "sprintf", "printf", "require",
+        "load", "require_relative", "lambda", "proc", "loop", "block_given?", "catch", "throw", "attr_accessor",
+        "attr_reader", "attr_writer", "include", "extend", "private", "public", "protected", "module_function",
+        "define_method", "alias_method", "binding", "eval", "exit", "abort", "sleep", "gets", "Integer", "Float",
+        "String", "Array", "warn", "rgss_main", "rgss_stop", "rgss_input", "rgss_sprite", "rgss_bitmap",
+        "rgss_present_frame", "load_data", "save_data", "msgbox", "msgbox_p", "Rational", "Complex",
+    };
+
+    private static readonly string[] AlleWerte = ["Object", "Kernel"];
+
+    /// <summary>The class names a built-in value answers to, most specific first.</summary>
+    private static IEnumerable<string> EingebauteKlassen(RubyValue pWert)
+    {
+        string[] eigene = pWert.Kind switch
+        {
+            RubyValueKind.Integer => ["Integer", "Fixnum", "Numeric", "Comparable"],
+            RubyValueKind.Float => ["Float", "Numeric", "Comparable"],
+            RubyValueKind.String => ["String", "Comparable"],
+            RubyValueKind.Nil => ["NilClass"],
+            RubyValueKind.Boolean => [pWert.Boolean ? "TrueClass" : "FalseClass"],
+            RubyValueKind.Range => ["Range", "Enumerable"],
+            RubyValueKind.Proc => ["Proc"],
+            RubyValueKind.Regexp => ["Regexp"],
+            RubyValueKind.Object when pWert.IsList => ["Array", "Enumerable"],
+            RubyValueKind.Object when pWert.IsHash => ["Hash", "Enumerable"],
+            _ => [],
+        };
+        return eigene.Concat(AlleWerte);
+    }
+
     private RubyMethod? EigeneMethode(RubyValue pReceiver, string pMethod)
     {
         // **`self` heisst die Klasse, in der gerade laeuft.** Ein
@@ -7555,6 +7602,22 @@ public sealed class RubyInterpreter
         else
         {
             name = null;
+        }
+
+        if (name == null && pReceiver.Kind != RubyValueKind.Symbol)
+        {
+            // Built-in values: a game may reopen `Integer`, `String`, `Array`, `Hash`,
+            // `Object` ... and expects its own methods to be found, so look through the
+            // value's real class chain, most specific first.
+            foreach (var kandidat in EingebauteKlassen(pReceiver))
+            {
+                if (_types.ContainsKey(kandidat) && FindMethod(kandidat, pMethod) is { } gefunden)
+                {
+                    return gefunden;
+                }
+            }
+
+            return null;
         }
 
         if (name == null || name.Length == 0 || !_types.ContainsKey(name))
@@ -7664,6 +7727,14 @@ public sealed class RubyInterpreter
             // A class/module call must not retain an instance caller as self.
             _self = pEmpfanger;
             _instanceVariables = receiverType.Felder;
+        }
+        else if (pEmpfanger != null && pEmpfanger.Kind != RubyValueKind.Symbol
+            && (pEmpfanger.Kind != RubyValueKind.Object || string.IsNullOrEmpty(pEmpfanger.ClassName)))
+        {
+            // A method added to a built-in class (`class Integer; def dbl; self * 2; end; end`):
+            // `self` is the value itself.
+            _self = pEmpfanger;
+            _instanceVariables = pEmpfanger.Felder;
         }
 
         try

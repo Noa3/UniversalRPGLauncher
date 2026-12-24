@@ -9,6 +9,7 @@ This document tracks all third-party components used in UniversalRPG.
 ### Noto Sans CJK SC
 
 - **Component:** `assets/fonts/NotoSansCJKsc-Regular.otf`
+- **Also used for:** text drawn by RPG Maker XP/VX/VX Ace games when the game ships no font of its own (`app/ui/RgssGodotText.cs`).
 - **Purpose:** Bundled Latin, Japanese, Korean, and Simplified Chinese UI glyph coverage
 - **Source:** [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk)
 - **License:** SIL Open Font License 1.1
@@ -20,18 +21,23 @@ The following components are **planned** but not yet included:
 
 ### Ruby VM (for RGSS support)
 
-**Candidates:**
-- **mruby** — MIT License
-  - Small footprint, embeddable Ruby implementation
-  - Suitable for RGSS1/2/3 compatibility
-  - [https://mruby.org/](https://mruby.org/)
+- **Component:** own managed Ruby VM in `project/src/rubyvm` (no third-party Ruby code; mruby was evaluated and rejected, see `docs/RGSS_VM.md`).
+- **License:** the project's own license.
 
-- **Rubinius** — Apache License 2.0
-  - More complete Ruby implementation
-  - Larger footprint
-  - [https://rubini.us/](https://rubini.us/)
+### MeltySynth (MIDI synthesizer)
 
-**Decision pending:** Will be evaluated based on RGSS compatibility requirements.
+- **Component:** NuGet package `MeltySynth` 2.4.1, used by `project/src/audio/MidiSynthHost.cs` to play MIDI files for every engine.
+- **Author:** Nobuaki Tanaka
+- **Source:** [github.com/sinshu/meltysynth](https://github.com/sinshu/meltysynth)
+- **License:** MIT (the package's `LICENSE.txt` also carries the MIT notice of the C# Synth project it builds on, Copyright (C) 2014 Alex Veltsistas, and of the SoundFont code it used)
+
+### FluidR3 GM SoundFont (reduced)
+
+- **Component:** `assets/soundfonts/FluidR3_GM_reduced.sf2` (about 31 MB), the instrument sounds for MIDI playback.
+- **Author:** Frank Wen (Fluid R3, Copyright 2000-2002, 2008)
+- **Source:** Debian/Ubuntu package `fluid-soundfont-gm` 3.1-5.3 (upstream: musescore.org fluid-soundfont)
+- **License:** MIT, released by the author ("I hereby release Fluid under the MIT license"); text in [`assets/soundfonts/LICENSE-FluidR3.txt`](project/assets/soundfonts/LICENSE-FluidR3.txt)
+- **Modified:** only General MIDI bank 0 and the standard drum kit, stereo pairs merged to mono, resampled to 8-12 kHz, unlooped tails shortened. A SoundFont the player puts into `user://soundfonts` (or `URPG_SOUNDFONT`) is used instead.
 
 ### JavaScript Engine (for MV/MZ support)
 

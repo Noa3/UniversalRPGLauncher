@@ -41,6 +41,8 @@ public sealed class RgssGrafikHost : IRubyHost
     /// <summary>Owned pixel storage; access only from the interpreter's execution owner.</summary>
     public RgssBitmapStore Bitmaps { get; } = new();
     public RgssSpriteStore Sprites { get; } = new();
+    /// <summary>Keyboard state for <c>Input</c>; the generation decides the default key map.</summary>
+    public RgssInputState Input { get; set; } = new("vx-ace");
     internal System.Threading.CancellationToken ExecutionCancellation { get; set; }
     internal RgssRenderedFrame? RenderedFrame { get; private set; }
     internal void ReleaseRenderResources()
@@ -117,7 +119,7 @@ public sealed class RgssGrafikHost : IRubyHost
             // **And the helper the cache calls is one of the names.** A host that
             // answers a name and does not declare it is a host whose own answers
             // read as gaps -- measured, and that is what the message did.
-            var namen = new List<string> { "update", "wait", "BildGroesse", "rgss_present_frame", "rgss_bitmap", "rgss_sprite" };
+            var namen = new List<string> { "update", "wait", "BildGroesse", "rgss_present_frame", "rgss_bitmap", "rgss_sprite", "rgss_input" };
             if (Fallback != null)
             {
                 namen.AddRange(Fallback.KnownMethods);
@@ -147,6 +149,7 @@ public sealed class RgssGrafikHost : IRubyHost
         }
 
         if (pMethod == "rgss_bitmap") return CallBitmap(pArguments);
+        if (pMethod == "rgss_input") return CallInput(pArguments);
         if (pMethod == "rgss_sprite") return Sprites.Call(pArguments, Bitmaps);
 
         if (pMethod == "rgss_present_frame")
@@ -189,6 +192,24 @@ public sealed class RgssGrafikHost : IRubyHost
 
             default:
                 return Fallback?.CallMethod(pReceiver, pMethod, pArguments);
+        }
+    }
+
+    private RubyValue CallInput(IReadOnlyList<RubyValue> arguments)
+    {
+        if (arguments.Count != 2 || arguments[0].Kind != RubyValueKind.Symbol)
+            throw new RubyRuntimeException("ArgumentError", "rgss_input requires an operation and a button.");
+        var button = arguments[1].Kind == RubyValueKind.Integer ? (int)Math.Clamp(arguments[1].Integer, int.MinValue, int.MaxValue) : 0;
+        switch (arguments[0].Name)
+        {
+            case "update": Input.Update(); return RubyValue.Nil;
+            case "trigger": return RubyValue.OfBoolean(Input.Trigger(button));
+            case "press": return RubyValue.OfBoolean(Input.Press(button));
+            case "repeat": return RubyValue.OfBoolean(Input.Repeat(button));
+            case "release": return RubyValue.OfBoolean(Input.Release(button));
+            case "dir4": return RubyValue.OfInteger(Input.Dir4());
+            case "dir8": return RubyValue.OfInteger(Input.Dir8());
+            default: throw new RubyRuntimeException("ArgumentError", "Unknown input operation: " + arguments[0].Name);
         }
     }
 

@@ -67,6 +67,7 @@ public partial class Main : Control
 	private Rm2kBattleView _battleView = null!;
 private MzAudioOutput _mzAudio = null!;
     private Rm2kAudioOutput _rm2kAudio = null!;
+    private RgssAudioOutput _rgssAudio = null!;
     private MzMapPreview _mzMap = new();
 	private VBoxContainer _presentationControls = null!;
 	private Button _dismissMessageButton = null!;
@@ -416,6 +417,8 @@ _mzAudio = new MzAudioOutput();
         AddChild(_mzAudio);
         _rm2kAudio = new Rm2kAudioOutput();
         AddChild(_rm2kAudio);
+        _rgssAudio = new RgssAudioOutput();
+        AddChild(_rgssAudio);
         _mzMap.CustomMinimumSize = new Vector2(0, 220);
 		_mzMap.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
 		details.AddChild(_mzMap);
@@ -866,6 +869,16 @@ _mzAudio = new MzAudioOutput();
 		{
 			return;
 		}
+		if (_launcher.ActiveRuntime is IRgssInputSink rgssInput)
+		{
+			if (pEvent is InputEventKey rgssKey && !rgssKey.Echo
+				&& RgssKeyMapper.TryMap(rgssKey.Keycode, out var mapped))
+			{
+				rgssInput.SetKey(mapped, rgssKey.Pressed);
+				GetViewport().SetInputAsHandled();
+			}
+			return;
+		}
 		// **Und MV und MZ bekommen dieselbe Taste wie RM2K** -- **denn
 		// beide Laufzeien bieten `SubmitInput`, und ein Fenster, das den
 		// Runtime-Typ prueft, haette zwei Eingabepfade, von denen einer
@@ -1245,6 +1258,7 @@ _mzAudio = new MzAudioOutput();
 
 		if (_launcher.ActiveRuntime is IRgssFrameSource rgss)
 		{
+			if (rgss is RgssVmRuntime rgssVm && !rgssVm.HasAudio) rgssVm.AttachAudio(_rgssAudio);
 			// Only owned snapshots cross from the Ruby worker into Godot UI code.
 			var frame = rgss.RenderedFrame;
 			_gameScreen.SetGameState(frame?.CopyPixels(), rgss.Frames,
