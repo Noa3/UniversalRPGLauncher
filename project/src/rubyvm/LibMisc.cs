@@ -170,13 +170,13 @@ public sealed partial class Interp
         void WriteObject(RObject o)
         {
             var cls = it.RealClass(o.Class);
-            if (it.FindMethod(it.ClassOfForDispatch(o), "marshal_dump") is { } md && md is not NativeMethod)
+            if (it.FindMethod(it.ClassOfForDispatch(o), "marshal_dump") is { })
             {
                 if (Link(o)) return;
                 var data = it.Send(o, "marshal_dump");
                 B.Add((byte)'U'); ClassName(cls); Write(data); return;
             }
-            if (it.FindMethod(it.ClassOfForDispatch(o), "_dump") is { } d2 && d2 is not NativeMethod)
+            if (it.FindMethod(it.ClassOfForDispatch(o), "_dump") is { })
             {
                 var data = it.Send(o, "_dump", -1L);
                 if (data is not RString ds) throw it.TypeError("_dump() must return string");

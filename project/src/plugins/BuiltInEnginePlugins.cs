@@ -484,7 +484,7 @@ public sealed class RpgMakerXpPlugin : BuiltInEnginePlugin
     }
 
     public override PluginResult<IEngineRuntime> CreateRuntime(EnginePluginRuntimeContext pContext)
-        => PluginResult<IEngineRuntime>.Succeeded(new XpEngineRuntime(Metadata.Id, pContext.Game));
+        => PluginResult<IEngineRuntime>.Succeeded(new RgssVmRuntime(Metadata.Id, pContext.Game, "xp"));
 }
 
 public sealed class RpgMakerVxPlugin : BuiltInEnginePlugin
@@ -534,7 +534,7 @@ public sealed class RpgMakerVxPlugin : BuiltInEnginePlugin
     }
 
     public override PluginResult<IEngineRuntime> CreateRuntime(EnginePluginRuntimeContext pContext)
-        => PluginResult<IEngineRuntime>.Succeeded(new VxEngineRuntime(Metadata.Id, pContext.Game));
+        => PluginResult<IEngineRuntime>.Succeeded(new RgssVmRuntime(Metadata.Id, pContext.Game, "vx"));
 }
 
 public sealed class RpgMakerVxAcePlugin : BuiltInEnginePlugin
@@ -584,7 +584,7 @@ public sealed class RpgMakerVxAcePlugin : BuiltInEnginePlugin
     }
 
     public override PluginResult<IEngineRuntime> CreateRuntime(EnginePluginRuntimeContext pContext)
-        => PluginResult<IEngineRuntime>.Succeeded(new VxAceEngineRuntime(Metadata.Id, pContext.Game));
+        => PluginResult<IEngineRuntime>.Succeeded(new RgssVmRuntime(Metadata.Id, pContext.Game, "vx-ace"));
 }
 
 public abstract class WebRpgPlugin : BuiltInEnginePlugin

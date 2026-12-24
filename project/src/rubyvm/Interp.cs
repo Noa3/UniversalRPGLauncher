@@ -86,7 +86,7 @@ public sealed partial class Interp
     public long StepLimit = long.MaxValue; public long Steps;
     public int MaxDepth = 3000; private int _depth;
     public CancellationToken Cancellation;
-    public Action<string>? ErrOutput;
+    public Action<string>? ErrOutput; public RClass ENOENTClass = null!;
     public Action<string>? Output;                // puts/print sink; null = discard
 
     public Interp()

@@ -62,7 +62,7 @@ public sealed partial class Interp
         ThreadErrorClass = E("ThreadError", StandardErrorClass); TypeErrorClass = E("TypeError", StandardErrorClass); ZeroDivisionErrorClass = E("ZeroDivisionError", StandardErrorClass);
         E("Errno", StandardErrorClass); // placeholder namespace is replaced below
         var errno = DefineModule("Errno"); ObjectClass.Consts["Errno"] = errno;
-        var enoent = DefineClass("ENOENT", StandardErrorClass, errno); enoent.Name = "Errno::ENOENT";
+        var enoent = DefineClass("ENOENT", StandardErrorClass, errno); enoent.Name = "Errno::ENOENT"; ENOENTClass = enoent;
         var eacces = DefineClass("EACCES", StandardErrorClass, errno); eacces.Name = "Errno::EACCES";
 
         MainObject = new RObject(ObjectClass);
