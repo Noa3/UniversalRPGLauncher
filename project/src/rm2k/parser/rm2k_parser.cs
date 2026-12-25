@@ -487,6 +487,7 @@ public partial class Rm2kParser : RefCounted
 		var switches = new Godot.Collections.Array<Godot.Collections.Dictionary>();
 		var variables = new Godot.Collections.Array<Godot.Collections.Dictionary>();
 		var battleCommands = new Godot.Collections.Dictionary();
+		var commonEvents = new Godot.Collections.Array<Godot.Collections.Dictionary>();
 		// liblcf rpg::System defaults, so a database without a system chunk
 		// still exposes the starting party and the vehicle graphics as empty.
 		var system = new Godot.Collections.Dictionary
@@ -527,6 +528,10 @@ public partial class Rm2kParser : RefCounted
 				}
 				section["count"] = (int)arrayResult.Data["count"];
 				sectionCounts[sectionName] = (int)arrayResult.Data["count"];
+			if (id == 0x19)
+			{
+				commonEvents = Rm2kCommonEvents.Decode((Godot.Collections.Array<Godot.Collections.Dictionary>)arrayResult.Data["objects"]);
+			}
 			if (id == 0x20)
 			{
 				// BattlerAnimation (liblcf, MIT): kept raw, the battle view decodes poses itself.
@@ -689,6 +694,7 @@ public partial class Rm2kParser : RefCounted
 			{ "terrains", terrains },
 			{ "attributes", attributes },
 			{ "troops", troops },
+			{ "common_events", commonEvents },
 			{ "animations", animations },
 			{ "battler_animation_objects", battlerAnimationObjects },
 			{ "chipsets", chipsets },

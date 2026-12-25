@@ -83,3 +83,12 @@ Known limit: games that need an RTP only run as far as their own files go; the R
 ## RTP import (rc.8)
 
 Where an RTP cannot be downloaded on the device (the Inno Setup ones: RPG Maker 2000, XP, VX Ace need a tool that is not shipped), the dialog no longer offers a download. It offers "Import RTP folder or ZIP": pick an installed RTP folder, an unpacked installer, or a ZIP of it. The launcher looks up to five levels deep for the RTP folders (CharSet/ChipSet/Music/System, or Graphics/Audio) and copies them into the app's own data. Checked with the XP RTP as a folder and as a ZIP (MicroQuest starts and plays with it). In the app, tapping a spot on a free MZ map walks the player there (checked on the MZ demo); tapping menu rows, choices and battle commands is covered by unit tests only.
+
+## RPG Maker 2000: common events and block ends (rc.10)
+
+With the full official RPG Maker 2000 RTP (downloaded from the maker's own site, unpacked only, kept out of the repo and the packages) Dragon Destiny was played further and showed two core gaps, both fixed:
+
+- Common events of the database were never read. Now they are: Call Common Event works, and automatic (trigger 3) and parallel (trigger 4) common events with their switch run in the scheduler.
+- A block-end command (code 10) inside a branch ended the whole event. It now only closes the block; at the top level it still ends the event.
+
+Still open for Dragon Destiny: after "Play the Regular Game" the game teleports to map 6 with the screen tinted black, and the intro there starts only when switch 4 is on. Nothing in the data we run turns it on, so the game stays black. With switch 4 forced on, the first map renders (desaturated, as the intro sets it). The reason is not found yet.

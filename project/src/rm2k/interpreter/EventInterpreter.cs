@@ -1365,9 +1365,15 @@ public sealed class EventInterpreter
 		}
 
 		var cmd = _commands[_commandIndex];
+		if (TraceCommands) Godot.GD.Print($"RM2K TRACE ev{_eventId} #{_commandIndex} code={cmd.Code} p=[{string.Join(",", cmd.Parameters)}]");
 
 		switch (cmd.Code)
 		{
+			case End when cmd.Indent > 0:
+				// A block terminator inside a branch or loop: the then- or else-body ends here and
+				// the Else/End marker that follows takes over. It does not end the event.
+				return Advance();
+
 			case End:
 			case EndEventProcessing:
 				// liblcf END terminates the current frame; a nested CallEvent
@@ -2176,6 +2182,22 @@ public sealed class EventInterpreter
 			return Advance();
 		}
 		var targetKind = pCmd.Parameters[0];
+		if (targetKind == CallTargetCommonEvent)
+		{
+			// A common event is addressed by the negative id; the scheduler answers for it.
+			var commonId = pCmd.Parameters[1];
+			var calledCommon = commonId >= 1 && _eventCommandResolver != null && _callStack.Count < MaxScriptRecursion
+				? _eventCommandResolver(-commonId, 0) : null;
+			if (calledCommon == null || calledCommon.Count == 0)
+			{
+				_state.AddDiagnostic($"[Event {_eventId}] Call common event {commonId}: nothing to run");
+				return Advance();
+			}
+			_callStack.Push(new CallFrame(_commands, _commandIndex + 1, _loopStack.Count));
+			_commands = calledCommon;
+			_commandIndex = 0;
+			return true;
+		}
 		if (targetKind != CallTargetMapEvent)
 		{
 			_state.AddDiagnostic($"[Event {_eventId}] Call event: target kind {targetKind} is not supported yet");
@@ -7502,6 +7524,8 @@ public sealed class EventInterpreter
 	/// the reference does; the pending scene is not modelled here yet.
 	/// </para>
 	/// </remarks>
+	private static readonly bool TraceCommands = System.Environment.GetEnvironmentVariable("URPG_RM2K_TRACE") == "1";
+
 	private void ExecuteScreenTransition(Rm2kMap.EventCommand pCmd)
 	{
 		var istShow = pCmd.Code == ShowScreen;
@@ -7706,6 +7730,7 @@ public sealed class EventInterpreter
 			{
 				_state.Switches.Add(false);
 			}
+			if (TraceCommands) Godot.GD.Print($"RM2K TRACE switch {id} mode {mode}");
 			switch (mode)
 			{
 				case SwitchModeOn:

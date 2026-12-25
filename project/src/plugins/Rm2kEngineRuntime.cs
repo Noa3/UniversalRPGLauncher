@@ -312,6 +312,15 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
 
     public PluginOperationResult Update(double pDeltaSeconds)
     {
+        var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        var r = UpdateInner(pDeltaSeconds);
+        if (System.Environment.GetEnvironmentVariable("URPG_RM2K_PERF") == "1")
+            Godot.GD.Print($"RM2K PERF3 update={System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds:F1} dt={pDeltaSeconds:F3}");
+        return r;
+    }
+
+    private PluginOperationResult UpdateInner(double pDeltaSeconds)
+    {
         if (State != PluginRuntimeState.Running)
         {
             return Fail(PluginErrorCode.InvalidLifecycleTransition,
@@ -340,11 +349,15 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
                 _eventScheduler.RecentKeys = _recentKeys.ToArray();
                 _eventScheduler.ExecuteFrame();
                 _recentKeys.Clear();
+                var pf = System.Diagnostics.Stopwatch.GetTimestamp();
                 TryCarryOutTransfer();
                 RefreshEventPagePoses();
+                var pf1 = System.Diagnostics.Stopwatch.GetElapsedTime(pf).TotalMilliseconds;
                 RefreshEventPageRoutes();
                 UpdateEventMoveRoutes(1);
                 UpdateEventAnimations(1);
+                if (System.Environment.GetEnvironmentVariable("URPG_RM2K_PERF") == "1")
+                    Godot.GD.Print($"RM2K PERF2 poses={pf1:F1} all={System.Diagnostics.Stopwatch.GetElapsedTime(pf).TotalMilliseconds:F1}");
 
                 // Battle: the troop's event pages run first and pause the
                 // playable flow while one of them is running; then the
@@ -3701,6 +3714,25 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
         _eventRoutesMoved = false;
     }
 
+    private List<UniversalRPG.Rm2k.Parser.Rm2kCommonEvent> ReadCommonEvents()
+    {
+        var result = new List<UniversalRPG.Rm2k.Parser.Rm2kCommonEvent>();
+        var bank = Simulation.DatabaseData;
+        if (bank == null || !bank.ContainsKey("common_events")) return result;
+        foreach (var entry in (Godot.Collections.Array<Godot.Collections.Dictionary>)bank["common_events"])
+        {
+            var commands = new List<Rm2kMap.EventCommand>();
+            foreach (var c in (Godot.Collections.Array<Godot.Collections.Dictionary>)entry["commands"])
+                commands.Add(Rm2kMap.EventCommand.AusGelesenem(c));
+            result.Add(new UniversalRPG.Rm2k.Parser.Rm2kCommonEvent
+            {
+                Id = entry["id"].AsInt32(), Name = entry["name"].AsString(), Trigger = entry["trigger"].AsInt32(),
+                UsesSwitch = entry["switch_flag"].AsBool(), SwitchId = entry["switch_id"].AsInt32(), Commands = commands,
+            });
+        }
+        return result;
+    }
+
     private void LoadCurrentMapEvents(Godot.Collections.Dictionary? pMapData)
     {
         // Event IDs are local to a map. Never attach an old map's route or
@@ -3865,6 +3897,7 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
             }
         }
         _eventScheduler.SetEvents(events);
+        if (System.Environment.GetEnvironmentVariable("URPG_RM2K_NOCOMMON") != "1") _eventScheduler.SetCommonEvents(ReadCommonEvents());
         _mapEvents = events;
     }
 

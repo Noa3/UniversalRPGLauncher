@@ -191,7 +191,7 @@ public partial class TestRm2kActiveEventPage : TestBase
 
             AssertTrue(host.Update(1.0 / 60.0).Success, "The real runtime advances without starting the hidden autorun");
             AssertFalse(Switch(runtime.Simulation, 7), "The imported native runtime does not execute the shadowed page");
-            AssertEq(runtime.EventScheduler.ActiveInterpreterCount, 0, "The hidden autorun does not hold the player");
+            AssertFalse(runtime.EventScheduler.HasBlockingInterpreter, "The hidden autorun does not hold the player");
             AssertTrue(runtime.SubmitInput(Rm2kInputAction.Confirm), "A real host decision starts the active action page");
             AssertTrue(host.Update(1.0 / 60.0).Success, "The real host runs the active page");
             AssertTrue(Switch(runtime.Simulation, 8), "The host applies the active page's command");

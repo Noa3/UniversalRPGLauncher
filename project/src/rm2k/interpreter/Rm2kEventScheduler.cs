@@ -39,6 +39,15 @@ public sealed class Rm2kEventScheduler
     private readonly HashSet<int> _autorunStarted = new();
     private readonly HashSet<int> _parallelStarted = new();
     private PresentationState? _presentation;
+    private readonly List<Parser.Rm2kCommonEvent> _commonEvents = new();
+
+    /// <summary>The database's common events. Calls use the negative id as a key; automatic and parallel ones run here.</summary>
+    public void SetCommonEvents(IEnumerable<Parser.Rm2kCommonEvent> pEvents)
+    {
+        _commonEvents.Clear();
+        _commonEvents.AddRange(pEvents);
+        foreach (var key in _active.Keys.Where(k => k < 0).ToList()) _active.Remove(key);
+    }
 
     public Rm2kEventScheduler(GameSimulationState pState, PresentationState? pPresentation = null)
     {
@@ -162,6 +171,10 @@ public sealed class Rm2kEventScheduler
 
     private IReadOnlyList<Rm2kMap.EventCommand>? ResolveCommands(int pEventId, int pPageIndex)
     {
+        if (pEventId < 0)
+        {
+            return _commonEvents.FirstOrDefault(c => c.Id == -pEventId)?.Commands;
+        }
         if (EventCommandResolver != null)
         {
             return EventCommandResolver(pEventId, pPageIndex);
@@ -182,7 +195,29 @@ public sealed class Rm2kEventScheduler
     {
         StartAutomaticPages(Rm2kEventTrigger.AutoStart, _autorunStarted, restartWhenFinished: false);
         StartAutomaticPages(Rm2kEventTrigger.Parallel, _parallelStarted, restartWhenFinished: true);
+        StartCommonEvents();
+        var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         ExecuteActive();
+        if (System.Environment.GetEnvironmentVariable("URPG_RM2K_PERF") == "1")
+            Godot.GD.Print($"RM2K PERF active={_active.Count} ms={System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds:F1}");
+    }
+
+    private void StartCommonEvents()
+    {
+        foreach (var common in _commonEvents)
+        {
+            if (common.Trigger != Parser.Rm2kCommonEvent.TriggerAutomatic && common.Trigger != Parser.Rm2kCommonEvent.TriggerParallel) continue;
+            var key = -common.Id;
+            if (_active.ContainsKey(key)) continue;
+            if (common.UsesSwitch && !(common.SwitchId >= 1 && common.SwitchId <= _state.Switches.Count && _state.Switches[common.SwitchId - 1])) continue;
+            if (common.Commands.Count == 0) continue;
+            if (common.Trigger == Parser.Rm2kCommonEvent.TriggerAutomatic && HasBlockingInterpreter) continue;
+            _active[key] = new EventInterpreter(_state, key, common.Commands, _presentation,
+                ResolveCommands, ApplyEventLocation, DeactivateEvent)
+            {
+                IsParallel = common.Trigger == Parser.Rm2kCommonEvent.TriggerParallel
+            };
+        }
     }
 
     /// <summary>Hands pressed key names to every interpreter waiting in a Key Input Processing command.</summary>

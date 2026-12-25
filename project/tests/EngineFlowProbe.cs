@@ -57,6 +57,51 @@ public partial class EngineFlowProbe : Node
                     var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
                     GD.Print(rt == null ? "RM2K INFO: no runtime" : $"RM2K INFO: titleName='{rt.TitleImageName}' titleVisible={rt.TitleVisible} problem='{rt.TitleProblem}' menu={rt.MenuVisible} commands=[{string.Join(",", rt.MenuCommands)}] titleCmds=[{string.Join(",", rt.TitleCommands)}] report='{rt.MenuReport}' party={string.Join(",", rt.Simulation.PartyMemberIds)} hp2={(rt.Simulation.PartyMemberIds.Count > 1 ? rt.Simulation.GetActorCurrentHp(rt.Simulation.PartyMemberIds[1]) : -1)} pos=({rt.Simulation.MapX},{rt.Simulation.MapY}) map={rt.Simulation.MapId} hp={rt.Simulation.GetActorCurrentHp(1)} sp={rt.Simulation.GetActorCurrentSp(1)} weapon={rt.Simulation.GetEquipment(1, UniversalRPG.Rm2k.Simulation.GameSimulationState.EquipmentSlot.Weapon)} club={(rt.Simulation.ItemCounts.TryGetValue(17, out var c17) ? c17 : 0)} potion={(rt.Simulation.ItemCounts.TryGetValue(1, out var c1) ? c1 : 0)}");
                 }
+                else if (s == "rm2kauto")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
+                    GD.Print("RM2K RENDER: " + rt!.RenderDiagnostic + " fb=" + (rt.Framebuffer != null));
+                    GD.Print("RM2K SWITCHES ON: " + string.Join(",", rt!.Simulation.Switches.Select((v, i) => v ? (i + 1).ToString() : null).Where(x => x != null).Take(40)));
+                    var evs = (System.Collections.Generic.List<UniversalRPG.Rm2k.Rm2kMap.Event>)typeof(UniversalRPG.Plugins.Rm2kEngineRuntime).GetField("_mapEvents", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(rt)!;
+                    foreach (var ev in evs)
+                        for (var pi = 0; pi < ev.Pages.Count; pi++)
+                        {
+                            var pg = ev.Pages[pi];
+                            if (pg.Conditions.TryGetValue("switch_a_id", out var qa) && pg.Conditions.TryGetValue("switch_a_enabled", out var qe) && qe is bool qb && qb && (qa is int qi) && (qi == 3 || qi == 9 || qi == 459)) GD.Print($"RM2K AUTO: ev{ev.Id}@{ev.X},{ev.Y} page{pi} trig={pg.Trigger} cmds={pg.Commands.Count} cond={string.Join(",", pg.Conditions.Where(c => c.Key.EndsWith("_enabled") && c.Value is bool bb && bb).Select(c => c.Key))} sw={(pg.Conditions.TryGetValue("switch_a_id", out var sa) ? sa : "-")}/{(pg.Conditions.TryGetValue("switch_b_id", out var sb) ? sb : "-")}");
+                        }
+                }
+                else if (s == "rm2kev16")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
+                    var evs = (System.Collections.Generic.List<UniversalRPG.Rm2k.Rm2kMap.Event>)typeof(UniversalRPG.Plugins.Rm2kEngineRuntime).GetField("_mapEvents", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(rt)!;
+                    var e16 = evs.First(e => e.Id == 16);
+                    var n = 0;
+                    foreach (var c in e16.Pages[0].Commands) GD.Print($"RM2K E16: {n++} code={c.Code} i={c.Indent} p=[{string.Join(",", c.Parameters)}] '{c.Text}'");
+                }
+                else if (s.StartsWith("rm2ksw") && s.Length > 6 && char.IsDigit(s[6]))
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
+                    var id = int.Parse(s[6..]);
+                    while (rt!.Simulation.Switches.Count < id) rt.Simulation.Switches.Add(false);
+                    rt.Simulation.Switches[id - 1] = true;
+                }
+                else if (s == "rm2kcommon")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
+                    var list = (System.Collections.Generic.List<UniversalRPG.Rm2k.Parser.Rm2kCommonEvent>)typeof(UniversalRPG.Plugins.Rm2kEngineRuntime).GetMethod("ReadCommonEvents", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(rt, null)!;
+                    foreach (var c in list)
+                        GD.Print($"RM2K COMMON: {c.Id} '{c.Name}' trig={c.Trigger} sw={(c.UsesSwitch ? c.SwitchId : 0)} cmds={c.Commands.Count} sets4={c.Commands.Count(x => x.Code == 10210 && x.Parameters.Count > 3 && x.Parameters[1] <= 4 && x.Parameters[2] >= 4)} tint={string.Join("|", c.Commands.Where(x => x.Code == 11030).Select(x => string.Join(",", x.Parameters)))}");
+                }
+                else if (s == "rm2ksched")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
+                    GD.Print("RM2K SCHED: " + rt?.SchedulerReport);
+                }
                 else if (s == "rgssinfo")
                 {
                     var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;

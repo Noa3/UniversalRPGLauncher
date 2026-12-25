@@ -1530,7 +1530,7 @@ public partial class TestEventInterpreter : TestBase
 		var state = new GameSimulationState();
 		var commands = new List<Rm2kMap.EventCommand>
 		{
-			// Common events are not decoded yet.
+			// A common event the resolver does not know.
 			new(EventInterpreter.CallEvent, new List<int> { EventInterpreter.CallTargetCommonEvent, 1, 1 }),
 			// Unknown event id.
 			new(EventInterpreter.CallEvent, new List<int> { EventInterpreter.CallTargetMapEvent, 99, 1 }),
@@ -1543,7 +1543,7 @@ public partial class TestEventInterpreter : TestBase
 			(int pEventId, int pPageIndex) => null);
 
 		AssertTrue(interpreter.ExecuteFrame());
-		AssertTrue(state.Diagnostics[^1].Contains("not supported yet"));
+		AssertTrue(state.Diagnostics[^1].Contains("nothing to run"));
 		AssertTrue(interpreter.ExecuteFrame());
 		AssertTrue(state.Diagnostics[^1].Contains("no commands"));
 		AssertTrue(interpreter.ExecuteFrame());
