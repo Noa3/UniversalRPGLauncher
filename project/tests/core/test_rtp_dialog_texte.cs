@@ -38,7 +38,7 @@ public partial class TestRtpDialogTexte : TestBase
     };
 
     private static string Po(string pSprache) => File.ReadAllText(
-        "E:/URPG/project/locale/" + pSprache + ".po");
+        ProjectDir + "locale/" + pSprache + ".po");
 
     /// <summary>
     /// And every language carries every key.

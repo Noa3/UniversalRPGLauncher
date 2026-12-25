@@ -33,6 +33,7 @@ namespace UniversalRPG.Tests.Core;
 /// the figure goes with it. The run lives in the runtime instead.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzAnimationCommand : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

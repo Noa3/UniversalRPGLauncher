@@ -46,31 +46,18 @@ public sealed class Rm2kBattleRunner
     /// <summary>And whether a page is loaded.</summary>
     public bool Laeuft => _seite != null;
 
+    private List<Rm2kTroopPage> _seiten = new();
+    private readonly HashSet<(int Page, int Turn)> _gelaufen = new();
+    private int _laufendeSeite = -1;
+    private readonly HashSet<int> _gewarnt = new();
+
     /// <summary>
-    /// And it loads the troop's first page, or says why not.
+    /// Loads all battle event pages of a troop; none of them runs yet.
     /// </summary>
-    /// <param name="pBank">The parsed database.</param>
-    /// <param name="pTroopId">The troop the encounter named.</param>
-    /// <param name="pFehler">Why not, and empty on success.</param>
-    /// <returns>Whether a page is running.</returns>
     /// <remarks>
-    /// <para>
-    /// <strong>And the first page, and the measurement says that is
-    /// the whole of it.</strong> --
-    /// <strong>All one hundred and five troops of the measured game
-    /// carry exactly one page each</strong>, -- <strong>and exactly one
-    /// carries a condition at all</strong>, --
-    /// <strong>and with one page per troop a condition has nothing to
-    /// choose between.</strong>
-    /// </para>
-    /// <para>
-    /// <strong>And I wrote that taking the first page was "a decision
-    /// and not a guess" and that was weaker than the
-    /// truth.</strong> -- <strong>On this game it is not a decision:
-    /// there is no second page.</strong> -- <strong>And a runner that
-    /// meets a game with several pages must read their conditions,
-    /// which it does not do yet.</strong>
-    /// </para>
+    /// <strong>Assumption (documented, not measured against the original):</strong>
+    /// a page runs once per battle, and a page with a turn condition runs
+    /// once per turn it matches, so a periodic turn page keeps firing.
     /// </remarks>
     public bool Lade(
         Godot.Collections.Dictionary pBank,
@@ -79,34 +66,74 @@ public sealed class Rm2kBattleRunner
     {
         pFehler = "";
         _seite = null;
-
-        if (!Rm2kTroopPageDecoder.TryDecode(
+        _seiten = new List<Rm2kTroopPage>();
+        _gelaufen.Clear();
+        _truppenId = pTroopId;
+        if (!Rm2kTroopPages.TryDecode(
                 SeitenBytes(pBank, pTroopId) ?? new byte[0],
-                out var befehle, out var warum))
+                out var seiten, out var warum))
         {
             pFehler = "troop " + pTroopId + ": " + warum;
             return false;
         }
 
-        // **Und  die  Dictionaries  werden  zu  Befehlen** -- **und
-        //  das  ist  dieselbe  Bruecke,  die  eine  Kartenseite
-        //  braucht**, -- **und  es  ist  kein  zweiter  Dialekt.**
-        var befehleListe = new List<Rm2kMap.EventCommand>();
-        foreach (var feld in befehle)
-        {
-            befehleListe.Add(Rm2kMap.EventCommand.AusGelesenem(feld));
-        }
-
-        // **Und  die  Seite  laeuft  auf  demselben  Zustand** --
-        // **denn  eine  Kampfseite  hat  keine  Kartenposition.**
-        _seite = new EventInterpreter(
-            _zustand, -1, befehleListe, _darstellung);
-        _truppenId = pTroopId;
+        _seiten = seiten;
         _zustand.AddDiagnostic(
-            "[Battle] troop " + pTroopId + " brought "
-            + befehleListe.Count + " commands into the battle");
+            "[Battle] troop " + pTroopId + " has " + seiten.Count
+            + " event pages");
         return true;
     }
+
+    /// <summary>
+    /// Starts the first page whose condition holds and that has not run.
+    /// </summary>
+    /// <returns>Whether a page was started.</returns>
+    public bool Pruefe()
+    {
+        if (_seite != null)
+        {
+            return false;
+        }
+
+        foreach (var seite in _seiten)
+        {
+            if (!Rm2kTroopPageCondition.IsJudgeable(seite)
+                && _gewarnt.Add(seite.Id))
+            {
+                _zustand.AddDiagnostic("[Battle] page " + seite.Id
+                    + " has a condition this runtime cannot judge yet"
+                    + " (flags " + seite.Flags + "); the page does not run");
+            }
+
+            if (seite.Commands.Count == 0
+                || _gelaufen.Contains(Schluessel(seite))
+                || !Rm2kTroopPageCondition.Holds(_zustand, seite))
+            {
+                continue;
+            }
+
+            _gelaufen.Add(Schluessel(seite));
+            var befehle = new List<Rm2kMap.EventCommand>();
+            foreach (var feld in seite.Commands)
+            {
+                befehle.Add(Rm2kMap.EventCommand.AusGelesenem(feld));
+            }
+
+            _seite = new EventInterpreter(_zustand, -1, befehle, _darstellung);
+            _laufendeSeite = seite.Id;
+            _zustand.AddDiagnostic(
+                "[Battle] troop " + _truppenId + " page " + seite.Id
+                + " starts (" + befehle.Count + " commands)");
+            return true;
+        }
+
+        return false;
+    }
+
+    private (int, int) Schluessel(Rm2kTroopPage pSeite)
+        => (pSeite.Id,
+            (pSeite.Flags & Rm2kTroopPage.FlagTurn) != 0
+                ? _zustand.BattleTurn : -1);
 
     /// <summary>
     /// And who acts now.
@@ -141,7 +168,7 @@ public sealed class Rm2kBattleRunner
         }
 
         _seite = null;
-        _truppenId = -1;
+        _laufendeSeite = -1;
         return false;
     }
 

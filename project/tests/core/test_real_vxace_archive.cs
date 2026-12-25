@@ -33,6 +33,7 @@ namespace UniversalRPG.Tests.Core;
 /// been pointed at one.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dreaming Mary")]
 public partial class TestRealVxAceArchive : TestBase
 {
     private const string Wurzel = "E:/RPGMakerGames/Dreaming Mary";

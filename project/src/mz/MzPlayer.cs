@@ -477,6 +477,9 @@ public sealed class MzPlayer
     /// among them is refused and named — <c>command201</c> does not check, and
     /// <c>$gameMap.setup</c> fails further on where nobody is looking.
     /// </param>
+    /// <summary>The fade type of the transfer carried out last (0 black, 1 white, 2 none).</summary>
+    public int LastFadeType { get; private set; } = 2;
+
     public string PerformTransfer(IReadOnlyCollection<int>? pLoadedMaps = null)
     {
         if (_reserved == null)
@@ -505,6 +508,7 @@ public sealed class MzPlayer
         MapId = was.MapId;
         X = was.X;
         Y = was.Y;
+        LastFadeType = was.FadeType;
         // **The direction is set here and not on the reservation**, because
         // `performTransfer` is what calls `setDirection` and a player that
         // turned one frame early would be facing a map they are not on yet.

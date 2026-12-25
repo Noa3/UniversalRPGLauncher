@@ -10,6 +10,7 @@ namespace UniversalRPG.Rgss;
 /// <summary>Bounded non-interlaced PNG decoding; no native engine calls or foreign code.</summary>
 internal sealed class RgssPngImage
 {
+    private const int MaximumDimension = 4096;
     internal const int MaximumFileBytes = 32 * 1024 * 1024;
     private static readonly uint[] CrcTable = BuildCrcTable();
     private readonly byte[] _compressed;
@@ -57,8 +58,8 @@ internal sealed class RgssPngImage
                     Width = BinaryPrimitives.ReadInt32BigEndian(body[..4]);
                     Height = BinaryPrimitives.ReadInt32BigEndian(body.Slice(4, 4));
                     _depth = body[8]; _type = body[9];
-                    if (Width <= 0 || Height <= 0 || Width > RgssBitmapStore.MaximumDimension
-                        || Height > RgssBitmapStore.MaximumDimension)
+                    if (Width <= 0 || Height <= 0 || Width > MaximumDimension
+                        || Height > MaximumDimension)
                         throw Invalid("PNG dimensions exceed the RGSS bitmap limit.");
                     if (!(_type is 2 or 6 && _depth == 8 || _type == 3 && _depth is 1 or 2 or 4 or 8)
                         || body[10] != 0 || body[11] != 0 || body[12] != 0)

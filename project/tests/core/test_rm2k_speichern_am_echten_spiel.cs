@@ -22,6 +22,7 @@ namespace UniversalRPG.Tests.Core;
 /// save.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kSpeichernAmEchtenSpiel : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";
@@ -268,7 +269,7 @@ public partial class TestRm2kSpeichernAmEchtenSpiel : TestBase
             AssertTrue(ok, "**and the save is written** -- and: "
                 + fehler);
 
-            var pfad = Path.Combine(ordner, "slot1.json");
+            var pfad = Path.Combine(ordner, "slot1.urpgsave");
             Console.WriteLine("Datei: " + pfad + "  "
                 + (File.Exists(pfad)
                     ? new FileInfo(pfad).Length + "b" : "fehlt"));

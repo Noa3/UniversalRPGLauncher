@@ -39,6 +39,15 @@ public sealed class Rm2kEventScheduler
     private readonly HashSet<int> _autorunStarted = new();
     private readonly HashSet<int> _parallelStarted = new();
     private PresentationState? _presentation;
+    private readonly List<Parser.Rm2kCommonEvent> _commonEvents = new();
+
+    /// <summary>The database's common events. Calls use the negative id as a key; automatic and parallel ones run here.</summary>
+    public void SetCommonEvents(IEnumerable<Parser.Rm2kCommonEvent> pEvents)
+    {
+        _commonEvents.Clear();
+        _commonEvents.AddRange(pEvents);
+        foreach (var key in _active.Keys.Where(k => k < 0 && k > -1_000_000).ToList()) _active.Remove(key);
+    }
 
     public Rm2kEventScheduler(GameSimulationState pState, PresentationState? pPresentation = null)
     {
@@ -47,6 +56,8 @@ public sealed class Rm2kEventScheduler
     }
 
     public int ActiveInterpreterCount => _active.Count;
+    public int AutoStartedCount => _autorunStarted.Count;
+    public string DescribeEvents() => string.Join(";", _events.Select(e => $"ev{e.Id}@{e.X},{e.Y} pages={e.Pages.Count} sel={(Rm2kEventPageSelector.Select(e, _state, Rm2kEventTrigger.AutoStart) != null)} active={(Rm2kEventPageSelector.SelectActive(e, _state) is { } ap ? e.Pages.IndexOf(ap) + ":trig" + ap.Trigger : "none")} sw1883={(_state.Switches.Count > 1882 ? _state.Switches[1882] : false)} swCount={_state.Switches.Count} cond=[{string.Join(",", e.Pages.Select(pg => pg.Conditions == null ? "null" : string.Join("/", pg.Conditions.Select(kv => kv.Key + "=" + kv.Value))))}]"));
     public int EventCount => _events.Count;
     public bool HasBlockingInterpreter => _active.Values.Any(interpreter => interpreter.IsRunning && !interpreter.IsParallel);
     public bool IsMessageActive => _presentation?.MessageVisible == true
@@ -88,7 +99,18 @@ public sealed class Rm2kEventScheduler
         {
             _state.AddDiagnostic($"RM2K event limit reached; input inspection stopped after {MaxEvents} entries.");
         }
+        EventInterpreter? carried = null;
+        if (_transferOwner is { } owner && _active.TryGetValue(owner, out var running) && running.IsRunning)
+        {
+            carried = running;
+        }
+        _transferOwner = null;
         _active.Clear();
+        if (carried != null)
+        {
+            // Keyed apart from the new map's own event ids (and from common events).
+            _active[-1_000_000 - carried.EventId] = carried;
+        }
         _autorunStarted.Clear();
         _parallelStarted.Clear();
     }
@@ -108,6 +130,9 @@ public sealed class Rm2kEventScheduler
     /// this scheduler, so the default resolver answers from its own event list.
     /// </summary>
     public Func<int, int, IReadOnlyList<Rm2kMap.EventCommand>?>? EventCommandResolver { get; set; }
+
+    /// <summary>Starts a Move Event route on a character (an event id, or 10001 for the hero).</summary>
+    public Func<int, int, IReadOnlyList<Rm2kMap.MoveCommand>, bool, bool, bool>? MoveRouteStarter { get; set; }
 
     /// <summary>Moves a map event; returns false when the id is unknown.</summary>
     public Func<int, int, int, int, bool>? EventLocationSetter { get; set; }
@@ -160,6 +185,10 @@ public sealed class Rm2kEventScheduler
 
     private IReadOnlyList<Rm2kMap.EventCommand>? ResolveCommands(int pEventId, int pPageIndex)
     {
+        if (pEventId < 0)
+        {
+            return _commonEvents.FirstOrDefault(c => c.Id == -pEventId)?.Commands;
+        }
         if (EventCommandResolver != null)
         {
             return EventCommandResolver(pEventId, pPageIndex);
@@ -180,7 +209,41 @@ public sealed class Rm2kEventScheduler
     {
         StartAutomaticPages(Rm2kEventTrigger.AutoStart, _autorunStarted, restartWhenFinished: false);
         StartAutomaticPages(Rm2kEventTrigger.Parallel, _parallelStarted, restartWhenFinished: true);
+        StartCommonEvents();
+        var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         ExecuteActive();
+        if (System.Environment.GetEnvironmentVariable("URPG_RM2K_PERF") == "1")
+            Godot.GD.Print($"RM2K PERF active={_active.Count} ms={System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds:F1}");
+    }
+
+    private void StartCommonEvents()
+    {
+        foreach (var common in _commonEvents)
+        {
+            if (common.Trigger != Parser.Rm2kCommonEvent.TriggerAutomatic && common.Trigger != Parser.Rm2kCommonEvent.TriggerParallel) continue;
+            var key = -common.Id;
+            if (_active.ContainsKey(key)) continue;
+            if (common.UsesSwitch && !(common.SwitchId >= 1 && common.SwitchId <= _state.Switches.Count && _state.Switches[common.SwitchId - 1])) continue;
+            if (common.Commands.Count == 0) continue;
+            if (common.Trigger == Parser.Rm2kCommonEvent.TriggerAutomatic && HasBlockingInterpreter) continue;
+            _active[key] = new EventInterpreter(_state, key, common.Commands, _presentation,
+                ResolveCommands, ApplyEventLocation, DeactivateEvent, null, MoveRouteStarter)
+            {
+                IsParallel = common.Trigger == Parser.Rm2kCommonEvent.TriggerParallel
+            };
+        }
+    }
+
+    /// <summary>Hands pressed key names to every interpreter waiting in a Key Input Processing command.</summary>
+    public bool PressKeys(IReadOnlyList<string> pPressed)
+    {
+        if (_presentation?.PendingKeyInputVariableId == null) return false;
+        foreach (var interpreter in _active.Values.ToList())
+        {
+            interpreter.PressKeys(pPressed);
+            if (_presentation.PendingKeyInputVariableId == null) return true;
+        }
+        return _presentation.PendingKeyInputVariableId == null;
     }
 
     public bool TriggerAction(int pEventId) => Trigger(pEventId, Rm2kEventTrigger.Action);
@@ -311,7 +374,7 @@ public sealed class Rm2kEventScheduler
         var eventData = _events.FirstOrDefault(pEvent => pEvent.Id == pEventId);
         var page = eventData == null ? null : Rm2kEventPageSelector.Select(eventData, _state, pTrigger);
         if (page == null) return false;
-        _active[pEventId] = new EventInterpreter(_state, pEventId, page.Commands, _presentation, ResolveCommands, ApplyEventLocation, DeactivateEvent);
+        _active[pEventId] = new EventInterpreter(_state, pEventId, page.Commands, _presentation, ResolveCommands, ApplyEventLocation, DeactivateEvent, null, MoveRouteStarter);
         return true;
     }
 
@@ -324,7 +387,7 @@ public sealed class Rm2kEventScheduler
             if (page == null) continue;
             if (!restartWhenFinished && pStarted.Contains(eventData.Id)) continue;
             _active[eventData.Id] = new EventInterpreter(_state, eventData.Id, page.Commands, _presentation,
-                ResolveCommands, ApplyEventLocation, DeactivateEvent)
+                ResolveCommands, ApplyEventLocation, DeactivateEvent, null, MoveRouteStarter)
             {
                 IsParallel = pTrigger == Rm2kEventTrigger.Parallel
             };
@@ -405,13 +468,24 @@ public sealed class Rm2kEventScheduler
         }
     }
 
+    /// <summary>Key names pressed since the last frame; read by non-waiting Key Input Processing commands.</summary>
+    public IReadOnlyList<string> RecentKeys { get; set; } = Array.Empty<string>();
+
+    private int? _transferOwner;
+
     private void ExecuteActive()
     {
         foreach (var entry in _active.ToArray())
         {
+            entry.Value.RecentKeys = RecentKeys;
             if (!entry.Value.ExecuteFrame())
             {
                 _active.Remove(entry.Key);
+            }
+            else if (_state.IsTransferPending && _transferOwner == null)
+            {
+                // The event that teleports goes on running after the map change, as in RPG_RT.
+                _transferOwner = entry.Key;
             }
         }
     }

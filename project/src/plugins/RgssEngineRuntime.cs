@@ -138,14 +138,9 @@ public sealed class RgssEngineRuntime : IEngineRuntime
             return name.StartsWith(_runtimePrefix, StringComparison.OrdinalIgnoreCase)
                 && name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
         });
-        if (runtimeFile == null)
-        {
-            return Fail(
-                PluginErrorCode.InvalidGame,
-                $"The RGSS {_generation} runtime library '{_runtimePrefix}*.dll' was not found in the bounded inspection.",
-                "initialize");
-        }
-
+        // The library is only a marker (it is never loaded or run), and a game shared without its
+        // DLL is still a game: the name in Game.ini stands in for it.
+        var missingLibrary = runtimeFile == null;
         var dataFiles = files
             .Where(pFile => IsDataFile(pFile.RelativePath))
             .Select(pFile => pFile.RelativePath)
@@ -166,8 +161,8 @@ public sealed class RgssEngineRuntime : IEngineRuntime
         var hasSystemData = files.Any(pFile =>
             GameInspectionSnapshot.NormalizeRelativePath(pFile.RelativePath)
                 .Equals(_systemDataPath, StringComparison.OrdinalIgnoreCase));
-        var libraryName = ReadIniValue(snapshot, "Library");
-        var runtimeVersion = ParseRuntimeVersion(Path.GetFileName(runtimeFile.RelativePath));
+        var libraryName = ReadIniValue(snapshot, "Library")?.Replace('\\', '/');
+        var runtimeVersion = ParseRuntimeVersion(missingLibrary ? (Path.GetFileName(libraryName ?? "") is { Length: > 0 } ln ? ln : _runtimePrefix + ".dll") : Path.GetFileName(runtimeFile!.RelativePath));
         if (!string.IsNullOrEmpty(libraryName)
             && !Path.GetFileName(libraryName).StartsWith(_runtimePrefix, StringComparison.OrdinalIgnoreCase))
         {
@@ -181,7 +176,7 @@ public sealed class RgssEngineRuntime : IEngineRuntime
         {
             PluginId = _pluginId,
             Generation = _generation,
-            RuntimeLibraryPath = runtimeFile.RelativePath,
+            RuntimeLibraryPath = missingLibrary ? (libraryName ?? "") : runtimeFile!.RelativePath,
             RuntimeVersion = runtimeVersion,
             DataExtension = _dataExtension,
             ArchiveExtension = _archiveExtension,

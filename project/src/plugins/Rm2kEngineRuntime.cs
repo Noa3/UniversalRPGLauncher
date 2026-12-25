@@ -21,7 +21,7 @@ namespace UniversalRPG.Plugins;
 /// by the scheduler during Update(); unsupported commands remain data-only and
 /// diagnostic. Launching no longer requires the original RPG_RT executable.
 /// </summary>
-public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRuntimeDebugTools
+public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRuntimeDebugTools
 {
     private const int MaxGold = 999999;
     private readonly string _pluginId;
@@ -69,6 +69,9 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     /// <summary>The project's own game title from the system chunk.</summary>
     public string GameTitle { get; private set; } = "";
+
+    /// <summary>Set when the player chose "Exit Game" on the title; the host closes the game.</summary>
+    public bool ExitRequested { get; set; }
 
     /// <summary>Whether the title screen is currently shown.</summary>
     public bool TitleVisible { get; private set; }
@@ -130,6 +133,8 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     public PluginOperationResult Initialize(EnginePluginRuntimeContext pContext)
     {
+        UniversalRPG.Rtp.Rm2kRtp.CurrentGeneration = _game.Generation;
+        UniversalRPG.Rtp.Rm2kRtp.CurrentGeneration = _game.Generation;
         if (State != PluginRuntimeState.Created)
         {
             return Fail(PluginErrorCode.InvalidLifecycleTransition, "RM2K runtime was already initialized.", "initialize");
@@ -193,6 +198,7 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         // **And before, the host read them only for sprite names** -- not for their
         // values -- and the menu therefore showed a hero with no values at all.
         ReadActorValues(database.Data);
+        Simulation.GameRoot = ResolveGameDirectory();
 
         // **And the party comes from the bank's system chunk.**
         ReadStartParty(database.Data);
@@ -306,6 +312,15 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     public PluginOperationResult Update(double pDeltaSeconds)
     {
+        var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        var r = UpdateInner(pDeltaSeconds);
+        if (System.Environment.GetEnvironmentVariable("URPG_RM2K_PERF") == "1")
+            Godot.GD.Print($"RM2K PERF3 update={System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds:F1} dt={pDeltaSeconds:F3}");
+        return r;
+    }
+
+    private PluginOperationResult UpdateInner(double pDeltaSeconds)
+    {
         if (State != PluginRuntimeState.Running)
         {
             return Fail(PluginErrorCode.InvalidLifecycleTransition,
@@ -331,37 +346,26 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
                 // finish and the camera follows, because the camera here is derived
                 // from the player's position and the pan together.
                 Simulation.UpdatePan();
+                _eventScheduler.RecentKeys = _recentKeys.ToArray();
+                UpdatePlayerRoute();
                 _eventScheduler.ExecuteFrame();
+                _recentKeys.Clear();
+                var pf = System.Diagnostics.Stopwatch.GetTimestamp();
                 TryCarryOutTransfer();
                 RefreshEventPagePoses();
+                var pf1 = System.Diagnostics.Stopwatch.GetElapsedTime(pf).TotalMilliseconds;
                 RefreshEventPageRoutes();
                 UpdateEventMoveRoutes(1);
                 UpdateEventAnimations(1);
+                if (System.Environment.GetEnvironmentVariable("URPG_RM2K_PERF") == "1")
+                    Godot.GD.Print($"RM2K PERF2 poses={pf1:F1} all={System.Diagnostics.Stopwatch.GetElapsedTime(pf).TotalMilliseconds:F1}");
 
-                // Battle runner: process troop page if a battle is active
+                // Battle: the troop's event pages run first and pause the
+                // playable flow while one of them is running; then the
+                // controller takes the player's commands and plays the round.
                 if (Simulation.IsBattleActive)
                 {
-                    if (_battleRunner == null)
-                    {
-                        _battleRunner = new Rm2kBattleRunner(Simulation, Presentation);
-                        if (Simulation.DatabaseData != null && Simulation.ActiveTroopId > 0)
-                        {
-                            _battleRunner.Lade(Simulation.DatabaseData, Simulation.ActiveTroopId, out var _);
-                        }
-                    }
-                    if (_battleRunner != null && _battleRunner.Laeuft)
-                    {
-                        var battleContinues = _battleRunner.Schritt();
-                        if (!battleContinues)
-                        {
-                            // Battle page finished - determine outcome
-                            var result = Simulation.Result;
-                            bool isVictory = result == GameSimulationState.BattleResult.Victory;
-                            bool isEscape = result == GameSimulationState.BattleResult.Escape;
-                            BeendeKampf(isVictory);
-                            _battleRunner = null;
-                        }
-                    }
+                    StepBattle();
                 }
             }
 
@@ -397,6 +401,7 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
             }
             if (moving || _isRenderDirty || _eventRoutesMoved || HaveEventGraphicsChanged()
                 || !CurrentTone().Equals(_appliedTone)
+                || _pictureSignature != PictureSignatureNow()
                 || Presentation.FlashCurrentLevel != _appliedFlashLevel
                 || Presentation.ShakePositionX != _appliedShakePosition
                 || Simulation.PanCurrentX != _appliedPanX
@@ -422,13 +427,105 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
     /// from <see cref="Rm2kInputMapper"/>; the ordering inside a turn follows the
     /// verified Player sequence.
     /// </summary>
+    private readonly List<string> _recentKeys = new();
+
     public bool SubmitInput(UniversalRPG.Rm2k.Input.Rm2kInputAction pAction)
     {
         if (State != PluginRuntimeState.Running)
         {
             return false;
         }
+        if (Simulation.IsBattleActive && Simulation.ActiveBattle != null)
+        {
+            return Simulation.ActiveBattle.Submit(pAction);
+        }
+        _recentKeys.AddRange(pAction switch
+        {
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveUp => new[] { "up" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveDown => new[] { "down" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveLeft => new[] { "left" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveRight => new[] { "right" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.Confirm => new[] { "decision" },
+            UniversalRPG.Rm2k.Input.Rm2kInputAction.Cancel or UniversalRPG.Rm2k.Input.Rm2kInputAction.Menu => new[] { "cancel" },
+            _ => Array.Empty<string>(),
+        });
+        if (Presentation.PendingKeyInputVariableId != null)
+        {
+            // A game that reads the keys itself (Key Input Processing) gets the key name; the
+            // engine's own keys are not also applied to the hero.
+            var names = pAction switch
+            {
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveUp => new[] { "up" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveDown => new[] { "down" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveLeft => new[] { "left" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.MoveRight => new[] { "right" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.Confirm => new[] { "decision" },
+                UniversalRPG.Rm2k.Input.Rm2kInputAction.Cancel or UniversalRPG.Rm2k.Input.Rm2kInputAction.Menu => new[] { "cancel" },
+                _ => Array.Empty<string>(),
+            };
+            if (names.Length > 0 && _eventScheduler.PressKeys(names))
+            {
+                _isRenderDirty = true;
+                // A parallel page that waits for a key does not take it away from an open message.
+                if (!Presentation.MessageVisible) return true;
+            }
+        }
         return _playerTurn.Apply(pAction);
+    }
+
+    private void StepBattle()
+    {
+        if (_battleRunner == null)
+        {
+            _battleRunner = new Rm2kBattleRunner(Simulation, Presentation);
+            if (Simulation.DatabaseData != null && Simulation.ActiveTroopId > 0)
+            {
+                _battleRunner.Lade(Simulation.DatabaseData, Simulation.ActiveTroopId, out var _);
+            }
+        }
+        if (!_battleRunner.Laeuft)
+        {
+            _battleRunner.Pruefe();
+        }
+        if (_battleRunner.Laeuft)
+        {
+            _battleRunner.Schritt();
+            return;
+        }
+        Simulation.ActiveBattle ??= new Rm2kBattleController(
+            Simulation, Simulation.ActiveTroopId * 7919 + Simulation.FrameCount);
+        var controller = Simulation.ActiveBattle;
+        controller.Update();
+        if (controller.CurrentStage == Rm2kBattleController.Stage.Ended)
+        {
+            BeendeKampf(controller.Outcome);
+        }
+    }
+
+    /// <summary>Ends the battle with the controller's three-way outcome.</summary>
+    public void BeendeKampf(Rm2kBattleController.Result pOutcome)
+    {
+        if (Simulation.WaitingFor != GameSimulationState.WaitReason.BattleRunning)
+        {
+            return;
+        }
+        Simulation.BattleSubcommand = pOutcome switch
+        {
+            Rm2kBattleController.Result.Victory => EventInterpreter.SubIdxVictory,
+            Rm2kBattleController.Result.Escape => EventInterpreter.SubIdxEscape,
+            _ => EventInterpreter.SubIdxDefeat,
+        };
+        Simulation.IsBattleActive = false;
+        Simulation.ActiveBattle = null;
+        _battleRunner = null;
+        Simulation.WaitingFor = GameSimulationState.WaitReason.None;
+        if (pOutcome == Rm2kBattleController.Result.Defeat
+            && Simulation.BattleDefeat == GameSimulationState.BattleDefeatMode.GameOver)
+        {
+            Simulation.CheckGameOver();
+        }
+        _eventScheduler.KampfBeendet();
+        Simulation.AddDiagnostic("RM2K the battle ended: " + pOutcome);
     }
 
     public PluginResult<string> ExportSaveSnapshot()
@@ -538,8 +635,34 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
     public bool TryLoadSlot(string pSlot, out string pError)
     {
         pError = "";
-        return Rm2kSimulationSaveCodec.TryReadFile(SaveDirectory,
-            pSlot, Simulation, out pError);
+        if (!Rm2kSimulationSaveCodec.TryReadFile(SaveDirectory, pSlot, Simulation, out pError))
+        {
+            return false;
+        }
+        ShowLoadedPosition();
+        return true;
+    }
+
+    /// <summary>
+    /// A loaded slot names a map and a position; the map, its events and the sprites have to be built for them,
+    /// otherwise the player keeps seeing the map and the hero of before the load.
+    /// </summary>
+    private void ShowLoadedPosition()
+    {
+        var map = Simulation.MapId; var x = Simulation.MapX; var y = Simulation.MapY;
+        Simulation.MapId = -1;                 // force TryCarryOutTransfer to load the map even if it is the same one
+        Simulation.PendingMapId = map; Simulation.PendingX = x; Simulation.PendingY = y;
+        Simulation.IsTransferPending = true;
+        TryCarryOutTransfer();
+        if (Simulation.MapId == -1) Simulation.MapId = map;   // the map could not be loaded: keep the saved ids
+        Simulation.MapX = x; Simulation.MapY = y;
+        if (CurrentMapData != null)
+        {
+            var sprites = _spriteAdapter.BuildDescriptors(CurrentMapData, x, y);
+            if (sprites.Success) SpriteDescriptors = sprites.Descriptors;
+        }
+        _isRenderDirty = true;
+        RecomposeFrame();
     }
 
     /// <summary>
@@ -859,6 +982,8 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
                 // loop but only one here: this method reads one command per
                 // update, so a route that never steps still advances one
                 // command per update.
+                if (command.CommandId == Rm2kMoveRoute.SwitchOn) SetRouteSwitch(command.ParameterA, true);
+                else if (command.CommandId == Rm2kMoveRoute.SwitchOff) SetRouteSwitch(command.ParameterA, false);
                 ApplyEventRouteFacingCommand(mapEvent, route, command.CommandId);
                 route.Advance();
             }
@@ -1575,7 +1700,12 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         // Datenbank und nennt keine Endung, -- **und in keinem der
         // drei Spiele existiert ein Name in beiden Formen**, --
         // **also ist die Suche eindeutig, sobald man beide versucht.**
-        var chipsetPath = FindChipset(root, _chipsetName);
+        string? chipsetPath = null;
+        foreach (var chipRoot in UniversalRPG.Rtp.Rm2kRtp.Roots(root))
+        {
+            chipsetPath = FindChipset(chipRoot, _chipsetName);
+            if (chipsetPath != null) break;
+        }
         if (chipsetPath == null)
         {
             RenderDiagnostic =
@@ -2353,6 +2483,8 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
     /// </remarks>
     public void DrueckeFort()
     {
+        // Parallel pages share the wait field; an open message always wins the key.
+        if (Presentation.MessageVisible) Simulation.WaitingFor = GameSimulationState.WaitReason.MessageOpen;
         switch (Simulation.WaitingFor)
         {
             case GameSimulationState.WaitReason.MessageOpen:
@@ -2957,6 +3089,14 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
                 MenuIndex = 0;
             }
         }
+        if (MenuCommands.Count == 0)
+        {
+            // A database without its own list uses the engine's default menu (a game still needs Save and Quit).
+            MenuCommands = new[] { "Item", "Skill", "Equip", "Status", "Formation", "Save", "Quit" };
+            _menuCommandSymbols.Clear();
+            _menuCommandSymbols.AddRange(new[] { "item", "skill", "equip", "status", "formation", "save", "quit" });
+            MenuIndex = 0;
+        }
     }
 
     /// <summary>
@@ -2988,6 +3128,11 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         foreach (var ext in new[] { ".png", ".bmp" })
         {
             var path = Path.Combine(root, "Title", TitleImageName + ext);
+            foreach (var rtpRoot in UniversalRPG.Rtp.Rm2kRtp.Roots(root))
+            {
+                path = Path.Combine(rtpRoot, "Title", TitleImageName + ext);
+                if (File.Exists(path)) break;
+            }
             if (!File.Exists(path))
             {
                 continue;
@@ -3054,6 +3199,11 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         foreach (var ext in new[] { ".png", ".bmp" })
         {
             var path = Path.Combine(root, "Title", GameoverImageName + ext);
+            foreach (var rtpRoot in UniversalRPG.Rtp.Rm2kRtp.Roots(root))
+            {
+                path = Path.Combine(rtpRoot, "Title", GameoverImageName + ext);
+                if (File.Exists(path)) break;
+            }
             if (!File.Exists(path))
             {
                 continue;
@@ -3108,9 +3258,9 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
             symbole.Add("continue");
         }
 
-        // Options - always available
-        befehle.Add("Options");
-        symbole.Add("options");
+        // RM2000/2003 have no options scene; the third title entry is "Exit Game".
+        befehle.Add("Exit Game");
+        symbole.Add("exit");
 
         TitleCommands = befehle;
         _titleCommandSymbols.Clear();
@@ -3180,12 +3330,10 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         }
 
         if (TitleIndex >= 0 && TitleIndex < _titleCommandSymbols.Count
-            && _titleCommandSymbols[TitleIndex] == "options")
+            && _titleCommandSymbols[TitleIndex] == "exit")
         {
-            // Options - not implemented yet
-            TitleProblem = $"The title offers \"{TitleSelection}\", and that "
-                + "command has no scene in this runtime yet.";
-            return false;
+            ExitRequested = true;
+            return true;
         }
 
         return false;
@@ -3217,6 +3365,12 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         _subMenuIndex = 0;
         Simulation.IsMainMenuActive = false;
     }
+
+    /// <summary>The commands of the open menu (main or sub), for drawing.</summary>
+    public IReadOnlyList<string> CurrentMenuCommandsForView => GetCurrentMenuCommands();
+
+    /// <summary>The cursor row of the open menu, for drawing.</summary>
+    public int CurrentMenuIndexForView => GetCurrentMenuIndex();
 
     public bool MoveMenuCursor(int pStep)
     {
@@ -3321,6 +3475,11 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
             return true;
         }
 
+        if (HandleFieldMenuChoice(pSymbol))
+        {
+            return true;
+        }
+
         if (CurrentMenu == Rm2kMenuState.Save)
         {
             if (pSymbol.StartsWith("slot"))
@@ -3362,9 +3521,9 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
             if (pSymbol == "toTitle")
             {
                 Simulation.AddDiagnostic("Returning to title screen");
-                TitleVisible = true;
-                CloseSubMenu();
+                CloseMenu();
                 Simulation.IsGameOverActive = false;
+                PaintTitle();
                 return true;
             }
         }
@@ -3375,6 +3534,7 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     private void OpenItemMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Items", "Weapons", "Armors", "Key Items", "All" };
         _subMenuSymbols = new[] { "items", "weapons", "armors", "keyItems", "all" };
         CurrentMenu = Rm2kMenuState.Item;
@@ -3384,6 +3544,7 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     private void OpenSkillMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Skills" };
         _subMenuSymbols = new[] { "skills" };
         CurrentMenu = Rm2kMenuState.Skill;
@@ -3393,6 +3554,7 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     private void OpenEquipMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Equip", "Optimize", "Clear" };
         _subMenuSymbols = new[] { "equip", "optimize", "clear" };
         CurrentMenu = Rm2kMenuState.Equip;
@@ -3402,19 +3564,23 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
 
     private void OpenStatusMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Status" };
         _subMenuSymbols = new[] { "status" };
         CurrentMenu = Rm2kMenuState.Status;
         _subMenuIndex = 0;
+        ShowHeroList("status", false);
         Simulation.AddDiagnostic("opened Status menu");
     }
 
     private void OpenFormationMenu()
     {
+        _fieldBack.Clear();
         _subMenuCommands = new[] { "Formation" };
         _subMenuSymbols = new[] { "formation" };
         CurrentMenu = Rm2kMenuState.Formation;
         _subMenuIndex = 0;
+        ShowFormation(-1, false);
         Simulation.AddDiagnostic("opened Formation menu");
     }
 
@@ -3552,6 +3718,25 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
         _eventJumpBegins.Clear();
         _eventMovedThisTick.Clear();
         _eventRoutesMoved = false;
+    }
+
+    private List<UniversalRPG.Rm2k.Parser.Rm2kCommonEvent> ReadCommonEvents()
+    {
+        var result = new List<UniversalRPG.Rm2k.Parser.Rm2kCommonEvent>();
+        var bank = Simulation.DatabaseData;
+        if (bank == null || !bank.ContainsKey("common_events")) return result;
+        foreach (var entry in (Godot.Collections.Array<Godot.Collections.Dictionary>)bank["common_events"])
+        {
+            var commands = new List<Rm2kMap.EventCommand>();
+            foreach (var c in (Godot.Collections.Array<Godot.Collections.Dictionary>)entry["commands"])
+                commands.Add(Rm2kMap.EventCommand.AusGelesenem(c));
+            result.Add(new UniversalRPG.Rm2k.Parser.Rm2kCommonEvent
+            {
+                Id = entry["id"].AsInt32(), Name = entry["name"].AsString(), Trigger = entry["trigger"].AsInt32(),
+                UsesSwitch = entry["switch_flag"].AsBool(), SwitchId = entry["switch_id"].AsInt32(), Commands = commands,
+            });
+        }
+        return result;
     }
 
     private void LoadCurrentMapEvents(Godot.Collections.Dictionary? pMapData)
@@ -3718,6 +3903,8 @@ public sealed class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTools, IRunt
             }
         }
         _eventScheduler.SetEvents(events);
+        _eventScheduler.MoveRouteStarter = StartMoveRoute;
+        if (System.Environment.GetEnvironmentVariable("URPG_RM2K_NOCOMMON") != "1") _eventScheduler.SetCommonEvents(ReadCommonEvents());
         _mapEvents = events;
     }
 
@@ -4719,6 +4906,8 @@ ReadString(entry, "name", v => werte.Name = v);
         _appliedWeatherStrength = Presentation.WeatherStrength;
         Rm2kScreenTonePainter.Apply(frame, tone);
         _appliedTone = tone;
+        PaintPictures(frame);
+        _pictureSignature = PictureSignatureNow();
         // **And the flash is drawn over the tone**, because the engine's tone is
         // applied to the screen bitmap while the flash is an overlay on top of it.
         Rm2kScreenFlashPainter.Apply(
@@ -5148,6 +5337,11 @@ ReadString(entry, "name", v => werte.Name = v);
                 continue;
             }
             var path = Path.Combine(root, "CharSet", name + ".png");
+            foreach (var rtpRoot in UniversalRPG.Rtp.Rm2kRtp.Roots(root))
+            {
+                path = Path.Combine(rtpRoot, "CharSet", name + ".png");
+                if (File.Exists(path)) break;
+            }
             if (!File.Exists(path))
             {
                 Simulation.AddDiagnostic($"RM2K charset '{name}.png' is missing from CharSet.");

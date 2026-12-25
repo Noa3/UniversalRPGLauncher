@@ -34,6 +34,7 @@ namespace UniversalRPG.Tests.Core;
 /// failed for that reason and not because the picture was missing.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzPictures : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

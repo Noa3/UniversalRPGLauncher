@@ -35,6 +35,7 @@ namespace UniversalRPG.Tests.Core;
 /// <c>actorValid</c> or <c>itemValid</c> at all.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data", "E:/RPGMakerGames/CamelliaCoronation-Win/data", "E:/RPGMakerGames/LegalTruck_v1.1/www/data")]
 public partial class TestPageConditionsThatWereRefused : TestBase
 {
     /// <summary>

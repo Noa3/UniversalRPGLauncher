@@ -355,7 +355,9 @@ public abstract class LcfPlugin : BuiltInEnginePlugin
             evidence.Add("RPG_RT.ini [RPG_RT] section");
             score += 40;
         }
-        return Match(snapshot, score, "LCF database/map-tree signatures matched.", evidence, IniValue(snapshot, "GameTitle"));
+        // A game that does not carry the runtime package itself (FullPackageFlag is not 1) needs the RTP.
+        var rtp = IniValue(snapshot, "FullPackageFlag").Trim() == "1" ? "" : Generation;
+        return Match(snapshot, score, "LCF database/map-tree signatures matched.", evidence, IniValue(snapshot, "GameTitle"), null, rtp);
     }
 }
 
@@ -444,8 +446,8 @@ public sealed class RpgMakerXpPlugin : BuiltInEnginePlugin
     private readonly string _archiveExtension = ".rgssad";
 
     public RpgMakerXpPlugin()
-        : base(EnginePluginIds.RpgMakerXp, "RPG Maker XP", "Runs this project's own Ruby scripts from Data/Scripts.rxdata in process. Rendering, input, audio and save are not implemented, so a launched game has no picture yet.", "xp", 40,
-            PluginCapability.Detection | PluginCapability.Parsing | PluginCapability.Runtime)
+        : base(EnginePluginIds.RpgMakerXp, "RPG Maker XP", "Runs this project's own Ruby scripts from Data/Scripts.rxdata in process. Runs on the managed Ruby VM with its own RGSS layer (graphics, input, files, saves in the shared save container). Window and tilemap layouts and text rendering are not yet verified against real games.", "xp", 40,
+            PluginCapability.Detection | PluginCapability.Parsing | PluginCapability.Runtime | PluginCapability.Rendering | PluginCapability.Input | PluginCapability.SaveLoad)
     {
     }
 
@@ -484,7 +486,7 @@ public sealed class RpgMakerXpPlugin : BuiltInEnginePlugin
     }
 
     public override PluginResult<IEngineRuntime> CreateRuntime(EnginePluginRuntimeContext pContext)
-        => PluginResult<IEngineRuntime>.Succeeded(new XpEngineRuntime(Metadata.Id, pContext.Game));
+        => PluginResult<IEngineRuntime>.Succeeded(new RgssVmRuntime(Metadata.Id, pContext.Game, "xp"));
 }
 
 public sealed class RpgMakerVxPlugin : BuiltInEnginePlugin
@@ -494,8 +496,8 @@ public sealed class RpgMakerVxPlugin : BuiltInEnginePlugin
     private readonly string _archiveExtension = ".rgss2a";
 
     public RpgMakerVxPlugin()
-        : base(EnginePluginIds.RpgMakerVx, "RPG Maker VX", "Runs this project's own Ruby scripts from Data/Scripts.rvdata in process. Rendering, input, audio and save are not implemented, so a launched game has no picture yet.", "vx", 40,
-            PluginCapability.Detection | PluginCapability.Parsing | PluginCapability.Runtime)
+        : base(EnginePluginIds.RpgMakerVx, "RPG Maker VX", "Runs this project's own Ruby scripts from Data/Scripts.rvdata in process. Runs on the managed Ruby VM with its own RGSS layer (graphics, input, files, saves in the shared save container). Window and tilemap layouts and text rendering are not yet verified against real games.", "vx", 40,
+            PluginCapability.Detection | PluginCapability.Parsing | PluginCapability.Runtime | PluginCapability.Rendering | PluginCapability.Input | PluginCapability.SaveLoad)
     {
     }
 
@@ -534,7 +536,7 @@ public sealed class RpgMakerVxPlugin : BuiltInEnginePlugin
     }
 
     public override PluginResult<IEngineRuntime> CreateRuntime(EnginePluginRuntimeContext pContext)
-        => PluginResult<IEngineRuntime>.Succeeded(new VxEngineRuntime(Metadata.Id, pContext.Game));
+        => PluginResult<IEngineRuntime>.Succeeded(new RgssVmRuntime(Metadata.Id, pContext.Game, "vx"));
 }
 
 public sealed class RpgMakerVxAcePlugin : BuiltInEnginePlugin
@@ -544,8 +546,8 @@ public sealed class RpgMakerVxAcePlugin : BuiltInEnginePlugin
     private readonly string _archiveExtension = ".rgss3a";
 
     public RpgMakerVxAcePlugin()
-        : base(EnginePluginIds.RpgMakerVxAce, "RPG Maker VX Ace", "Runs this project's own Ruby scripts from Data/Scripts.rvdata2 in process. Rendering, input, audio and save are not implemented, so a launched game has no picture yet.", "vx-ace", 40,
-            PluginCapability.Detection | PluginCapability.Parsing | PluginCapability.Runtime)
+        : base(EnginePluginIds.RpgMakerVxAce, "RPG Maker VX Ace", "Runs this project's own Ruby scripts from Data/Scripts.rvdata2 in process. Runs on the managed Ruby VM with its own RGSS layer (graphics, input, files, saves in the shared save container). Window and tilemap layouts and text rendering are not yet verified against real games.", "vx-ace", 40,
+            PluginCapability.Detection | PluginCapability.Parsing | PluginCapability.Runtime | PluginCapability.Rendering | PluginCapability.Input | PluginCapability.SaveLoad)
     {
     }
 
@@ -584,7 +586,7 @@ public sealed class RpgMakerVxAcePlugin : BuiltInEnginePlugin
     }
 
     public override PluginResult<IEngineRuntime> CreateRuntime(EnginePluginRuntimeContext pContext)
-        => PluginResult<IEngineRuntime>.Succeeded(new VxAceEngineRuntime(Metadata.Id, pContext.Game));
+        => PluginResult<IEngineRuntime>.Succeeded(new RgssVmRuntime(Metadata.Id, pContext.Game, "vx-ace"));
 }
 
 public abstract class WebRpgPlugin : BuiltInEnginePlugin
@@ -1109,7 +1111,7 @@ public sealed class RpgMakerMzPlugin : WebRpgPlugin
 
 public class WolfRpgPlugin : BuiltInEnginePlugin
 {
-    public WolfRpgPlugin() : base(EnginePluginIds.WolfRpg, "WOLF RPG Editor", "Bounded WOLF plain-data runtime slice.", "wolf", 25, PluginCapability.Detection | PluginCapability.Parsing | PluginCapability.Runtime) { }
+    public WolfRpgPlugin() : base(EnginePluginIds.WolfRpg, "WOLF RPG Editor", "Bounded WOLF plain-data runtime slice.", "wolf", 25, PluginCapability.Detection | PluginCapability.Parsing | PluginCapability.Runtime | PluginCapability.Rendering | PluginCapability.Input | PluginCapability.SaveLoad) { }
 
     public override EngineDetectionProbe Detect(EngineInspectionContext pContext)
     {

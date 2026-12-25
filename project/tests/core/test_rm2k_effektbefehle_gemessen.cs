@@ -29,6 +29,7 @@ namespace UniversalRPG.Tests.Core;
 /// <strong>And what matters is which of them the game writes</strong>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kEffektbefehleGemessen : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

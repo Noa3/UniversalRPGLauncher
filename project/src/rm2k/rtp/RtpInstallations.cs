@@ -107,6 +107,16 @@ public static class RtpInstallations
                 Environment.SpecialFolder.Personal),
             name));
 
+        // The launcher's own per-user RTP directory. It exists on every
+        // platform (Windows, Linux, macOS, Android), which matters because the
+        // Program Files locations above do not exist outside Windows.
+        var lokal = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrEmpty(lokal))
+        {
+            orte.Add(Path.Combine(lokal, "UniversalRPG", "RTP", name));
+        }
+
         return orte;
     }
 

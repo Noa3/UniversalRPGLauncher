@@ -36,6 +36,7 @@ namespace UniversalRPG.Tests.Core;
 /// downstream has to learn about RGBA.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/LegalTruck_v1.1/www", "E:/RPGMakerGames/LegalTruck_v1.1/www/img/tilesets/World_A1.rpgmvp")]
 public partial class TestRm2kIndexedImageLiestRgbaChipsets : TestBase
 {
     private const string MvTileset =

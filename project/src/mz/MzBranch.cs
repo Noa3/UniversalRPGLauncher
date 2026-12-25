@@ -249,6 +249,8 @@ public sealed class MzBranchFacts
             EventId = pEventId,
             Switches = Switches,
             Variables = Variables,
+            ArrayVariables = ArrayVariables,
+            Pointer = Pointer,
             SelfSwitches = SelfSwitches,
             Gold = Gold,
             TimerFrames = TimerFrames,
@@ -265,6 +267,12 @@ public sealed class MzBranchFacts
         };
     }
     public Dictionary<int, int> Variables { get; init; } = new();
+
+    /// <summary>Variables a script filled with a list, e.g. <c>[TouchInput.x, TouchInput.y]</c>; the plain variable holds the first element.</summary>
+    public Dictionary<int, int[]> ArrayVariables { get; init; } = new();
+
+    /// <summary>The mouse or finger, as <c>TouchInput</c> reports it.</summary>
+    public MzPointer Pointer { get; init; } = new();
     /// <summary>The self switches, and where each one belongs.</summary>
     /// <remarks>
     /// <strong>And a self switch belongs to an event on a map, and not
@@ -989,6 +997,7 @@ public sealed class MzBranchFacts
     public string StartBattle(int pTroop, bool pCanEscape, bool pCanLose)
     {
         InBattle = true;
+        Kampf.Neustart();
         BattleTroop = pTroop;
         BattleCanEscape = pCanEscape;
         BattleCanLose = pCanLose;
@@ -1095,6 +1104,8 @@ public sealed class MzBranchFacts
             Player = pPlayer,
             Switches = Switches,
             Variables = Variables,
+            ArrayVariables = ArrayVariables,
+            Pointer = Pointer,
             SelfSwitches = SelfSwitches,
             Gold = Gold,
             PartyMembers = PartyMembers,
@@ -1521,4 +1532,43 @@ public sealed class MzBranchFacts
     /// <summary>Writes a variable, so a command that changes it is visible to a
     /// branch that comes after.</summary>
     public void SetVariable(int pId, int pValue) => Variables[pId] = pValue;
+}
+
+
+/// <summary>What <c>TouchInput</c> knows: where the pointer is, whether it is down, and the one-frame triggers.</summary>
+public sealed class MzPointer
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int HoverX { get; set; }
+    public int HoverY { get; set; }
+    public bool Pressed { get; set; }
+    /// <summary>Went down this frame (<c>isTriggered</c>).</summary>
+    public bool Triggered { get; set; }
+    /// <summary>Right button or two-finger tap this frame (<c>isCancelled</c>).</summary>
+    public bool Cancelled { get; set; }
+
+    /// <summary>The value of a <c>TouchInput.</c> member, or null when this reader does not know it.</summary>
+    public int? Read(string pMember) => pMember switch
+    {
+        "x" => X, "y" => Y, "_x" => X, "_y" => Y,
+        "_hoverX" => HoverX, "_hoverY" => HoverY,
+        "isPressed()" => Pressed ? 1 : 0,
+        "isTriggered()" => Triggered ? 1 : 0,
+        "isRepeated()" => Triggered ? 1 : 0,
+        "isCancelled()" => Cancelled ? 1 : 0,
+        "isMoved()" => 0, "isReleased()" => 0, "isHovered()" => 1,
+        "wheelX" => 0, "wheelY" => 0,
+        _ => null,
+    };
+
+    /// <summary>Longest first, so <c>isPressed()</c> is not read as a name.</summary>
+    public static string? MemberAt(string pText, int pPos)
+    {
+        foreach (var m in new[] { "isPressed()", "isTriggered()", "isRepeated()", "isCancelled()", "isMoved()", "isReleased()", "isHovered()", "_hoverX", "_hoverY", "wheelX", "wheelY", "_x", "_y", "x", "y" })
+            if (string.CompareOrdinal(pText, pPos, m, 0, m.Length) == 0
+                && (pPos + m.Length >= pText.Length || !(char.IsLetterOrDigit(pText[pPos + m.Length]) || pText[pPos + m.Length] == '_')))
+                return m;
+        return null;
+    }
 }

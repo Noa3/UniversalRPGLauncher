@@ -434,6 +434,10 @@ public sealed class PresentationState
         public int TargetY { get; init; }
         public int TotalFrames { get; init; }
         public int FramesLeft { get; set; }
+        public int StartMagnify { get; init; }
+        public int TargetMagnify { get; init; }
+        public int StartTop { get; init; }
+        public int TargetTop { get; init; }
     }
 
     /// <summary>
@@ -462,7 +466,7 @@ public sealed class PresentationState
     /// would put an image on the screen that no command asked for.
     /// </para>
     /// </remarks>
-    public bool MovePicture(int pId, int pTargetX, int pTargetY, int pFrames)
+    public bool MovePicture(int pId, int pTargetX, int pTargetY, int pFrames, int? pMagnify = null, int? pTopTransparency = null)
     {
         if (!Pictures.ContainsKey(pId))
         {
@@ -474,7 +478,7 @@ public sealed class PresentationState
             // **The place, now.** The reference writes the position and returns,
             // so a zero-frame move is a move that has already happened and not
             // a move that never starts.
-            Pictures[pId] = CloneAt(picture, pTargetX, pTargetY);
+            Pictures[pId] = CloneAt(picture, pTargetX, pTargetY, pMagnify ?? picture.Magnify, pTopTransparency ?? picture.TopTransparency);
             _movingPictures.Remove(pId);
             return true;
         }
@@ -486,6 +490,10 @@ public sealed class PresentationState
             TargetY = pTargetY,
             TotalFrames = pFrames,
             FramesLeft = pFrames,
+            StartMagnify = picture.Magnify,
+            TargetMagnify = pMagnify ?? picture.Magnify,
+            StartTop = picture.TopTransparency,
+            TargetTop = pTopTransparency ?? picture.TopTransparency,
         };
         return true;
     }
@@ -500,7 +508,7 @@ public sealed class PresentationState
     /// changed, which is the position itself. A reader that forgot the size would
     /// have a moving picture that also changed shape.
     /// </remarks>
-    private static PictureState CloneAt(PictureState pPicture, int pX, int pY)
+    private static PictureState CloneAt(PictureState pPicture, int pX, int pY, int? pMagnify = null, int? pTop = null)
     {
         return new PictureState
         {
@@ -511,8 +519,8 @@ public sealed class PresentationState
             Width = pPicture.Width,
             Height = pPicture.Height,
             FixedToMap = pPicture.FixedToMap,
-            Magnify = pPicture.Magnify,
-            TopTransparency = pPicture.TopTransparency,
+            Magnify = pMagnify ?? pPicture.Magnify,
+            TopTransparency = pTop ?? pPicture.TopTransparency,
             UseTransparentColor = pPicture.UseTransparentColor,
             Red = pPicture.Red,
             Green = pPicture.Green,
@@ -625,7 +633,7 @@ public sealed class PresentationState
             {
                 if (Pictures.ContainsKey(id))
                 {
-                    Pictures[id] = CloneAt(Pictures[id], move.TargetX, move.TargetY);
+                    Pictures[id] = CloneAt(Pictures[id], move.TargetX, move.TargetY, move.TargetMagnify, move.TargetTop);
                 }
                 _movingPictures.Remove(id);
                 continue;
@@ -639,7 +647,9 @@ public sealed class PresentationState
             Pictures[id] = CloneAt(
                 Pictures[id],
                 move.StartX + (move.TargetX - move.StartX) * spent / move.TotalFrames,
-                move.StartY + (move.TargetY - move.StartY) * spent / move.TotalFrames);
+                move.StartY + (move.TargetY - move.StartY) * spent / move.TotalFrames,
+                move.StartMagnify + (move.TargetMagnify - move.StartMagnify) * spent / move.TotalFrames,
+                move.StartTop + (move.TargetTop - move.StartTop) * spent / move.TotalFrames);
         }
     }
 
@@ -1294,18 +1304,14 @@ public sealed class PresentationState
         // Every bound here is the reference's own clamp, not one this
         // repository chose: magnify 0..2000, transparency 0..100 percent,
         // saturation 0..200, effect power 0..100.
-        // **Und der Beleg dafuer ist EasyRPG `game_interpreter.cpp`
-        // Zeile 2949, und nicht meine Regel.** Der einzige Sanitize-Block,
-        // den die Referenz fuer `CommandShowPicture` hat:
+        // **Und die Quelle dafuer ist das Verhalten der Referenz, und nicht
+        // meine Regel**: Beim Befehl "Bild zeigen" begrenzt EasyRPG genau
+        // vier Werte -- Breite und Hoehe der Vergroesserung auf 0 bis 2000
+        // und die beiden Transparenzwerte (oben und unten) auf 0 bis 100.
+        // (Beschrieben, nicht zitiert: der Wortlaut dort steht unter der
+        // GPL.)
         //
-        // ```cpp
-        // params.magnify_width = std::max(0, std::min(params.magnify_width, 2000));
-        // params.magnify_height = std::max(0, std::min(params.magnify_height, 2000));
-        // params.top_trans = std::max(0, std::min(params.top_trans, 100));
-        // params.bottom_trans = std::max(0, std::min(params.bottom_trans, 100));
-        // ```
-        //
-        // **Drei Clamps, und sonst nichts.** Kein Kanal, keine
+        // **Vier Clamps, und sonst nichts.** Kein Kanal, keine
         // Saettigung, kein Effektmodus, kein Effektgrad, **und kein
         // Name.**
         //
@@ -1462,8 +1468,8 @@ public sealed class PresentationAdapter
     /// the wrong place.
     /// </remarks>
     public PresentationResult MovePicture(
-        int pId, int pTargetX, int pTargetY, int pFrames) =>
-        _state.MovePicture(pId, pTargetX, pTargetY, pFrames)
+        int pId, int pTargetX, int pTargetY, int pFrames, int? pMagnify = null, int? pTop = null) =>
+        _state.MovePicture(pId, pTargetX, pTargetY, pFrames, pMagnify, pTop)
             ? PresentationResult.Succeeded()
             : PresentationResult.Failed(
                 $"Picture {pId} is not on the screen, so it cannot be moved.");

@@ -29,6 +29,7 @@ namespace UniversalRPG.Tests.Core;
 /// numbers, <b>364 are pure arithmetic</b> and use no other operator.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www")]
 public partial class TestMvArithmeticConditions : TestBase
 {
     private const string Projekt = "D:/Itch/sister/www";

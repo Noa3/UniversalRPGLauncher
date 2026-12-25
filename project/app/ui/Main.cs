@@ -32,13 +32,13 @@ public partial class Main : Control
 		("zh_CN", "简体中文"),
 	};
 
-	private static readonly Color ColorBackground = new("101015");
-	private static readonly Color ColorPanel = new("1a1a23");
-	private static readonly Color ColorPanelLight = new("232330");
-	private static readonly Color ColorText = new("f2efe7");
-	private static readonly Color ColorMuted = new("aaa7b5");
-	private static readonly Color ColorAccent = new("e8a24a");
-	private static readonly Color ColorBorder = new("343443");
+	private static Color ColorBackground = new("101015");
+	private static Color ColorPanel = new("1a1a23");
+	private static Color ColorPanelLight = new("232330");
+	private static Color ColorText = new("f2efe7");
+	private static Color ColorMuted = new("aaa7b5");
+	private static Color ColorAccent = new("e8a24a");
+	private static Color ColorBorder = new("343443");
 
 	private readonly EnginePluginRegistry _pluginRegistry = BuiltInEnginePluginCatalog.CreateRuntimeRegistry();
 	private readonly GameLibrary _library;
@@ -67,6 +67,7 @@ public partial class Main : Control
 	private Rm2kBattleView _battleView = null!;
 private MzAudioOutput _mzAudio = null!;
     private Rm2kAudioOutput _rm2kAudio = null!;
+    private RgssAudioOutput _rgssAudio = null!;
     private MzMapPreview _mzMap = new();
 	private VBoxContainer _presentationControls = null!;
 	private Button _dismissMessageButton = null!;
@@ -113,6 +114,7 @@ private MzAudioOutput _mzAudio = null!;
 	private Rm2kGameScreen _gameScreen = null!;
 	private Label _status = null!;
 	private FileDialog _folderDialog = null!;
+	private FileDialog _zipDialog = null!;
 	private Button _chooseFolderButton = null!;
 	private Button _rescanButton = null!;
 	private VBoxContainer _scanPanel = null!;
@@ -152,6 +154,7 @@ private MzAudioOutput _mzAudio = null!;
 		SetProcess(true);
 		ApplyRenderFrameRate(30);
 		LoadLocale();
+		LoadPlayerSettings();
 		BuildTheme();
 		// **Und `BuildInterface` baut das Formular genau einmal** -- **und
 		// nicht auch noch, weil `_Ready` ein zweites Mal laeuft.**
@@ -169,7 +172,9 @@ private MzAudioOutput _mzAudio = null!;
 		if (GetChildCount() == 0)
 		{
 			BuildInterface();
+			BuildGamepad();
 		}
+		ApplyPlayerSettings();
 		_library.LoadSettings();
 		_folderPath.Text = _library.RootPath;
 		GetViewport().SizeChanged += ApplyResponsiveLayout;
@@ -181,6 +186,7 @@ private MzAudioOutput _mzAudio = null!;
 	public override void _ExitTree()
 	{
 		_closing = true;
+		FlushPlayTime();
 		_scanOperation?.Dispose();
 		_scanOperation = null;
 		if (IsInsideTree()) GetViewport().SizeChanged -= ApplyResponsiveLayout;
@@ -216,6 +222,10 @@ private MzAudioOutput _mzAudio = null!;
 		appTheme.SetStylebox("focus", "LineEdit", MakeStyleBox(Colors.Transparent, ColorAccent, 2, 9));
 		appTheme.SetColor("font_color", "LineEdit", ColorText);
 		appTheme.SetColor("font_placeholder_color", "LineEdit", ColorMuted);
+		// Sliders: a visible track and a filled part so the value reads at a glance.
+		appTheme.SetStylebox("slider", "HSlider", MakeSliderTrack(ColorBorder.Lightened(0.15f)));
+		appTheme.SetStylebox("grabber_area", "HSlider", MakeSliderTrack(ColorAccent));
+		appTheme.SetStylebox("grabber_area_highlight", "HSlider", MakeSliderTrack(ColorAccent.Lightened(0.2f)));
 		Theme = appTheme;
 	}
 
@@ -286,6 +296,13 @@ private MzAudioOutput _mzAudio = null!;
 		chooseButton.CustomMinimumSize = new Vector2(170, 46);
 		chooseButton.Pressed += ChooseFolder;
 		folderRow.AddChild(chooseButton);
+		var importZipButton = new Button
+		{
+			Name = "ImportZipButton", Text = Tr("ACTION_IMPORT_ZIP"),
+			TooltipText = Tr("DIALOG_IMPORT_ZIP"), CustomMinimumSize = new Vector2(150, 46),
+		};
+		importZipButton.Pressed += ChooseZip;
+		folderRow.AddChild(importZipButton);
 		var refreshButton = _rescanButton = new Button();
 		refreshButton.Text = Tr("ACTION_RESCAN");
 		refreshButton.CustomMinimumSize = new Vector2(130, 46);
@@ -400,6 +417,8 @@ _mzAudio = new MzAudioOutput();
         AddChild(_mzAudio);
         _rm2kAudio = new Rm2kAudioOutput();
         AddChild(_rm2kAudio);
+        _rgssAudio = new RgssAudioOutput();
+        AddChild(_rgssAudio);
         _mzMap.CustomMinimumSize = new Vector2(0, 220);
 		_mzMap.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
 		details.AddChild(_mzMap);
@@ -500,6 +519,8 @@ _mzAudio = new MzAudioOutput();
 		_submitInputButton.Text = "Submit input";
 		_submitInputButton.Pressed += SubmitRuntimeInput;
 		_presentationControls.AddChild(_submitInputButton);
+		BuildUserDataControls(details);
+		BuildSavesControls(details);
 		_launchButton = new Button();
 		_launchButton.Text = Tr("ACTION_NOT_PLAYABLE");
 		_launchButton.CustomMinimumSize = new Vector2(0, 50);
@@ -521,6 +542,14 @@ _mzAudio = new MzAudioOutput();
 		_folderDialog.UseNativeDialog = true;
 		_folderDialog.DirSelected += SetFolder;
 		AddChild(_folderDialog);
+		_zipDialog = new FileDialog
+		{
+			Title = Tr("DIALOG_IMPORT_ZIP"), FileMode = FileDialog.FileModeEnum.OpenFile,
+			Access = FileDialog.AccessEnum.Filesystem, UseNativeDialog = true,
+		};
+		_zipDialog.AddFilter("*.zip", "ZIP");
+		_zipDialog.FileSelected += ImportZip;
+		AddChild(_zipDialog);
 
 		// **Und  das  Spiel  bekommt  das  ganze  Fenster** -- **und  das
 		//  Menue  der  Pause  haengt  an  ihm  und  nicht  mehr  an  einem
@@ -528,6 +557,18 @@ _mzAudio = new MzAudioOutput();
 		_gameScreen = new Rm2kGameScreen();
 		_gameScreen.ContinueRequested += OnGameContinue;
 		_gameScreen.ChoiceSelected += OnGameChoice;
+		_gameScreen.GamePointer += (x, y, down, moved) =>
+		{
+			if (_launcher.ActiveRuntime is MzEngineRuntime mz) mz.PointerEvent(x, y, down, moved);
+		};
+		_gameScreen.CommandTapped += row =>
+		{
+			if (_launcher.ActiveRuntime is MzEngineRuntime mz) mz.TapCommand(row);
+		};
+		_gameScreen.CancelTapped += () =>
+		{
+			if (_launcher.ActiveRuntime is MzEngineRuntime mz) mz.PointerCancel();
+		};
 		_gameScreen.InputSubmitted += OnGameInputSubmitted;
 		_gameScreen.StopRuntimeRequested += StopActiveRuntime;
 		_gameScreen.CloseProgramRequested += () =>
@@ -566,6 +607,12 @@ _mzAudio = new MzAudioOutput();
 
 	private void OnGameContinue()
 	{
+		// MZ/MV: a tap on the message box is the confirm key (messages, battle log).
+		if (_launcher.ActiveRuntime is MzEngineRuntime mzTap)
+		{
+			mzTap.SubmitInput(Rm2kInputAction.Confirm);
+			return;
+		}
 		if (_launcher.ActiveRuntime is Rm2kEngineRuntime rm2k)
 		{
 			rm2k.DrueckeFort();
@@ -574,6 +621,11 @@ _mzAudio = new MzAudioOutput();
 
 	private void OnGameChoice(int pIndex)
 	{
+		if (_launcher.ActiveRuntime is MzEngineRuntime mzChoice)
+		{
+			mzChoice.TapChoice(pIndex);
+			return;
+		}
 		if (_launcher.ActiveRuntime is Rm2kEngineRuntime rm2k)
 		{
 			rm2k.Presentation.SelectChoice(pIndex);
@@ -736,6 +788,8 @@ _mzAudio = new MzAudioOutput();
 		_launchButton.Disabled = _launchInProgress
 			|| support.State != RuntimeLauncher.SupportState.Available;
 		_launchButton.Text = !_launchButton.Disabled ? Tr("ACTION_START_GAME") : Tr("ACTION_NOT_PLAYABLE");
+		ShowUserData();
+		UpdateSavesButton();
 	}
 
 	private void SelectDetectedEngine(long pIndex)
@@ -763,6 +817,8 @@ _mzAudio = new MzAudioOutput();
 		_presentationState.Text = "";
 		_launchButton.Disabled = true;
 		_launchButton.Text = Tr("DETAIL_NO_SELECTION");
+		ShowUserData();
+		UpdateSavesButton();
 	}
 
 	private void ChooseFolder()
@@ -770,6 +826,25 @@ _mzAudio = new MzAudioOutput();
 		if (_scanOperation != null || _launchInProgress) return;
 		_folderDialog.CurrentDir = _library.RootPath;
 		_folderDialog.PopupCenteredRatio(0.82f);
+	}
+
+	private void ChooseZip()
+	{
+		if (_scanOperation != null || _launchInProgress) return;
+		_zipDialog.PopupCenteredRatio(0.82f);
+	}
+
+	private void ImportZip(string pPath)
+	{
+		if (_scanOperation != null || _launchInProgress || _closing) return;
+		var entry = _library.ImportArchive(pPath, out var reason);
+		if (entry == null)
+		{
+			_status.Text = Tr("ERROR_IMPORT").Replace("{reason}", reason);
+			return;
+		}
+		_status.Text = Tr("STATUS_IMPORT_OK").Replace("{title}", entry.Title);
+		RefreshLibraryView();
 	}
 
 	private void SetFolder(string pPath)
@@ -817,6 +892,16 @@ _mzAudio = new MzAudioOutput();
 		{
 			return;
 		}
+		if (_launcher.ActiveRuntime is IRgssInputSink rgssInput)
+		{
+			if (pEvent is InputEventKey rgssKey && !rgssKey.Echo
+				&& RgssKeyMapper.TryMap(rgssKey.Keycode, out var mapped))
+			{
+				rgssInput.SetKey(mapped, rgssKey.Pressed);
+				GetViewport().SetInputAsHandled();
+			}
+			return;
+		}
 		// **Und MV und MZ bekommen dieselbe Taste wie RM2K** -- **denn
 		// beide Laufzeien bieten `SubmitInput`, und ein Fenster, das den
 		// Runtime-Typ prueft, haette zwei Eingabepfade, von denen einer
@@ -832,7 +917,7 @@ _mzAudio = new MzAudioOutput();
 			}
 
 			// MZ message box handling
-			if (mzRuntime.MessageVisible && mzAction == Rm2kInputAction.Confirm)
+			if (mzRuntime.MessageVisible && !mzRuntime.ChoicePending && mzAction == Rm2kInputAction.Confirm)
 			{
 				if (mzRuntime.CloseMessage())
 				{
@@ -960,6 +1045,12 @@ _mzAudio = new MzAudioOutput();
 			}
 			return;
 		}
+		// Title screen and main menu (with Save/Load) of RM2000/2003.
+		if (action != Rm2kInputAction.None && HandleRm2kTitleAndMenu(rm2k, action))
+		{
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		// The verified turn order lives in the runtime: it decides between the
 		// own-tile and the in-front touch path, applies the layer rules and walks
 		// counter tiles for the action chain.
@@ -977,6 +1068,56 @@ _mzAudio = new MzAudioOutput();
 		}
 	}
 
+	/// <summary>Routes keys to the title screen or the main menu while one is open; Cancel on the idle map opens the menu.</summary>
+	private static bool HandleRm2kTitleAndMenu(Rm2kEngineRuntime pRuntime, Rm2kInputAction pAction)
+	{
+		var step = pAction is Rm2kInputAction.MoveUp or Rm2kInputAction.MoveLeft ? -1
+			: pAction is Rm2kInputAction.MoveDown or Rm2kInputAction.MoveRight ? 1 : 0;
+		if (pRuntime.TitleVisible)
+		{
+			if (step != 0) pRuntime.MoveTitleCursor(step);
+			else if (pAction == Rm2kInputAction.Confirm) pRuntime.ChooseTitleCommand();
+			return true;
+		}
+		if (pRuntime.MenuVisible)
+		{
+			if (step != 0) pRuntime.MoveMenuCursor(step);
+			else if (pAction == Rm2kInputAction.Confirm) pRuntime.ChooseMenuCommand();
+			else if (pAction == Rm2kInputAction.Cancel) pRuntime.BackMenu();
+			return true;
+		}
+		if (pAction is Rm2kInputAction.Cancel or Rm2kInputAction.Menu && pRuntime.Simulation.WaitingFor == UniversalRPG.Rm2k.Simulation.GameSimulationState.WaitReason.None
+			&& !pRuntime.Simulation.IsBattleActive && pRuntime.MenuCommands.Count > 0)
+		{
+			pRuntime.OpenMenu();
+			return true;
+		}
+		return false;
+	}
+
+	private string _rtpHint = "";
+
+	/// <summary>Lets the player pick the folder or ZIP of an RTP they already have.</summary>
+	private async System.Threading.Tasks.Task<string> PickRtpSource()
+	{
+		var hookPath = System.Environment.GetEnvironmentVariable("URPG_RTP_IMPORT");
+		if (!string.IsNullOrEmpty(hookPath)) return hookPath;
+		var tcs = new System.Threading.Tasks.TaskCompletionSource<string>();
+		var dialog = new FileDialog
+		{
+			Title = Tr("RTP_IMPORT_PICK"), FileMode = FileDialog.FileModeEnum.OpenAny,
+			Access = FileDialog.AccessEnum.Filesystem, UseNativeDialog = true,
+		};
+		dialog.FileSelected += p => tcs.TrySetResult(p);
+		dialog.DirSelected += p => tcs.TrySetResult(p);
+		dialog.Canceled += () => tcs.TrySetResult("");
+		AddChild(dialog);
+		dialog.PopupCenteredRatio(0.7f);
+		var result = await tcs.Task;
+		dialog.QueueFree();
+		return result;
+	}
+
 	private void ApplyRenderFrameRate(int pFramesPerSecond)
 	{
 		if (pFramesPerSecond <= 0 || _appliedRenderFps == pFramesPerSecond) return;
@@ -986,6 +1127,7 @@ _mzAudio = new MzAudioOutput();
 
 	public override void _Process(double pDelta)
 	{
+		TrackPlayTime(pDelta);
 		if (_closing) return;
 		ProcessLibraryScan();
 		// Background fetchers only enqueue plain text; all Godot calls stay here.
@@ -1043,7 +1185,8 @@ _mzAudio = new MzAudioOutput();
 			_mapPreview.SetRenderedMap(null);
 			return;
 		}
-		_status.Text = $"Runtime running: {_launcher.ActiveRuntime?.GetType().Name}";
+		_status.Text = $"Runtime running: {_launcher.ActiveRuntime?.GetType().Name}"
+			+ (_rtpHint.Length > 0 ? "\n" + _rtpHint : "");
 		_mapPreview.SetMapData(null);
 		_mapPreview.SetFramebuffer(null);
 		_mapPreview.SetRenderedMap(null);
@@ -1083,7 +1226,16 @@ _mzAudio = new MzAudioOutput();
 			// steht (`Scene_Title.commandWindowRect`) und wie hoch eine Zeile
 			// ist (`Window_Base.lineHeight`), und die Ansicht skaliert es mit
 			// dem Bild.
-			if (mz.MenuVisible && mz.MenuCommands.Count > 0)
+			if (mz.BattleActive && !mz.BattleShowsLog && mz.BattleCommands.Count > 0)
+			{
+				// Der Kampf: Befehle oder Ziele in einem Fenster unten links.
+				_gameScreen.SetCommandWindow(
+					mz.BattleWindow.X, mz.BattleWindow.Y,
+					mz.BattleWindow.Width, mz.BattleWindow.Height,
+					MzEngineRuntime.WindowLineHeight,
+					mz.BattleCommands, mz.BattleIndex);
+			}
+			else if (mz.MenuVisible && mz.CurrentMenuCommands.Count > 0)
 			{
 				// **Und das Menue hat ein eigenes Fenster, an der Stelle, die
 				// `Scene_Menu` ihm gibt** -- gemessen `(1040, 52, 240, 608)`
@@ -1092,7 +1244,7 @@ _mzAudio = new MzAudioOutput();
 					mz.MenuWindow.X, mz.MenuWindow.Y,
 					mz.MenuWindow.Width, mz.MenuWindow.Height,
 					MzEngineRuntime.WindowLineHeight,
-					mz.MenuCommands, mz.MenuIndex);
+					mz.CurrentMenuCommands, mz.CurrentMenuIndex);
 			}
 			else if (mz.TitleVisible && mz.TitleCommands.Count > 0)
 			{
@@ -1116,7 +1268,8 @@ _mzAudio = new MzAudioOutput();
 			// stumm: man konnte herumlaufen und es wurde nie etwas gesagt.
 			// `SetPresentation` nimmt nur Zustand, also geht derselbe Weg.
 			_gameScreen.SetPresentation(
-				mz.MessageVisible, mz.MessageText,
+				mz.MessageVisible || mz.BattleActive,
+				mz.BattleActive ? mz.BattleText : mz.MessageText,
 				mz.ChoicePending ? mz.ChoiceOptions : null,
 				mz.ChoicePending ? mz.ChoiceIndex : -1,
 				false, 0);
@@ -1134,6 +1287,7 @@ _mzAudio = new MzAudioOutput();
                 rm2k.EncryptionKey);
             _rm2kAudio.SetzeKanaele(rm2k.Simulation.Audio);
 
+            if (rm2k.ExitRequested) { rm2k.ExitRequested = false; StopActiveRuntime(); return; }
             UpdatePresentationControls(rm2k);
 			var presentation = rm2k.Presentation;
 			if (presentation.MessageVisible)
@@ -1160,13 +1314,24 @@ _mzAudio = new MzAudioOutput();
 			// **Und  dasselbe  Bild  geht  an  die  Vollbildansicht** -- **mit
 			//  der  Kamera  des  Spiels  und  nicht  mit  dem  ganzen
 			//  Kartenbild.**
-			_gameScreen.SetGameState(rm2k.RenderedMap, rm2k.Simulation.FrameCount,
+			_gameScreen.SetGameState(rm2k.TitleVisible && rm2k.PaintedMap != null ? rm2k.PaintedMap : rm2k.RenderedMap, rm2k.Simulation.FrameCount,
 				rm2k.RenderDiagnostic);
 			_gameScreen.SetPresentation(
 				presentation.MessageVisible, presentation.MessageText,
 				presentation.ActiveChoice?.Options, presentation.ActiveChoice?.SelectedIndex ?? -1,
 				presentation.PendingInputVariableId != null, presentation.InputValue ?? 0);
 			_gameScreen.SetBattle(rm2k.Simulation);
+			// RM2000/2003 title and main menu as a command window (320x240 game pixels).
+			if (rm2k.TitleVisible && rm2k.TitleCommands.Count > 0)
+				_gameScreen.SetCommandWindow(116, 156, 88, 16 * rm2k.TitleCommands.Count + 16, 16, rm2k.TitleCommands, rm2k.TitleIndex);
+			else if (rm2k.MenuVisible && rm2k.CurrentMenuCommandsForView.Count > 0)
+				{
+				var longest = 0;
+				foreach (var line in rm2k.CurrentMenuCommandsForView) longest = Math.Max(longest, line.Length);
+				_gameScreen.SetCommandWindow(0, 0, Math.Clamp(longest * 7 + 20, 88, 320), 16 * rm2k.CurrentMenuCommandsForView.Count + 16, 16, rm2k.CurrentMenuCommandsForView, rm2k.CurrentMenuIndexForView);
+			}
+			else
+				_gameScreen.SetCommandWindow(0, 0, 0, 0, 0, null, 0);
 
 			// **Und  der  Kampf  kommt  in  die  Anzeige** -- **und
 			//  die  Anzeige  wird  nur  neu  gezeichnet,  wenn  sich
@@ -1195,6 +1360,7 @@ _mzAudio = new MzAudioOutput();
 
 		if (_launcher.ActiveRuntime is IRgssFrameSource rgss)
 		{
+			if (rgss is RgssVmRuntime rgssVm && !rgssVm.HasAudio) rgssVm.AttachAudio(_rgssAudio);
 			// Only owned snapshots cross from the Ruby worker into Godot UI code.
 			var frame = rgss.RenderedFrame;
 			_gameScreen.SetGameState(frame?.CopyPixels(), rgss.Frames,
@@ -1555,6 +1721,7 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 
 	private void StopActiveRuntime()
 	{
+		EndPlaySession();
 		var result = _launcher.Stop();
 		_status.Text = result.Success ? "Runtime stopped." : result.Error?.Message ?? "Runtime stop failed.";
 		_presentationControls.Visible = false;
@@ -1585,7 +1752,22 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 			{
 				var gewaehlt = await RtpDialog.Fragen(this, game, bedarf);
 				if (_closing || gewaehlt == RtpDialog.Antwort.Abbrechen) return;
-				if (gewaehlt == RtpDialog.Antwort.Laden)
+				if (gewaehlt == RtpDialog.Antwort.Importieren)
+				{
+					var quelle = await PickRtpSource();
+					if (_closing || string.IsNullOrEmpty(quelle)) return;
+					var ziel = ProjectSettings.GlobalizePath(RtpAblage.Benutzer(bedarf.EngineId));
+					var fehler = await System.Threading.Tasks.Task.Run(() => RtpImport.Import(quelle, bedarf.EngineId, ziel));
+					if (fehler != null)
+					{
+						_status.Text = Tr(fehler.StartsWith("NORTP") ? "RTP_IMPORT_NORTP" : fehler.StartsWith("NOTZIP") ? "RTP_IMPORT_NOTZIP" : "RTP_IMPORT_FAILED")
+							+ (fehler.StartsWith("IO:") ? "\n" + fehler[3..] : "");
+						return;
+					}
+					_status.Text = Tr("RTP_IMPORT_OK");
+					if (RtpPruefer.Pruefe(game.Detection.RtpDependency).Fehlt) { _status.Text = Tr("RTP_IMPORT_NORTP"); return; }
+				}
+				else if (gewaehlt == RtpDialog.Antwort.Laden)
 				{
 					_status.Text = Tr("RTP_STATUS_WORKING");
 					var ziel = ProjectSettings.GlobalizePath(RtpAblage.Benutzer(bedarf.EngineId));
@@ -1615,8 +1797,11 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 				() => _launcher.Launch(game, plattform));
 			if (_closing) return;
 			_status.Text = result.Message;
+			if (_launcher.ActiveRuntimeState == PluginRuntimeState.Running) BeginPlaySession(game);
 			foreach (var diagnostic in result.Diagnostics)
 				_status.Text += $"\n[{diagnostic.Severity}/{diagnostic.Code}] {diagnostic.Message}";
+			_rtpHint = RtpPruefer.Pruefe(game.Detection.RtpDependency).Fehlt ? Tr("RTP_STILL_MISSING") : "";
+			if (_rtpHint.Length > 0) _status.Text += "\n" + _rtpHint;
 
 			// **Und der verwaltete Speicherort wird gesetzt**, -- **denn ein
 			// Spiel, das in den Import-Ordner schreibt, aendert Daten, die
@@ -1624,17 +1809,19 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 			// Spiel unter seinem eigenen Datenverzeichnis.
 			if (_launcher.ActiveRuntime is MzEngineRuntime mzRuntime)
 			{
-				var saveDir = Path.Combine(
+				// A player confirms every message; only audits let them close alone.
+				mzRuntime.AutoAdvanceDialogue = false;
+				mzRuntime.SaveDirectory = Path.Combine(
 					GameLibrary.SaveRoot,
-					Uri.EscapeDataString(game.Path));
-				mzRuntime.SaveDirectory = saveDir;
+					UniversalRPG.Core.GameSaveStore.GameIdFor("mz", game.Title, game.Path));
 			}
 			else if (_launcher.ActiveRuntime is Rm2kEngineRuntime rm2kRuntime)
 			{
-				var saveDir = Path.Combine(
+				rm2kRuntime.SaveDirectory = Path.Combine(
 					GameLibrary.SaveRoot,
-					Uri.EscapeDataString(game.Path));
-				rm2kRuntime.SaveDirectory = saveDir;
+					UniversalRPG.Core.GameSaveStore.GameIdFor("rm2k", game.Title, game.Path));
+				// A real game starts at its title screen (New Game / Continue); without a title image it starts on the map.
+				if (rm2kRuntime.TitleImageName.Length > 0) rm2kRuntime.PaintTitle();
 			}
 		}
 		catch (System.Exception exception)
@@ -1667,7 +1854,7 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 		_gamesPanel.CustomMinimumSize = new Vector2(compact ? 0 : 390, _gamesPanel.CustomMinimumSize.Y);
 		var margin = compact ? 14 : 28;
 		SetMargins(_pageMargin, margin);
-		_inputMapper.SetTouchViewport(GetViewportRect().Size);
+		UpdateTouchEdgeInput();
 	}
 
 	private void LoadLocale()
@@ -1721,6 +1908,15 @@ button.Pressed += () => presentation.SelectChoice(choiceIndex);
 		{
 			pContainer.AddThemeConstantOverride(side, pValue);
 		}
+	}
+
+	private static StyleBoxFlat MakeSliderTrack(Color pColor)
+	{
+		var style = new StyleBoxFlat { BgColor = pColor };
+		style.SetCornerRadiusAll(3);
+		style.ContentMarginTop = 3;
+		style.ContentMarginBottom = 3;
+		return style;
 	}
 
 	private static StyleBoxFlat MakeStyleBox(Color pColor, Color pBorder, int pWidth, int pRadius)

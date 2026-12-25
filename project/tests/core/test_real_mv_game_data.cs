@@ -35,6 +35,7 @@ namespace UniversalRPG.Tests.Core;
 /// two actors is not a defect.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www", "E:/RPGMakerGames/LegalTruck_v1.1/www")]
 public partial class TestRealMvGameData : TestBase
 {
     private PluginGameDetector _detector = null!;

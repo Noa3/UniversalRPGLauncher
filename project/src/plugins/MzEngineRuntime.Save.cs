@@ -66,7 +66,16 @@ public sealed partial class MzEngineRuntime
     public string SaveDirectory
     {
         get => _saveDirectory ?? Path.Combine(GameDirectory, "save");
-        set => _saveDirectory = value;
+        set
+        {
+            _saveDirectory = value;
+            // The launcher assigns the managed directory after the runtime has
+            // started; the title's Continue entry depends on it.
+            if (TitleVisible)
+            {
+                ReadTitleCommands();
+            }
+        }
     }
 
     /// <summary>
@@ -267,6 +276,12 @@ public sealed partial class MzEngineRuntime
         if (parteiGeladen)
         {
             Facts.Gold = save.Gold;
+            Facts.Items.Clear();
+            foreach (var pair in save.Items) Facts.Items[pair.Key] = pair.Value;
+            Facts.Weapons.Clear();
+            foreach (var pair in save.Weapons) Facts.Weapons[pair.Key] = pair.Value;
+            Facts.Armors.Clear();
+            foreach (var pair in save.Armors) Facts.Armors[pair.Key] = pair.Value;
         }
 
         // **And the screen comes back**: the tint that was showing, the tint it was heading
@@ -292,6 +307,8 @@ public sealed partial class MzEngineRuntime
             actor.Nickname = saved.Nickname;
             actor.ClassId = saved.ClassId;
             actor.Level = saved.Level;
+            actor.Hp = saved.Hp;
+            actor.Mp = saved.Mp;
             actor.Exp.Clear();
             foreach (var exp in saved.Exp)
             {

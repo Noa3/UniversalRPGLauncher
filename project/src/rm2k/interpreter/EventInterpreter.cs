@@ -1365,9 +1365,15 @@ public sealed class EventInterpreter
 		}
 
 		var cmd = _commands[_commandIndex];
+		if (TraceCommands) Godot.GD.Print($"RM2K TRACE ev{_eventId} #{_commandIndex} code={cmd.Code} p=[{string.Join(",", cmd.Parameters)}]");
 
 		switch (cmd.Code)
 		{
+			case End when cmd.Indent > 0:
+				// A block terminator inside a branch or loop: the then- or else-body ends here and
+				// the Else/End marker that follows takes over. It does not end the event.
+				return Advance();
+
 			case End:
 			case EndEventProcessing:
 				// liblcf END terminates the current frame; a nested CallEvent
@@ -1388,6 +1394,11 @@ public sealed class EventInterpreter
 
 			case ShowMessage:
 			case Comment:
+				if (_messageStartIndex >= 0 && _presentation != null && _presentation.MessageVisible)
+				{
+					// The line is already on screen: hold without opening it again every frame.
+					return true;
+				}
 				ExecuteMessageOrComment(cmd);
 				// **Und  jetzt  wird  gewartet** -- **und  das  war  der
 				//  Grund,  warum  eine  Seite  nach  einem  Dialog
@@ -1885,14 +1896,19 @@ public sealed class EventInterpreter
 				// index moves only when the command did not set one. A first
 				// draft returned a bare true here, so a tint that asked to wait
 				// still advanced the page and the wait never happened.
-				var waitBefore = _waitFramesRemaining;
+				// **Correction:** the command advances either way; its wait only delays the NEXT
+				// command. Holding the index made a waiting tint run again after its wait, for ever.
 				ExecuteTintScreen(cmd);
-				return _waitFramesRemaining == waitBefore ? Advance() : IsRunning;
+				return Advance();
 
 			case EraseScreen:
 			case ShowScreen:
-				ExecuteScreenTransition(cmd);
-				return true;
+				{
+					// Held only while a message is open (the transition waits for it); otherwise the command is done.
+					var held = _presentation != null && _presentation.MessageVisible;
+					ExecuteScreenTransition(cmd);
+					return held ? true : Advance();
+				}
 
 			case FlashScreen:
 				ExecuteFlashScreen(cmd);
@@ -2001,8 +2017,15 @@ public sealed class EventInterpreter
 				return true; // index points at the matching Loop command
 
 			case KeyInputProc:
+				if (_keyInputDelivered)
+				{
+					// The key arrived while the command was waiting: the variable holds it, and
+					// the command is done. (Re-running it would open a new wait and lose the key.)
+					_keyInputDelivered = false;
+					return Advance();
+				}
 				ExecuteKeyInputProc(cmd);
-				return true;
+				return _keyInputAdvance ? Advance() : true;
 
 			case ChangeClass:
 				ExecuteChangeClass(cmd);
@@ -2164,6 +2187,22 @@ public sealed class EventInterpreter
 			return Advance();
 		}
 		var targetKind = pCmd.Parameters[0];
+		if (targetKind == CallTargetCommonEvent)
+		{
+			// A common event is addressed by the negative id; the scheduler answers for it.
+			var commonId = pCmd.Parameters[1];
+			var calledCommon = commonId >= 1 && _eventCommandResolver != null && _callStack.Count < MaxScriptRecursion
+				? _eventCommandResolver(-commonId, 0) : null;
+			if (calledCommon == null || calledCommon.Count == 0)
+			{
+				_state.AddDiagnostic($"[Event {_eventId}] Call common event {commonId}: nothing to run");
+				return Advance();
+			}
+			_callStack.Push(new CallFrame(_commands, _commandIndex + 1, _loopStack.Count));
+			_commands = calledCommon;
+			_commandIndex = 0;
+			return true;
+		}
 		if (targetKind != CallTargetMapEvent)
 		{
 			_state.AddDiagnostic($"[Event {_eventId}] Call event: target kind {targetKind} is not supported yet");
@@ -2601,6 +2640,15 @@ public sealed class EventInterpreter
 			Malformed("Key input proc");
 			return;
 		}
+		_keyInputAdvance = false;
+		if (!request.Wait && request.VariableId <= GameSimulationState.MaxVariables)
+		{
+			// A command that does not wait reads the keys of this moment and carries on.
+			var now = Rm2kKeyInput.ValueFor(request, RecentKeys);
+			WriteVariable(request.VariableId, now == Rm2kKeyInput.ValueNone ? 0 : now);
+			_keyInputAdvance = true;
+			return;
+		}
 		if (_presentation.PendingKeyInputVariableId == request.VariableId
 			&& _presentation.PendingKeyInputKeys.Count > 0)
 			{
@@ -2637,6 +2685,12 @@ public sealed class EventInterpreter
 	/// put the wait inside the dispatch would re-arm the prompt on every frame
 	/// it stayed open, and the reference resets its key state on every call.
 	/// </remarks>
+	private bool _keyInputDelivered;
+	private bool _keyInputAdvance;
+
+	/// <summary>The key names pressed since the last frame, for Key Input Processing commands that do not wait.</summary>
+	public IReadOnlyList<string> RecentKeys { get; set; } = Array.Empty<string>();
+
 	public void PressKeys(IReadOnlyList<string> pPressed)
 	{
 		if (_presentation == null)
@@ -2653,6 +2707,7 @@ public sealed class EventInterpreter
 			return;
 		}
 		WriteVariable(variableId, value);
+		_keyInputDelivered = true;
 		_state.AddDiagnostic(
 			$"[Event {_eventId}] Key input proc: value {value} -> variable {variableId}");
 	}
@@ -3607,7 +3662,7 @@ public sealed class EventInterpreter
 		// itself, and the adapter is the runtime's way in; a command that went
 		// through the adapter would have to know which of the two it was
 		// talking to, and the answer would be "whichever the caller gave it".
-		if (!_presentation.MovePicture(pictureId, x, y, frames))
+		if (!_presentation.MovePicture(pictureId, x, y, frames, pCmd.Parameters[5], pCmd.Parameters[6]))
 		{
 			_state.AddDiagnostic(
 				$"Move picture {pictureId} was refused: no such picture is on the"
@@ -7387,11 +7442,8 @@ public sealed class EventInterpreter
 			moveFreq = 6;
 	}
 		var skippable = pCmd.Parameters[3] != 0;
-		var route = new List<Rm2kMap.MoveCommand>();
-		for (var i = 4; i < pCmd.Parameters.Count; i++)
-		{
-			route.Add(new Rm2kMap.MoveCommand(pCmd.Parameters[i]));
-	}
+		if (eventId == 0 && _eventId > 0) eventId = _eventId;
+		var route = DecodeMoveRoute(pCmd.Parameters, 4);
 		var started = _moveRouteStarter(
 			eventId, moveFreq, route, repeat, skippable);
 		if (!started)
@@ -7406,6 +7458,64 @@ public sealed class EventInterpreter
 			$"[Event {_eventId}] Move event {eventId}: {route.Count} steps"
 			+ $" at frequency {moveFreq}, repeating is {repeat},"
 			+ $" skippable is {skippable}");
+	}
+
+	/// <summary>
+	/// Reads the route bytes of a Move Event command. Some route commands carry arguments
+	/// as BER numbers or a string in the bytes that follow: switch on/off (32/33), change
+	/// graphic (34) and play sound effect (35).
+	/// </summary>
+	public static List<Rm2kMap.MoveCommand> DecodeMoveRoute(IReadOnlyList<int> pBytes, int pStart)
+	{
+		var route = new List<Rm2kMap.MoveCommand>();
+		var i = pStart;
+		int Ber()
+		{
+			var value = 0;
+			while (i < pBytes.Count)
+			{
+				var b = pBytes[i++] & 0xFF;
+				value = (value << 7) | (b & 0x7F);
+				if ((b & 0x80) == 0) break;
+			}
+			return value;
+		}
+		string Text()
+		{
+			var length = Ber();
+			var chars = new System.Text.StringBuilder();
+			for (var k = 0; k < length && i < pBytes.Count; k++) chars.Append((char)(pBytes[i++] & 0xFF));
+			return chars.ToString();
+		}
+		while (i < pStart + (pBytes.Count - pStart))
+		{
+			var id = pBytes[i++];
+			switch (id)
+			{
+				case 32:
+				case 33:
+					route.Add(new Rm2kMap.MoveCommand(id, "", Ber()));
+					break;
+				case 34:
+				{
+					var name = Text();
+					route.Add(new Rm2kMap.MoveCommand(id, name, Ber()));
+					break;
+				}
+				case 35:
+				{
+					var name = Text();
+					var volume = Ber();
+					var tempo = Ber();
+					route.Add(new Rm2kMap.MoveCommand(id, name, volume, tempo, Ber()));
+					break;
+				}
+				default:
+					route.Add(new Rm2kMap.MoveCommand(id));
+					break;
+			}
+		}
+		return route;
 	}
 
 	private void ExecuteTintScreen(Rm2kMap.EventCommand pCmd)
@@ -7474,6 +7584,8 @@ public sealed class EventInterpreter
 	/// the reference does; the pending scene is not modelled here yet.
 	/// </para>
 	/// </remarks>
+	private static readonly bool TraceCommands = System.Environment.GetEnvironmentVariable("URPG_RM2K_TRACE") == "1";
+
 	private void ExecuteScreenTransition(Rm2kMap.EventCommand pCmd)
 	{
 		var istShow = pCmd.Code == ShowScreen;
@@ -7678,6 +7790,7 @@ public sealed class EventInterpreter
 			{
 				_state.Switches.Add(false);
 			}
+			if (TraceCommands) Godot.GD.Print($"RM2K TRACE switch {id} mode {mode}");
 			switch (mode)
 			{
 				case SwitchModeOn:

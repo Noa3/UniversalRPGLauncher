@@ -51,6 +51,7 @@ namespace UniversalRPG.Tests.Core;
 /// <c>MzEngineRuntime.Tick()</c>, which is the frame a game gets.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzScreenFadeAndFlash : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

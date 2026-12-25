@@ -733,7 +733,40 @@ public sealed class MzInterpreter
     /// line the <c>102</c> reads, <strong>and a reader that executed one
     /// on its own ran a command the engine has no method for.</strong>
     /// </remarks>
-    public void SkipChoiceOption() => Index++;
+    public void SkipChoiceOption()
+    {
+        // A branch body ran to its end and flow fell into the next option
+        // line. The engine's command402 compares the chosen branch with its
+        // own and calls skipBranch, which chains through every remaining
+        // option; the net effect is to land on the closing 404.
+        var indent = Commands[Index].Indent;
+        while (Index + 1 < Commands.Count
+            && (Commands[Index + 1].Indent > indent
+                || (Commands[Index + 1].Indent == indent
+                    && Commands[Index + 1].Code == MzCommandTable.ChoicesOption)))
+        {
+            Index++;
+        }
+    }
+
+    /// <summary>
+    /// Applies the player's answer: the page continues with the first
+    /// command of the chosen option's body.
+    /// </summary>
+    /// <param name="pAnswer">The answer, counting from one.</param>
+    /// <returns>Whether the answer named an option of this choice.</returns>
+    public bool ApplyChoiceAnswer(int pAnswer)
+    {
+        var target = ChoiceBranch(pAnswer);
+        if (target < 0)
+        {
+            return false;
+        }
+
+        Index = target + 1;
+        _choice = MzChoice.Read(System.Array.Empty<string>());
+        return true;
+    }
 
     private MzChoice.Set _choice = MzChoice.Read(System.Array.Empty<string>());
 

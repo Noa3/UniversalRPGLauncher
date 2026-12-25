@@ -20,6 +20,7 @@ namespace UniversalRPG.Tests.Core;
 /// exists and the file the renderer looks for is visible.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/LegalTruck_v1.1/www")]
 public partial class TestMvTilesetLaesstSichMalen : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/LegalTruck_v1.1/www";

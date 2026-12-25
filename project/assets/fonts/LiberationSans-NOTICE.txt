@@ -1,0 +1,2 @@
+Liberation Sans (metric-compatible with Arial), used as the Latin text face of RPG Maker XP/VX/VX Ace games that name Arial.
+Copyright (c) 2012 Red Hat, Inc. Licensed under the SIL Open Font License 1.1 (see OFL.txt in this folder).

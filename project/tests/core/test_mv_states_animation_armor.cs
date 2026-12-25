@@ -32,6 +32,7 @@ namespace UniversalRPG.Tests.Core;
 /// <c>125</c>'s.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www")]
 public partial class TestMvStatesAnimationArmor : TestBase
 {
     private const string Projekt = "D:/Itch/sister/www";

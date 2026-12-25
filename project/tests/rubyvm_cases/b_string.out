@@ -1,0 +1,112 @@
+12
+"HELLO, WORLD"
+"hello, world"
+"hELLO, wORLD"
+"dlroW ,olleH"
+"H"
+"d"
+"Hello"
+"Hello"
+"World"
+"World"
+4
+8
+"Hello, Ruby"
+"Hell0, W0rld"
+"HEllO, WOrld"
+"He<ll>o, Wor<l>d"
+"Hexxy, Wyrxd"
+"Heo, Word"
+"Helo, World"
+5
+true
+true
+true
+7
+"W"
+"Hello, "
+"orld"
+["Hello", "World"]
+["H", "e", "l", "l", "o", ",", " ", "W", "o", "r", "l", "d"]
+["a", "b", "c"]
+["a", "b", "", "c"]
+["a", "b", "", "c", "", ""]
+["a", "b", "c"]
+["a\n", "b\n"]
+"****Hello, World****"
+"Hello, World..."
+"   Hello, World"
+"x"
+"x "
+" x"
+"abc"
+"ab"
+"abd"
+"ba"
+"aaa"
+"b0"
+"abcabcabc"
+"ab"
+-1
+true
+false
+true
+"SnakeCaseWord"
+"_camel_case"
+["o", "o"]
+["1", "22", "333"]
+[["k1", "v1"], ["k2", "v2"]]
+["a", "b", "c"]
+[97, 98, 99]
+[195, 169]
+3
+9
+"語本日"
+"Title case"
+120
+294
+"ell"
+nil
+"llo"
+nil
+""
+nil
+"aXbcdefg"
+"ZXbcdefg"
+"Zcdefg"
+"3.14"
+:abc
+"abc"
+":\"a b\""
+"\"a\\tb\\\\n\\\"\""
+"its"
+"a1b"
+"a\#{1}b"
+#<NoMethodError: undefined method `a' for an instance of String>
+["line1", "line2"]
+[97, 98]
+"AB"
+["a", "b", "c", "d"]
+"hello Bob you are 30"
+true
+0
+true
+"UTF-8"
+a\b
+a\b
+tab	here
+single\n
+indented
+  more
+back
+    keep
+val: big nested 5
+"b"
+nil
+"foo-bar"
+["a", "b"]
+3
+1234
+""
+"[1, 2]"
+false

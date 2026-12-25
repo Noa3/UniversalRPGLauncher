@@ -46,7 +46,7 @@ public partial class TestRm2kLueckenGezaehlt : TestBase
         //
         // **Und  darum  wird  das  Projektverzeichnis  genommen,  und
         //  ein  fehlender  Pfad  wird  zu  einer  Behauptung.**
-        var basis = "E:/URPG/project/src/rm2k/simulation/";
+        var basis = ProjectDir + "src/rm2k/simulation/";
         var codecPfad = basis + "Rm2kSimulationSaveCodec.cs";
         var zustandPfad = basis + "GameSimulationState.cs";
         foreach (var pfad in new[] { codecPfad, zustandPfad })

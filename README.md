@@ -16,9 +16,9 @@ All built-in targets except the research-only Unite candidate now have a safe in
 | UTF-8, BOM, CP932/Shift-JIS metadata decoding | Initial implementation |
 | RM2000/2003 parser | Real LCF container layer + initial LDB/LMU/LSD decoding; not format-complete |
 | RM2000/2003 gameplay | Not implemented |
-| XP/VX/VX Ace gameplay | Not implemented |
+| XP/VX/VX Ace gameplay | Implemented on a managed Ruby VM, tested with own synthetic games only; layouts and text not yet verified against real games ([docs/RGSS_VM.md](docs/RGSS_VM.md)) |
 | MV/MZ gameplay | Not implemented |
-| Windows/Linux/macOS/Android/iOS exports | Presets present, not release-tested |
+| Windows/Linux/macOS/Android packages | `scripts/package.sh` builds all four locally (see `docs/RELEASING.md`); not yet tested on clean machines or devices. iOS is out of scope |
 
 ## Game Library
 
@@ -43,16 +43,16 @@ The scanner checks the selected directory and up to two subdirectory levels. Sym
 
 ### Editor/tooling
 
-The repository is pinned to **Godot 4.7.2 stable**. Editor binaries are intentionally not included in the repository/ZIP. Optional local editor locations are documented in [`tools/godot/README.md`](tools/godot/README.md).
+The repository is pinned to **Godot 4.8 stable**. Editor binaries are intentionally not included in the repository/ZIP. Optional local editor locations are documented in [`tools/godot/README.md`](tools/godot/README.md).
 
-The validated/canonical implementation is pure C#/.NET under the Godot 4.7.2 .NET editor. The migration and plugin application wiring are covered by `dotnet build` and the headless C# suite (`151/151` tests passed).
+The validated/canonical implementation is pure C#/.NET under the Godot 4.8 .NET editor. The migration and plugin application wiring are covered by `dotnet build` and the headless C# suite (`151/151` tests passed).
 
 ### Run
 
 Open `project.godot`, then press F6/F5, or on Linux run:
 
 ```bash
-tools/godot/editors/4.7.2/linux-x86_64/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64 --path .
+tools/godot/editors/4.8/linux-x86_64/Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64 --path .
 ```
 
 ### Headless Validation
@@ -113,3 +113,7 @@ See [`docs/ENGINE_DETECTION.md`](docs/ENGINE_DETECTION.md) and [`docs/ENGINE_PLU
 UniversalRPG contains no proprietary RPG Maker engine code, runtime binaries, games, or RTP assets. Users must provide legally obtained games and RTP packages. Third-party components are listed in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
 License for UniversalRPG itself is still to be selected.
+
+## License
+
+MIT with an AI use restriction (no AI training and no use through LLM-based tools); see [`LICENSE`](LICENSE). Because of that restriction this is not an OSI-approved open-source license. Third-party notices: [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).

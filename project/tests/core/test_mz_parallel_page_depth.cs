@@ -21,6 +21,7 @@ namespace UniversalRPG.Tests.Core;
 /// it smaller is visible in the log and not only in a failed assertion.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzParallelPageDepth : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

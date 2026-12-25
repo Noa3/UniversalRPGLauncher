@@ -53,6 +53,7 @@ namespace UniversalRPG.Tests.Core;
 /// MV animation.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/NextCloud/Games/PornGames/SkiesInflateableAdventure", "E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzAnimation : TestBase
 {
     private const string Skies =

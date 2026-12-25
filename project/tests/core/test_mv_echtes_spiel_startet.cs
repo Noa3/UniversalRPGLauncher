@@ -32,6 +32,7 @@ namespace UniversalRPG.Tests.Core;
 /// capability bit does not.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/LegalTruck_v1.1/www")]
 public partial class TestMvEchtesSpielStartet : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/LegalTruck_v1.1/www";

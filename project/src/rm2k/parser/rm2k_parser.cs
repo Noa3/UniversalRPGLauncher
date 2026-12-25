@@ -105,6 +105,9 @@ public partial class Rm2kParser : RefCounted
 		{ 0x0a, "critical_hit_chance" },
 		{ 0x0f, "face_name" },
 		{ 0x10, "face_index" },
+		{ 0x29, "exp_base" },
+		{ 0x2a, "exp_inflation" },
+		{ 0x2b, "exp_correction" },
 		// **Und  die  Kampfwerte  sind  KEINE  Einzel-Felder.**
 		//
 		// **Und  liblcfs  `struct ChunkActor` hat  bei  0x1F  ein**
@@ -484,6 +487,7 @@ public partial class Rm2kParser : RefCounted
 		var switches = new Godot.Collections.Array<Godot.Collections.Dictionary>();
 		var variables = new Godot.Collections.Array<Godot.Collections.Dictionary>();
 		var battleCommands = new Godot.Collections.Dictionary();
+		var commonEvents = new Godot.Collections.Array<Godot.Collections.Dictionary>();
 		// liblcf rpg::System defaults, so a database without a system chunk
 		// still exposes the starting party and the vehicle graphics as empty.
 		var system = new Godot.Collections.Dictionary
@@ -496,6 +500,7 @@ public partial class Rm2kParser : RefCounted
 		var engineFamily = "RPG Maker 2000";
 		var version = 0;
 		Godot.Collections.Array<Godot.Collections.Dictionary>? chipsetPassabilityObjects = null;
+		var battlerAnimationObjects = new Godot.Collections.Array<Godot.Collections.Dictionary>();
 		var chipsetPassabilityOffset = 0;
 
 		foreach (var chunk in (Godot.Collections.Array<Godot.Collections.Dictionary>)top.Data["chunks"])
@@ -523,6 +528,15 @@ public partial class Rm2kParser : RefCounted
 				}
 				section["count"] = (int)arrayResult.Data["count"];
 				sectionCounts[sectionName] = (int)arrayResult.Data["count"];
+			if (id == 0x19)
+			{
+				commonEvents = Rm2kCommonEvents.Decode((Godot.Collections.Array<Godot.Collections.Dictionary>)arrayResult.Data["objects"]);
+			}
+			if (id == 0x20)
+			{
+				// BattlerAnimation (liblcf, MIT): kept raw, the battle view decodes poses itself.
+				battlerAnimationObjects = (Godot.Collections.Array<Godot.Collections.Dictionary>)arrayResult.Data["objects"];
+			}
 			if (id == 0x14)
 			{
 				// liblcf ChunkChipset: passable_data_lower (0x04, bitflag x 162)
@@ -680,7 +694,9 @@ public partial class Rm2kParser : RefCounted
 			{ "terrains", terrains },
 			{ "attributes", attributes },
 			{ "troops", troops },
+			{ "common_events", commonEvents },
 			{ "animations", animations },
+			{ "battler_animation_objects", battlerAnimationObjects },
 			{ "chipsets", chipsets },
 			{ "states", states },
 			{ "classes", classes },
@@ -1395,8 +1411,12 @@ public partial class Rm2kParser : RefCounted
 							return Failure($"Invalid event page condition: {conditionFieldsResult.Error!.Message}",
 								(int)((Godot.Collections.Dictionary)conditionChunk)["payload_offset"]);
 						}
+						// **The fields come back as an array of chunks, and a cast of that array to a
+						// dictionary yields an EMPTY dictionary instead of failing -- which made every
+						// page condition read as "none", so every conditional page counted as
+						// unconditional.** Index them by chunk id first.
 						var conditionResult = Rm2kEventPageConditionDecoder.Decode(
-							(Godot.Collections.Dictionary)conditionFieldsResult.Data["fields"]);
+							ChunksById((Godot.Collections.Array<Godot.Collections.Dictionary>)conditionFieldsResult.Data["fields"]));
 						if (!conditionResult.Success) return conditionResult;
 						conditionData = conditionResult.Data;
 					}

@@ -69,11 +69,23 @@ public partial class TestRtpPruefer : TestBase
     /// not an engine id in the table</strong>.
     /// </para>
     /// </remarks>
+    public void Test_StandardAusDerGameIniIstDieXpRtp()
+    {
+        // XP writes RTP1=Standard; the launcher maps it to the XP table entry.
+        var e = RtpPruefer.Pruefe("Standard");
+        AssertTrue(e.NenntRtp, "Standard names a runtime");
+        AssertTrue(!e.Meldung.Contains("kein Archiv"), "Standard has an archive (XP)");
+        var vx = RtpPruefer.Pruefe("RPGVX");
+        AssertTrue(!vx.Meldung.Contains("kein Archiv"), "RPGVX has an archive");
+        var ace = RtpPruefer.Pruefe("RPGVXAce");
+        AssertTrue(!ace.Meldung.Contains("kein Archiv"), "RPGVXAce has an archive");
+    }
+
     public void Test_EinNameOhneArchivWirdGemeldet()
     {
         // **Und `Standard` kommt aus MicroQuest's `Game.ini`.**
-        var e = RtpPruefer.Pruefe("Standard");
-        Console.WriteLine("Standard -> nennt=" + e.NenntRtp
+        var e = RtpPruefer.Pruefe("SomeThirdPartyPack");
+        Console.WriteLine("SomeThirdPartyPack -> nennt=" + e.NenntRtp
             + " fehlt=" + e.Fehlt);
         Console.WriteLine("Meldung: " + e.Meldung);
 

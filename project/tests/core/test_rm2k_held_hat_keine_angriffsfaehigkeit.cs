@@ -24,6 +24,7 @@ namespace UniversalRPG.Tests.Core;
 /// missing.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kHeldHatKeineAngriffsfaehigkeit : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

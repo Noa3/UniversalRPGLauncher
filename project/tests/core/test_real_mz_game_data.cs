@@ -37,6 +37,7 @@ namespace UniversalRPG.Tests.Core;
 /// down, and not a number to round.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestRealMzGameData : TestBase
 {
     private const string SpielWurzel =

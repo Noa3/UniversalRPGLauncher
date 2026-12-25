@@ -24,6 +24,7 @@ namespace UniversalRPG.Tests.Core;
 /// resolves a real map at all.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kEchteKarteBegehbar : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";

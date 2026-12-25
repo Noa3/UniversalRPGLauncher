@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "游戏库为空"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "请在上方选择游戏文件夹。扫描完成后，游戏将显示在这里。"
+msgstr "欢迎！添加游戏的方法：1. 点击“选择文件夹”，选取存放 RPG Maker 游戏的文件夹；或 2. 点击“导入 ZIP…”，从 ZIP 文件添加游戏。检测到的游戏会显示在这里，选中一个后点击开始。"
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "没有匹配的游戏"
@@ -266,3 +266,151 @@ msgstr "自动检测 — 不明确时选择引擎"
 
 msgid "ENGINE_CHOICE_TOOLTIP"
 msgstr "明确选择已检测到的引擎。这不会启用不支持的运行时。"
+
+msgid "ACTION_IMPORT_ZIP"
+msgstr "导入 ZIP…"
+
+msgid "DIALOG_IMPORT_ZIP"
+msgstr "从 ZIP 压缩包导入游戏"
+
+msgid "STATUS_IMPORT_OK"
+msgstr "已导入：{title}"
+
+msgid "ERROR_IMPORT"
+msgstr "导入失败：{reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "文字大小"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "高对比度"
+
+msgid "PREF_GAMEPAD"
+msgstr "屏幕手柄"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "自动（触摸屏）"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "始终显示"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "从不显示"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "手柄大小"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "左手布局"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ 加入收藏"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ 取消收藏"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "尚未游玩"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "游玩时间：{time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "音量"
+
+msgid "PREF_CONTROLS"
+msgstr "键盘操作"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "更改按键…"
+
+msgid "CONTROLS_HINT"
+msgstr "选择一个操作，然后按下新的按键。按 Esc 取消。"
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "请为“{action}”按下一个键…（Esc 取消）"
+
+msgid "CONTROLS_WAITING"
+msgstr "请按键…"
+
+msgid "CONTROLS_RESET"
+msgstr "恢复默认"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} 已用于“{action}”，请选择其他按键。"
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "此处不能使用 {key}，请选择其他按键。"
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "上"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "下"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "左"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "右"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "确认"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "取消"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "菜单"
+
+msgid "SAVES_BUTTON"
+msgstr "存档…"
+
+msgid "SAVES_TITLE"
+msgstr "存档：{game}"
+
+msgid "SAVES_ROW"
+msgstr "存档位 {slot}：{title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "还没有存档。在游戏中保存后会显示在这里。"
+
+msgid "SAVES_EXPORT"
+msgstr "导出存档…"
+
+msgid "SAVES_IMPORT"
+msgstr "导入存档…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "导入时覆盖已有存档位"
+
+msgid "SAVES_EXPORTED"
+msgstr "存档已导出。"
+
+msgid "SAVES_IMPORTED"
+msgstr "已导入 {count} 个存档位。"
+
+
+msgid "RTP_STILL_MISSING"
+msgstr "Started without the runtime package: missing pictures, maps or sounds are expected. Use Start game again and choose Download and unpack to fetch it."
+
+msgid "RTP_DIALOG_IMPORT"
+msgstr "Import RTP folder or ZIP..."
+
+msgid "RTP_DIALOG_BODY_IMPORT"
+msgstr "{game} was made with {engine} and needs the {rtp} runtime. This one cannot be downloaded from here. If you have it (installed on a PC, or unpacked from its installer), choose its folder or a ZIP of it with Import; the launcher only copies it. Without it, maps may stay black or the game may stop with a missing-file message."
+
+msgid "RTP_IMPORT_PICK"
+msgstr "Choose the RTP folder or ZIP"
+
+msgid "RTP_IMPORT_OK"
+msgstr "RTP imported."
+
+msgid "RTP_IMPORT_NORTP"
+msgstr "No RTP found there. Choose the folder that holds the RTP folders (CharSet and ChipSet, or Graphics and Audio), or a ZIP of it."
+
+msgid "RTP_IMPORT_NOTZIP"
+msgstr "That file is not a ZIP. Choose a folder, or a ZIP of the RTP folder."
+
+msgid "RTP_IMPORT_FAILED"
+msgstr "The RTP could not be imported."

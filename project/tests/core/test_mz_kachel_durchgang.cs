@@ -32,6 +32,7 @@ namespace UniversalRPG.Tests.Core;
 /// every game measured, and one integer per tile id.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win", "E:/RPGMakerGames/LegalTruck_v1.1/www")]
 public partial class TestMzKachelDurchgang : TestBase
 {
     private const string MzSpiel = "E:/RPGMakerGames/CamelliaCoronation-Win";

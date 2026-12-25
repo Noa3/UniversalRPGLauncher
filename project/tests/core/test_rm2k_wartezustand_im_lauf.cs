@@ -33,6 +33,7 @@ namespace UniversalRPG.Tests.Core;
 /// <strong>and Dragon Destiny has 15262 of those.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kWartezustandImLauf : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";
@@ -179,7 +180,7 @@ public partial class TestRm2kWartezustandImLauf : TestBase
         //  wichtig:**  die  erste  Messung  fand  einen  Fehler,
         //  und  die  zweite  baut  seine  Behebung.
         var quelle = File.ReadAllText(
-            "E:/URPG/project/src/plugins/Rm2kEngineRuntime.cs");
+            ProjectDir + "src/plugins/Rm2kEngineRuntime.cs");
         var beantwortet = new[]
         {
             GameSimulationState.WaitReason.MessageOpen,

@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "Deine Bibliothek ist leer"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "Wähle oben deinen Spieleordner. Nach dem Scan erscheinen deine Spiele hier."
+msgstr "Willkommen! So kommen Spiele hinzu: 1. „Ordner wählen“ drücken und den Ordner mit Ihren RPG-Maker-Spielen auswählen, oder 2. „ZIP importieren…“ drücken und ein Spiel aus einer ZIP-Datei hinzufügen. Erkannte Spiele erscheinen hier, dann eines auswählen und Starten drücken."
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "Keine passenden Spiele gefunden"
@@ -250,7 +250,7 @@ msgid "RTP_DIALOG_TITLE"
 msgstr "Dieses Spiel braucht ein Laufzeitpaket"
 
 msgid "RTP_DIALOG_BODY"
-msgstr "{game} wurde mit {engine} erstellt und braucht die Laufzeit {rtp}. Sie ist {size} gross und kommt von der offiziellen RPG-Maker-Seite."
+msgstr "{game} wurde mit {engine} erstellt und braucht die Laufzeit {rtp}. Sie ist {size} gross und kommt von der offiziellen RPG-Maker-Seite. Ohne sie bleiben Karten eventuell schwarz, oder das Spiel bricht mit einer Meldung über fehlende Dateien ab."
 
 msgid "RTP_DIALOG_DOWNLOAD"
 msgstr "Herunterladen und entpacken"
@@ -345,3 +345,151 @@ msgstr "Zuletzt gespielt"
 
 msgid "TERM_CONTINUE"
 msgstr "Fortsetzen"
+
+msgid "ACTION_IMPORT_ZIP"
+msgstr "ZIP importieren…"
+
+msgid "DIALOG_IMPORT_ZIP"
+msgstr "Spiel aus ZIP-Archiv importieren"
+
+msgid "STATUS_IMPORT_OK"
+msgstr "Importiert: {title}"
+
+msgid "ERROR_IMPORT"
+msgstr "Import fehlgeschlagen: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "Textgröße"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "Hoher Kontrast"
+
+msgid "PREF_GAMEPAD"
+msgstr "Bildschirm-Gamepad"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "Automatisch (Touchscreens)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "Immer anzeigen"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "Nie anzeigen"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "Gamepad-Größe"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "Linkshänder-Layout"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ Zu Favoriten"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ Aus Favoriten entfernen"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "Noch nicht gespielt"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "Spielzeit: {time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "Lautstärke"
+
+msgid "PREF_CONTROLS"
+msgstr "Tastatursteuerung"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "Tasten ändern…"
+
+msgid "CONTROLS_HINT"
+msgstr "Aktion wählen, dann die neue Taste drücken. Escape bricht ab."
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "Taste für „{action}“ drücken… (Escape bricht ab)"
+
+msgid "CONTROLS_WAITING"
+msgstr "Taste drücken…"
+
+msgid "CONTROLS_RESET"
+msgstr "Auf Standard zurücksetzen"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} ist schon für „{action}“ belegt. Bitte eine andere Taste wählen."
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key} kann hier nicht verwendet werden. Bitte eine andere Taste wählen."
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "Hoch"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "Runter"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "Links"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "Rechts"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "Bestätigen"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "Abbrechen"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "Menü"
+
+msgid "SAVES_BUTTON"
+msgstr "Spielstände…"
+
+msgid "SAVES_TITLE"
+msgstr "Spielstände: {game}"
+
+msgid "SAVES_ROW"
+msgstr "Platz {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "Noch keine Spielstände. Im Spiel gespeicherte Stände erscheinen hier."
+
+msgid "SAVES_EXPORT"
+msgstr "Spielstände exportieren…"
+
+msgid "SAVES_IMPORT"
+msgstr "Spielstände importieren…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "Beim Import vorhandene Plätze überschreiben"
+
+msgid "SAVES_EXPORTED"
+msgstr "Spielstände exportiert."
+
+msgid "SAVES_IMPORTED"
+msgstr "{count} Spielstand-Platz/Plätze importiert."
+
+
+msgid "RTP_STILL_MISSING"
+msgstr "Ohne Laufzeitpaket gestartet: fehlende Bilder, Karten oder Töne sind zu erwarten. Mit erneutem Start des Spiels können Sie \"RTP-Ordner oder ZIP importieren\" wählen (oder \"Herunterladen und entpacken\", wo angeboten)."
+
+msgid "RTP_DIALOG_IMPORT"
+msgstr "RTP-Ordner oder ZIP importieren..."
+
+msgid "RTP_DIALOG_BODY_IMPORT"
+msgstr "{game} wurde mit {engine} erstellt und braucht die Laufzeit {rtp}. Diese lässt sich von hier nicht herunterladen. Wenn Sie sie haben (auf einem PC installiert oder aus dem Installer entpackt), wählen Sie unter Import ihren Ordner oder eine ZIP davon; der Launcher kopiert sie nur. Ohne sie bleiben Karten eventuell schwarz, oder das Spiel bricht mit einer Meldung über fehlende Dateien ab."
+
+msgid "RTP_IMPORT_PICK"
+msgstr "RTP-Ordner oder ZIP wählen"
+
+msgid "RTP_IMPORT_OK"
+msgstr "RTP importiert."
+
+msgid "RTP_IMPORT_NORTP"
+msgstr "Dort wurde keine RTP gefunden. Wählen Sie den Ordner, der die RTP-Ordner enthält (CharSet und ChipSet, oder Graphics und Audio), oder eine ZIP davon."
+
+msgid "RTP_IMPORT_NOTZIP"
+msgstr "Diese Datei ist keine ZIP. Wählen Sie einen Ordner oder eine ZIP des RTP-Ordners."
+
+msgid "RTP_IMPORT_FAILED"
+msgstr "Die RTP konnte nicht importiert werden."

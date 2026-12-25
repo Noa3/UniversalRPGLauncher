@@ -22,6 +22,7 @@ window/size/window_width_override=1100
 window/size/window_height_override=700
 window/size/resizable=true
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 window/handheld/orientation=1
 
 [rendering]
@@ -29,6 +30,7 @@ window/handheld/orientation=1
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
+textures/vram_compression/import_etc2_astc=true
 
 [dotnet]
 
@@ -38,3 +40,10 @@ project/assembly_name="UniversalRPG"
 
 locale/fallback="en"
 locale/translations=PackedStringArray("res://locale/en.po", "res://locale/de.po", "res://locale/es.po", "res://locale/fr.po", "res://locale/ja.po", "res://locale/ko.po", "res://locale/zh_CN.po")
+
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/enable_file_logging.pc=true
+file_logging/enable_file_logging.mobile=true
+file_logging/max_log_files=5

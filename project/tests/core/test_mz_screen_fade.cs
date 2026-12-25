@@ -16,6 +16,7 @@ namespace UniversalRPG.Tests.Core;
 /// it.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/RPGMakerGames/Fatal Fantasy Update/Fatal Fantasy/www/js/")]
 public partial class TestMzScreenFade : TestBase
 {
     private const string Quelle =

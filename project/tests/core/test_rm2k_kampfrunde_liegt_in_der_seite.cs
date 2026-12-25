@@ -58,7 +58,7 @@ public partial class TestRm2kKampfrundeLiegtInDerSeite : TestBase
     public void Test_UndTroopPageFehltImRepository()
     {
         var quelle = File.ReadAllText(
-            "E:/URPG/project/src/rm2k/parser/rm2k_parser.cs");
+            ProjectDir + "src/rm2k/parser/rm2k_parser.cs");
         Console.WriteLine("TroopPage im Parser: "
             + quelle.Contains("TroopPage"));
         Console.WriteLine("Feld 0x0B gelesen: "

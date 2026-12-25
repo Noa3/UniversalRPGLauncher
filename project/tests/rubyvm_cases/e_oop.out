@@ -1,0 +1,117 @@
+Al(30)
+Bo(20)@MIT
+true
+Bo(20)@MIT
+["Bo(20)@MIT", "Al(30)"]
+2
+Hi Al
+Bo
+42
+true
+true
+false
+[Student, Person, Comparable, Greet]
+Person
+[:<=>, :==, :age]
+false
+false
+"human"
+[#<P Al>, #<P Bo>]
+private method `hidden' called for an instance of Person
+protected method `secret' called for an instance of Person
+undefined method `nope' for an instance of Person
+undefined local variable or method `nope_var' for main
+NameError
+wrong number of arguments (given 0, expected 2)
+1
+"Al"
+30
+"Hi Al"
+false
+"Al"
+true
+false
+true
+extra
+8
+"HI!"
+2
+"la"
+[:sing]
+:a
+"mm:x_foo:[1]"
+true
+"NoMethod"
+true
+true
+[1, 2, 3]
+[4, 2, 3]
+true
+1
+3
+[3, 1]
+[3, 1, 2]
+[3, 1]
+6
+[3, 2, 1]
+[[3, 1], [2]]
+[[3, 3], [1, 1], [2, 2]]
+3
+[3, 1, 2]
+1
+6
+[[3, 0], [1, 1], [2, 2]]
+[6, 2, 4]
+4
+6.28
+:mf
+2
+(4,6)
+(-4,-6)
+6
+insp ok
+3
+[1, 2]
+true
+1
+#<struct S3 a=5, b=2>
+5
+2
+#<struct P2 x=1, y=2>
+nil
+"method"
+"constant"
+nil
+"local-variable"
+"method"
+nil
+nil
+[:<, :<=, :==]
+true
+Person
+Class
+"Person"
+Module
+Person
+1
+true
+true
+true
+true
+true
+true
+true
+Class
+true
+true
+Integer
+Float
+NilClass
+TrueClass
+Symbol
+Range
+Array
+Hash
+String
+3
+0

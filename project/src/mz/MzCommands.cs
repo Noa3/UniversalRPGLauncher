@@ -297,6 +297,7 @@ public static class MzCommands
         MzInterpreter pInterpreter, MzCommandEntry pCommand,
         List<MzAction> pActions, MzBranchFacts pFacts, MzRandom pRandom)
     {
+        _runningEventId = pInterpreter.EventId;
         switch (pCommand.Code)
         {
             case MzCommandTable.ShowPicture:
@@ -559,6 +560,33 @@ public static class MzCommands
                     // `LastChoice` was set).
                     pFacts.StartChoice(
                         wahl, wahl.CancelType != MzChoice.NoCancel);
+
+                    // The branches (402 lines) of the choice this 101 took, so
+                    // the answer can jump into one: a standalone 102 does the
+                    // same in MzControlFlow.
+                    var zweige = new Dictionary<int, int>();
+                    var wahlBefehl = pInterpreter.Commands[genommen];
+                    for (var ende = genommen + 1;
+                        ende < pInterpreter.Commands.Count; ende++)
+                    {
+                        var zeile = pInterpreter.Commands[ende];
+                        if (zeile.Indent > wahlBefehl.Indent)
+                        {
+                            continue;
+                        }
+                        if (zeile.Code != MzCommandTable.ChoicesOption
+                            || zeile.Parameters.Count < 1)
+                        {
+                            break;
+                        }
+                        zweige[At(zeile, 0)] = ende;
+                    }
+                    if (zweige.Count > 0)
+                    {
+                        pInterpreter.SetChoice(wahl, zweige);
+                        pInterpreter.WaitFor(MzWaitMode.Choice);
+                        return true;
+                    }
                 }
                 else if (block.Follower is 103 or 104
                     && genommen < pInterpreter.Commands.Count)
@@ -2065,7 +2093,7 @@ public static class MzCommands
                     _ => (int)MzBattleResult.Lose,
                 };
 
-                if (!pFacts.InBattle)
+                if (pFacts.Kampf.Ausgang == null)
                 {
                     pFacts.Notices.Add(
                         $"{pCommand.Code} was asked for outside a battle, "
@@ -3863,6 +3891,8 @@ case MzCommandTable.ChangeExp:
                         At(pCommand, 1),
                         Flag(pCommand, 2),
                         Flag(pCommand, 3))));
+                // Scene_Battle is pushed: the page waits until the battle is over.
+                pInterpreter.WaitFor(MzWaitMode.Battle);
                 return true;
             }
 
@@ -3888,34 +3918,36 @@ case MzCommandTable.ChangeExp:
                 // erste Parameter 1 ist** -- **so wie bei `201`, und der
                 // Unterschied wird unten gesagt, statt ihn zu raten.**
                 var ziel = At(pCommand, 0);
-                if (ziel == 0)
+                if (ziel == 0) ziel = pInterpreter.EventId;
+
+                var zielId = ziel;
+                var ortArt = At(pCommand, 1);
+                int spalteNeu, zeileNeu;
+                if (ortArt == 0) { spalteNeu = At(pCommand, 2); zeileNeu = At(pCommand, 3); }
+                else if (ortArt == 1)
                 {
-                    pFacts.Notices.Add(
-                        "event 0 is not an event, and the engine's own "
-                        + "0 means \"this event\"");
+                    spalteNeu = pFacts.Variable(At(pCommand, 2)); zeileNeu = pFacts.Variable(At(pCommand, 3));
+                }
+                else
+                {
+                    pFacts.Notices.Add($"event location of event {zielId} keeps its place: the setting {ortArt} is one this reader cannot answer");
+                    pActions.Add(new MzAction(pCommand, $"event {zielId} keeps its place: the setting {ortArt} is one this reader cannot answer"));
                     return true;
                 }
-
-                if (ziel != pInterpreter.EventId
-                    || !pFacts.Characters.TryGetValue(ziel, out var figur)
-                    || figur == null)
+                var richtungNeu = At(pCommand, 4);
+                if (pFacts.Characters.TryGetValue(zielId, out var figur) && figur != null)
                 {
-                    pFacts.Notices.Add(
-                        $"event location asked for event {ziel}, and this "
-                        + "map has no such event");
+                    pActions.Add(new MzAction(pCommand, figur.SetLocation(spalteNeu, zeileNeu, richtungNeu)));
+                    pFacts.Rollen.EventSpots[zielId] = (spalteNeu, zeileNeu);
                     return true;
                 }
-
-                var ort = At(pCommand, 1);
-                var spalte = At(pCommand, 2);
-                var zeile = At(pCommand, 3);
-                var richtung = At(pCommand, 4);
-                pActions.Add(new MzAction(pCommand,
-                    ort == 0
-                        ? figur.SetLocation(spalte, zeile, richtung)
-                        : $"event {ziel} keeps its place, and the location "
-                            + $"setting {ort} is one this reader cannot "
-                            + "answer"));
+                if (pFacts.Rollen.EventSpots.ContainsKey(zielId))
+                {
+                    pFacts.Rollen.EventSpots[zielId] = (spalteNeu, zeileNeu);
+                    pActions.Add(new MzAction(pCommand, $"event {zielId} (not shown) is placed at {spalteNeu},{zeileNeu}"));
+                    return true;
+                }
+                pFacts.Notices.Add($"event location asked for event {zielId}, and this map has no such event");
                 return true;
                 }
 
@@ -4069,6 +4101,19 @@ case MzCommandTable.ChangeExp:
 
             case MzCommandTable.ControlVariables:
             {
+                // A script that builds a list, e.g. [TouchInput.x,TouchInput.y], set with "=":
+                // the list is kept per variable and the plain variable holds its first element.
+                if ((MzOperand)At(pCommand, 3) == MzOperand.Script && At(pCommand, 2) == 0
+                    && MzScriptOperand.TryEvaluateList(
+                        pCommand.Parameters.Count > 4 ? pCommand.Parameters[4] : "", pFacts, out var liste))
+                {
+                    foreach (var listId in Range(At(pCommand, 0), At(pCommand, 1)))
+                    {
+                        pFacts.ArrayVariables[listId] = liste;
+                        pFacts.SetVariable(listId, liste.Length > 0 ? liste[0] : 0);
+                    }
+                    return true;
+                }
                 if (!TryOperand(pCommand, pFacts, out var value, out var missing))
                 {
                     pInterpreter.Stop(MzStep.Refused, missing);
@@ -4585,6 +4630,10 @@ static bool TryOperand(
 
             case MzOperand.GameData:
             {
+                if (At(pCommand, 4) == 5 && TryCharacterData(pCommand, pFacts, out pValue))
+                {
+                    return true;
+                }
                 // Nine kinds of thing the game can count, named by the engine.
                 // Each needs a database this reader has not opened, so each is
                 // refused by name rather than answered with a zero that would
@@ -4610,15 +4659,44 @@ static bool TryOperand(
 
             case MzOperand.Script:
                 // The engine writes `value = eval(params[4])`. This repository
-                // does not evaluate a game's JavaScript and the one thing it may
-                // not do is answer as though it had.
-                pMissing = "the author's own script, which is not run here";
-                return false;
+                // does not run a game's JavaScript: the few expressions that only read
+                // the game's own state are evaluated by MzScriptOperand, anything else
+                // is refused rather than answered as though it had been run.
+                return MzScriptOperand.TryEvaluate(
+                    pCommand.Parameters.Count > 4 ? pCommand.Parameters[4] : "",
+                    pFacts, out pValue, out pMissing);
 
             default:
                 pMissing = $"an operand this reader has no name for"
                     + $" ({At(pCommand, 3)})";
                 return false;
+        }
+    }
+
+    [ThreadStatic] private static int _runningEventId;
+
+    /// <summary>Game Data "Character" operand: map x/y, direction, screen x/y of the player (-1), this event (0) or an event.</summary>
+    private static bool TryCharacterData(MzCommandEntry pCommand, MzBranchFacts pFacts, out int pValue)
+    {
+        pValue = 0;
+        var id = At(pCommand, 5);
+        int x, y, dir;
+        if (id < 0) { x = pFacts.Player.X; y = pFacts.Player.Y; dir = pFacts.Player.Figur?.Direction ?? 2; }
+        else
+        {
+            var key = id == 0 ? _runningEventId : id;
+            if (pFacts.Characters.TryGetValue(key, out var c)) { x = c.X; y = c.Y; dir = c.Direction; }
+            else if (pFacts.Rollen.EventSpots.TryGetValue(key, out var spot)) { x = spot.X; y = spot.Y; dir = 2; }
+            else return false;
+        }
+        switch (At(pCommand, 6))
+        {
+            case 0: pValue = x; return true;
+            case 1: pValue = y; return true;
+            case 2: pValue = dir; return true;
+            case 3: pValue = (int)System.Math.Floor((x - pFacts.Rollen.DisplayX(pFacts.Player.X)) * 48 + 24); return true;
+            case 4: pValue = (int)System.Math.Floor((y - pFacts.Rollen.DisplayY(pFacts.Player.Y)) * 48 + 48); return true;
+            default: return false;
         }
     }
 

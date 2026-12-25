@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "ライブラリは空です"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "上のボタンでゲームフォルダーを選んでください。スキャン後にゲームが表示されます。"
+msgstr "ようこそ！ゲームの追加方法: 1.「フォルダを選択」を押して RPG Maker のゲームがあるフォルダを選ぶ、または 2.「ZIP をインポート…」を押して ZIP ファイルからゲームを追加します。検出されたゲームがここに表示されるので、選んで開始を押してください。"
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "一致するゲームがありません"
@@ -266,3 +266,151 @@ msgstr "自動検出 — 不明な場合はエンジンを選択"
 
 msgid "ENGINE_CHOICE_TOOLTIP"
 msgstr "検出されたエンジンを明示的に選択します。未対応のランタイムは有効になりません。"
+
+msgid "ACTION_IMPORT_ZIP"
+msgstr "ZIPをインポート…"
+
+msgid "DIALOG_IMPORT_ZIP"
+msgstr "ZIPアーカイブからゲームをインポート"
+
+msgid "STATUS_IMPORT_OK"
+msgstr "インポートしました: {title}"
+
+msgid "ERROR_IMPORT"
+msgstr "インポートに失敗しました: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "文字サイズ"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "ハイコントラスト"
+
+msgid "PREF_GAMEPAD"
+msgstr "画面上のゲームパッド"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "自動（タッチ画面）"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "常に表示"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "表示しない"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "ゲームパッドの大きさ"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "左利き用レイアウト"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ お気に入りに追加"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ お気に入りから外す"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "未プレイ"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "プレイ時間: {time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "音量"
+
+msgid "PREF_CONTROLS"
+msgstr "キーボード操作"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "キーを変更…"
+
+msgid "CONTROLS_HINT"
+msgstr "操作を選び、新しいキーを押してください。Esc で中止します。"
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "「{action}」のキーを押してください…（Esc で中止）"
+
+msgid "CONTROLS_WAITING"
+msgstr "キーを押してください…"
+
+msgid "CONTROLS_RESET"
+msgstr "初期設定に戻す"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} は「{action}」に使われています。別のキーを選んでください。"
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key} はここでは使えません。別のキーを選んでください。"
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "上"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "下"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "左"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "右"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "決定"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "キャンセル"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "メニュー"
+
+msgid "SAVES_BUTTON"
+msgstr "セーブデータ…"
+
+msgid "SAVES_TITLE"
+msgstr "セーブデータ: {game}"
+
+msgid "SAVES_ROW"
+msgstr "スロット {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "セーブデータはまだありません。ゲーム内で保存するとここに表示されます。"
+
+msgid "SAVES_EXPORT"
+msgstr "セーブデータを書き出す…"
+
+msgid "SAVES_IMPORT"
+msgstr "セーブデータを読み込む…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "読み込み時に既存のスロットを上書きする"
+
+msgid "SAVES_EXPORTED"
+msgstr "セーブデータを書き出しました。"
+
+msgid "SAVES_IMPORTED"
+msgstr "{count} 個のスロットを読み込みました。"
+
+
+msgid "RTP_STILL_MISSING"
+msgstr "Started without the runtime package: missing pictures, maps or sounds are expected. Use Start game again and choose Download and unpack to fetch it."
+
+msgid "RTP_DIALOG_IMPORT"
+msgstr "Import RTP folder or ZIP..."
+
+msgid "RTP_DIALOG_BODY_IMPORT"
+msgstr "{game} was made with {engine} and needs the {rtp} runtime. This one cannot be downloaded from here. If you have it (installed on a PC, or unpacked from its installer), choose its folder or a ZIP of it with Import; the launcher only copies it. Without it, maps may stay black or the game may stop with a missing-file message."
+
+msgid "RTP_IMPORT_PICK"
+msgstr "Choose the RTP folder or ZIP"
+
+msgid "RTP_IMPORT_OK"
+msgstr "RTP imported."
+
+msgid "RTP_IMPORT_NORTP"
+msgstr "No RTP found there. Choose the folder that holds the RTP folders (CharSet and ChipSet, or Graphics and Audio), or a ZIP of it."
+
+msgid "RTP_IMPORT_NOTZIP"
+msgstr "That file is not a ZIP. Choose a folder, or a ZIP of the RTP folder."
+
+msgid "RTP_IMPORT_FAILED"
+msgstr "The RTP could not be imported."

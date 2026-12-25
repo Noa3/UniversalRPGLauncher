@@ -8,6 +8,8 @@ using UniversalRPG.Tests.Framework;
 
 namespace UniversalRPG.Tests.Core;
 
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
+
 public partial class TestMzTitleCommandIdentity : TestBase
 {
     private const string Project = "E:/RPGMakerGames/CamelliaCoronation-Win";

@@ -32,6 +32,7 @@ namespace UniversalRPG.Tests.Core;
 /// measurement.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny")]
 public partial class TestRm2kBefehlsmessung : TestBase
 {
     private const string Spiel = "E:/RPGMakerGames/Dragon Destiny";
@@ -144,7 +145,7 @@ public partial class TestRm2kBefehlsmessung : TestBase
     /// </remarks>
     private static Dictionary<int, string> LeseNummern()
     {
-        var pfad = "E:/URPG/project/src/rm2k/interpreter/"
+        var pfad = ProjectDir + "src/rm2k/interpreter/"
             + "EventInterpreter.cs";
         var quelle = File.ReadAllText(pfad);
         var raus = new Dictionary<int, string>();
@@ -223,7 +224,7 @@ public partial class TestRm2kBefehlsmessung : TestBase
         //  benannt  und  nicht  geschaetzt  ist.**
         var namen = LeseNummern();
         var quelle = File.ReadAllText(
-            "E:/URPG/project/src/rm2k/interpreter/EventInterpreter.cs");
+            ProjectDir + "src/rm2k/interpreter/EventInterpreter.cs");
         var imSwitch = new HashSet<string>(
             Regex.Matches(quelle, @"case\s+(\w+)\s*:")
                 .Select(m => m.Groups[1].Value), StringComparer.Ordinal);

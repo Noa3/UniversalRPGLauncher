@@ -61,13 +61,16 @@ public static class Rm2kFertigkeitKosten
     public static int Kosten(
         Godot.Collections.Dictionary pSkill, int pMaxSp)
     {
-        if (pSkill == null
-            || !pSkill.TryGetValue("sp_type", out var rohTyp))
+        if (pSkill == null)
         {
             return 0;
         }
 
-        if (rohTyp.AsInt32() == SpTypProzent)
+        // LCF omits a field that holds its default, and the default of
+        // sp_type is "fixed" -- so a missing sp_type is not "free".
+        var typ = pSkill.TryGetValue("sp_type", out var rohTyp)
+            ? rohTyp.AsInt32() : SpTypFest;
+        if (typ == SpTypProzent)
         {
             var prozent = pSkill.TryGetValue("sp_percent",
                 out var rohProzent) ? rohProzent.AsInt32() : 0;

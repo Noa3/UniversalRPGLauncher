@@ -34,6 +34,7 @@ namespace UniversalRPG.Tests.Core;
 /// plugin writes <c>if( index &gt; 0 )</c>.</item>
 /// </list>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www/data")]
 public partial class TestMzNumberArray : TestBase
 {
     private const string Wurzel = "D:/Itch/sister/www/data";

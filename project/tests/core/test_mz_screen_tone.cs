@@ -32,6 +32,7 @@ namespace UniversalRPG.Tests.Core;
 /// lightness by <c>tone[3]</c>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzScreenTone : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

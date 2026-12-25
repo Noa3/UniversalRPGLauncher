@@ -44,7 +44,7 @@ msgid "LAUNCHER_EMPTY_TITLE"
 msgstr "Tu biblioteca está vacía"
 
 msgid "LAUNCHER_EMPTY_BODY"
-msgstr "Elige tu carpeta de juegos arriba. Los juegos aparecerán aquí tras el análisis."
+msgstr "¡Bienvenido! Para añadir juegos: 1. Pulsa «Elegir carpeta» y selecciona la carpeta con tus juegos de RPG Maker, o 2. pulsa «Importar ZIP…» para añadir un juego desde un archivo ZIP. Los juegos detectados aparecen aquí; elige uno y pulsa Iniciar."
 
 msgid "LAUNCHER_NO_MATCHES"
 msgstr "No hay juegos que coincidan"
@@ -267,3 +267,151 @@ msgstr "Detección automática — elegir motor si es ambiguo"
 
 msgid "ENGINE_CHOICE_TOOLTIP"
 msgstr "Elegir explícitamente un motor detectado. No habilita entornos no compatibles."
+
+msgid "ACTION_IMPORT_ZIP"
+msgstr "Importar ZIP…"
+
+msgid "DIALOG_IMPORT_ZIP"
+msgstr "Importar un juego desde un archivo ZIP"
+
+msgid "STATUS_IMPORT_OK"
+msgstr "Importado: {title}"
+
+msgid "ERROR_IMPORT"
+msgstr "Error al importar: {reason}"
+
+msgid "PREF_TEXT_SIZE"
+msgstr "Tamaño del texto"
+
+msgid "PREF_HIGH_CONTRAST"
+msgstr "Alto contraste"
+
+msgid "PREF_GAMEPAD"
+msgstr "Mando en pantalla"
+
+msgid "PREF_GAMEPAD_AUTO"
+msgstr "Automático (pantallas táctiles)"
+
+msgid "PREF_GAMEPAD_ALWAYS"
+msgstr "Mostrar siempre"
+
+msgid "PREF_GAMEPAD_NEVER"
+msgstr "No mostrar nunca"
+
+msgid "PREF_GAMEPAD_SIZE"
+msgstr "Tamaño del mando"
+
+msgid "PREF_GAMEPAD_LEFT_HANDED"
+msgstr "Diseño para zurdos"
+
+msgid "ACTION_FAVORITE"
+msgstr "☆ Añadir a favoritos"
+
+msgid "ACTION_UNFAVORITE"
+msgstr "★ Quitar de favoritos"
+
+msgid "DETAIL_NEVER_PLAYED"
+msgstr "Aún sin jugar"
+
+msgid "DETAIL_PLAY_TIME"
+msgstr "Tiempo de juego: {time}"
+
+msgid "OPTIONS_VOLUME"
+msgstr "Volumen"
+
+msgid "PREF_CONTROLS"
+msgstr "Controles de teclado"
+
+msgid "PREF_CONTROLS_OPEN"
+msgstr "Cambiar teclas…"
+
+msgid "CONTROLS_HINT"
+msgstr "Elige una acción y pulsa la nueva tecla. Escape cancela."
+
+msgid "CONTROLS_PRESS_KEY"
+msgstr "Pulsa una tecla para «{action}»… (Escape cancela)"
+
+msgid "CONTROLS_WAITING"
+msgstr "Pulsa una tecla…"
+
+msgid "CONTROLS_RESET"
+msgstr "Restablecer valores"
+
+msgid "CONTROLS_IN_USE"
+msgstr "{key} ya se usa para «{action}». Elige otra tecla."
+
+msgid "CONTROLS_NOT_ALLOWED"
+msgstr "{key} no se puede usar aquí. Elige otra tecla."
+
+msgid "CONTROLS_ACTION_MOVEUP"
+msgstr "Arriba"
+
+msgid "CONTROLS_ACTION_MOVEDOWN"
+msgstr "Abajo"
+
+msgid "CONTROLS_ACTION_MOVELEFT"
+msgstr "Izquierda"
+
+msgid "CONTROLS_ACTION_MOVERIGHT"
+msgstr "Derecha"
+
+msgid "CONTROLS_ACTION_CONFIRM"
+msgstr "Confirmar"
+
+msgid "CONTROLS_ACTION_CANCEL"
+msgstr "Cancelar"
+
+msgid "CONTROLS_ACTION_MENU"
+msgstr "Menú"
+
+msgid "SAVES_BUTTON"
+msgstr "Partidas…"
+
+msgid "SAVES_TITLE"
+msgstr "Partidas: {game}"
+
+msgid "SAVES_ROW"
+msgstr "Ranura {slot}: {title} · {time} · {play}"
+
+msgid "SAVES_NONE"
+msgstr "Aún no hay partidas. Las guardadas en el juego aparecen aquí."
+
+msgid "SAVES_EXPORT"
+msgstr "Exportar partidas…"
+
+msgid "SAVES_IMPORT"
+msgstr "Importar partidas…"
+
+msgid "SAVES_OVERWRITE"
+msgstr "Sobrescribir ranuras existentes al importar"
+
+msgid "SAVES_EXPORTED"
+msgstr "Partidas exportadas."
+
+msgid "SAVES_IMPORTED"
+msgstr "Se importaron {count} ranura(s)."
+
+
+msgid "RTP_STILL_MISSING"
+msgstr "Started without the runtime package: missing pictures, maps or sounds are expected. Use Start game again and choose Download and unpack to fetch it."
+
+msgid "RTP_DIALOG_IMPORT"
+msgstr "Import RTP folder or ZIP..."
+
+msgid "RTP_DIALOG_BODY_IMPORT"
+msgstr "{game} was made with {engine} and needs the {rtp} runtime. This one cannot be downloaded from here. If you have it (installed on a PC, or unpacked from its installer), choose its folder or a ZIP of it with Import; the launcher only copies it. Without it, maps may stay black or the game may stop with a missing-file message."
+
+msgid "RTP_IMPORT_PICK"
+msgstr "Choose the RTP folder or ZIP"
+
+msgid "RTP_IMPORT_OK"
+msgstr "RTP imported."
+
+msgid "RTP_IMPORT_NORTP"
+msgstr "No RTP found there. Choose the folder that holds the RTP folders (CharSet and ChipSet, or Graphics and Audio), or a ZIP of it."
+
+msgid "RTP_IMPORT_NOTZIP"
+msgstr "That file is not a ZIP. Choose a folder, or a ZIP of the RTP folder."
+
+msgid "RTP_IMPORT_FAILED"
+msgstr "The RTP could not be imported."

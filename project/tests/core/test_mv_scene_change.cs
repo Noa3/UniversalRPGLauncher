@@ -44,6 +44,7 @@ namespace UniversalRPG.Tests.Core;
 /// no parameters at all.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www")]
 public partial class TestMvSceneChange : TestBase
 {
     private const string Projekt = "D:/Itch/sister/www";

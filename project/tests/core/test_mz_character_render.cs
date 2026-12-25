@@ -24,6 +24,7 @@ namespace UniversalRPG.Tests.Core;
 /// <c>2, 4, 6, 8</c>.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzCharacterRender : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

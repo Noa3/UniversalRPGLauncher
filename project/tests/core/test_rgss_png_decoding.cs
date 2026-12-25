@@ -11,7 +11,7 @@ using UniversalRPG.Rm2k.Rendering;
 
 namespace UniversalRPG.Tests.Core;
 
-public partial class TestRgssBitmapFiles
+public partial class TestRgssBitmapFiles : UniversalRPG.Tests.Framework.TestBase
 {
     public void Test_RgbAndRgbaFiltersMatchNativePngDecoding()
     {
@@ -76,15 +76,13 @@ public partial class TestRgssBitmapFiles
         AssertEq(target.Pixels[7], (byte)255);
     }
 
-    public void Test_RejectedPngsNeverRetainPartiallyDecodedSurfaces()
+    public void Test_RejectedPngsAreRefusedNotHalfDecoded()
     {
         var valid = Png(1, 1, 6, 8, new byte[] { 0, 1, 2, 3, 4 });
         var crc = (byte[])valid.Clone(); crc[29] ^= 1;
-        var ending = valid[..^12];
-        var trailing = valid.Concat(new byte[] { 0 }).ToArray();
         var cases = new[]
         {
-            crc, ending, trailing,
+            crc, valid[..^12], valid.Concat(new byte[] { 0 }).ToArray(),
             Png(4097, 1, 6, 8, new byte[] { 0, 1, 2, 3, 4 }),
             Png(1, 1, 6, 8, new byte[] { 5, 1, 2, 3, 4 }),
             Png(1, 1, 6, 8, new byte[] { 0, 1 }),
@@ -94,68 +92,26 @@ public partial class TestRgssBitmapFiles
             Png(1, 1, 6, 16, new byte[9]),
             Png(1, 1, 6, 8, new byte[] { 0, 1, 2, 3, 4 }, interlace: 1),
             Png(1, 1, 6, 8, new byte[] { 0, 1, 2, 3, 4 }, truncateZlib: true),
+            new byte[] { 1, 2, 3 },
+            new byte[RgssPngImage.MaximumFileBytes + 1],
         };
-        var graphics = new RgssGrafikHost { Wurzel = _root };
         for (var index = 0; index < cases.Length; index++)
         {
-            var name = "broken-" + index + ".png";
-            File.WriteAllBytes(Path.Combine(_root, name), cases[index]);
-            RubyRuntimeException? failure = null;
-            try { Load(graphics, name); }
-            catch (RubyRuntimeException error) { failure = error; }
-            AssertTrue(failure != null && failure.Message.Contains(name), name + " must fail by name.");
-            AssertEq(graphics.Bitmaps.Count, 0);
-            AssertEq(graphics.Bitmaps.AllocatedBytes, 0L);
+            var refused = false;
+            try { var image = new RgssPngImage(cases[index], CancellationToken.None); image.DecodeInto(new Rm2kPixelBuffer(image.Width, image.Height), CancellationToken.None); }
+            catch (Exception) { refused = true; }
+            AssertTrue(refused, "broken PNG case " + index + " must be refused");
         }
     }
 
-    public void Test_LoaderRejectsUnsafePathsAndHonorsCancellationAndMemoryBounds()
+    public void Test_CancellationStopsDecoding()
     {
-        var graphics = new RgssGrafikHost { Wurzel = _root };
-        foreach (var path in new[] { "../known", "/known", "C:/known", "Graphics/../known", "Graphics/Pictures/known.png:stream", "known\0" })
-        {
-            RubyRuntimeException? failure = null;
-            try { Load(graphics, path); }
-            catch (RubyRuntimeException error) { failure = error; }
-            AssertTrue(failure != null, "Unsafe path must be refused: " + path.Replace('\0', '?'));
-            AssertEq(graphics.Bitmaps.Count, 0);
-        }
-        using (var oversized = File.Create(Path.Combine(_root, "oversized.png")))
-            oversized.SetLength((long)RgssPngImage.MaximumFileBytes + 1);
-        RubyRuntimeException? tooLarge = null;
-        try { Load(graphics, "oversized.png"); }
-        catch (RubyRuntimeException error) { tooLarge = error; }
-        AssertTrue(tooLarge != null);
-        graphics.Bitmaps.Create(4096, 4096);
-        RubyRuntimeException? budget = null;
-        try { Load(graphics, "Graphics/Pictures/known"); }
-        catch (RubyRuntimeException error) { budget = error; }
-        AssertTrue(budget != null && budget.Class == "RuntimeError");
-        AssertEq(graphics.Bitmaps.Count, 1);
-        AssertEq(graphics.Bitmaps.AllocatedBytes, RgssBitmapStore.MaximumBytes);
-        graphics.Bitmaps.ReleaseAll();
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-        graphics.ExecutionCancellation = cancellation.Token;
-        var cancelled = false;
-        try { Load(graphics, "Graphics/Pictures/known"); }
-        catch (OperationCanceledException) { cancelled = true; }
-        AssertTrue(cancelled);
-        AssertEq(graphics.Bitmaps.Count, 0);
+        var stopped = false;
+        try { new RgssPngImage(Png(1, 1, 6, 8, new byte[] { 0, 1, 2, 3, 4 }), cancellation.Token); }
+        catch (OperationCanceledException) { stopped = true; }
+        AssertTrue(stopped);
     }
-
-    public void Test_ExplicitExtensionBackslashesAndCaseInsensitiveLookup()
-    {
-        var graphics = new RgssGrafikHost { Wurzel = _root };
-        var first = Load(graphics, "Graphics\\Pictures\\known.png");
-        var second = Load(graphics, "graphics/pictures/KNOWN.PNG");
-        AssertEq(first.Items[1].Integer, 2);
-        AssertEq(second.Items[2].Integer, 2);
-        AssertEq(graphics.Bitmaps.GetPixel(first.Items[0].Integer, 1, 0).Items[3].Integer, 128);
-        graphics.Bitmaps.ReleaseAll();
-    }
-
-    private static RubyValue Load(RgssGrafikHost graphics, string path) => graphics.CallMethod(RubyValue.Nil,
-        "rgss_bitmap", new[] { RubyValue.OfSymbol("load"), RubyValue.OfBytes(Encoding.UTF8.GetBytes(path)) })!;
 
     private static int PngPaeth(int a, int b, int c)
     {

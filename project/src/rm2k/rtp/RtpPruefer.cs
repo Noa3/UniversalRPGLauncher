@@ -100,6 +100,16 @@ public static class RtpPruefer
 
         var nennung = pNennung.Trim();
 
+        // The names games write in their Game.ini (RTP1=Standard, RTP=RPGVX, RTP=RPGVXAce)
+        // are not the keys of the archive table.
+        nennung = nennung.ToLowerInvariant() switch
+        {
+            "standard" => "rmxp",
+            "rpgvx" => "rmvx",
+            "rpgvxace" => "rmvxace",
+            _ => nennung,
+        };
+
         if (!RtpArchivFakten.Alle().TryGetValue(nennung, out var fakt))
         {
             return new Ergebnis
@@ -116,6 +126,12 @@ public static class RtpPruefer
         }
 
         var orte = RtpInstallations.OrteFuer(nennung);
+        // The launcher's own folder (user://rtp/<key>), where "Download and unpack" puts the RTP.
+        var eigene = Rm2kRtp.Root(nennung);
+        if (eigene != null)
+        {
+            return new Ergebnis { NenntRtp = true, Fehlt = false, Nennung = nennung, EngineId = nennung, GesuchteOrte = orte };
+        }
         foreach (var ort in orte)
         {
             if (Directory.Exists(ort))

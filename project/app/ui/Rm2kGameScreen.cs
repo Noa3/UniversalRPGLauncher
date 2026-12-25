@@ -80,12 +80,87 @@ public partial class Rm2kGameScreen : Control
     private Label _pauseTitle = null!;
     private OptionButton _languageChoice = null!;
     private CheckBox _integerScaleBox = null!;
+    private HSlider _volumeSlider = null!;
+
+    public void SetVolume(float pVolume) => _volumeSlider.SetValueNoSignal(pVolume);
 
     /// <summary>And the player asked to continue from a message.</summary>
     public event Action? ContinueRequested;
 
     /// <summary>And the player clicked one choice row, by index.</summary>
     public event Action<int>? ChoiceSelected;
+
+    /// <summary>A pointer event in game pixels: x, y, button down, and whether it only moved.</summary>
+    public event Action<int, int, bool, bool>? GamePointer;
+
+    /// <summary>A tap on a row of the engine's command window.</summary>
+    public event Action<int>? CommandTapped;
+
+    /// <summary>A right click.</summary>
+    public event Action? CancelTapped;
+
+    /// <summary>Which row of the command window is under a screen position, or -1.</summary>
+    public int CommandRowAt(Vector2 pLocal)
+    {
+        if (!_commandVisible || _commandRows.Count == 0 || _viewWidth <= 0) return -1;
+        var (dest, _) = ComputeGameView(Size, _viewWidth, _viewHeight, _integerScale);
+        if (dest.Size.X <= 0) return -1;
+        var m = dest.Size.X / _viewWidth;
+        var rect = new Rect2(dest.Position.X + _commandX * m, dest.Position.Y + _commandY * m, _commandWidth * m, _commandHeight * m);
+        if (!rect.HasPoint(pLocal)) return -1;
+        var row = _commandRowHeight * m;
+        if (row <= 0) return -1;
+        var visible = Math.Max(1, (int)(rect.Size.Y / row));
+        var first = _commandIndex >= visible ? _commandIndex - visible + 1 : 0;
+        var hit = first + (int)((pLocal.Y - rect.Position.Y) / row);
+        return hit >= 0 && hit < _commandRows.Count ? hit : -1;
+    }
+
+    /// <summary>A game pixel as a position on this control, the inverse of <see cref="ToGamePixel"/>.</summary>
+    public Vector2 FromGamePixel(int pX, int pY)
+    {
+        var (dest, _) = ComputeGameView(Size, _viewWidth, _viewHeight, _integerScale);
+        var m = _viewWidth > 0 ? dest.Size.X / _viewWidth : 1f;
+        return GlobalPosition + dest.Position + new Vector2(pX + 0.5f, pY + 0.5f) * m;
+    }
+
+    /// <summary>A screen position in the game's own pixels.</summary>
+    public Vector2I ToGamePixel(Vector2 pLocal)
+    {
+        var (dest, _) = ComputeGameView(Size, _viewWidth, _viewHeight, _integerScale);
+        if (dest.Size.X <= 0 || _viewWidth <= 0) return Vector2I.Zero;
+        var m = dest.Size.X / _viewWidth;
+        return new Vector2I((int)Math.Floor((pLocal.X - dest.Position.X) / m), (int)Math.Floor((pLocal.Y - dest.Position.Y) / m));
+    }
+
+    public override void _GuiInput(InputEvent pEvent)
+    {
+        switch (pEvent)
+        {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } b:
+            {
+                if (b.Pressed)
+                {
+                    var row = CommandRowAt(b.Position);
+                    if (row >= 0) { CommandTapped?.Invoke(row); AcceptEvent(); return; }
+                }
+                var g = ToGamePixel(b.Position);
+                GamePointer?.Invoke(g.X, g.Y, b.Pressed, false);
+                AcceptEvent();
+                break;
+            }
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }:
+                CancelTapped?.Invoke();
+                AcceptEvent();
+                break;
+            case InputEventMouseMotion mm:
+            {
+                var g = ToGamePixel(mm.Position);
+                GamePointer?.Invoke(g.X, g.Y, (mm.ButtonMask & MouseButtonMask.Left) != 0, true);
+                break;
+            }
+        }
+    }
 
     /// <summary>And the player submitted the input variable's value.</summary>
     public event Action<int>? InputSubmitted;
@@ -104,6 +179,9 @@ public partial class Rm2kGameScreen : Control
 
     /// <summary>And the player toggled integer scaling.</summary>
     public event Action<bool>? IntegerScaleRequested;
+
+    /// <summary>And the player moved the volume slider (0 to 1).</summary>
+    public event Action<float>? VolumeRequested;
 
     /// <summary>And whether the pause menu is open.</summary>
     public bool IsPauseOpen { get; private set; }
@@ -271,6 +349,17 @@ public partial class Rm2kGameScreen : Control
             QueueRedraw();
         };
         _pauseOptions.AddChild(_integerScaleBox);
+        var volumeRow = new HBoxContainer();
+        var volumeLabel = new Label { Text = Tr("OPTIONS_VOLUME"), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        volumeRow.AddChild(volumeLabel);
+        _volumeSlider = new HSlider
+        {
+            Name = "VolumeSlider", MinValue = 0, MaxValue = 1, Step = 0.05, Value = 1,
+            CustomMinimumSize = new Vector2(180, 32), SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        };
+        _volumeSlider.ValueChanged += pValue => VolumeRequested?.Invoke((float)pValue);
+        volumeRow.AddChild(_volumeSlider);
+        _pauseOptions.AddChild(volumeRow);
         AddPauseButton(_pauseOptions, Tr("PAUSE_BACK"), () => ShowPausePage(null));
 
         _pauseCheats = new VBoxContainer();

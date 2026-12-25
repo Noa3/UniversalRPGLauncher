@@ -47,6 +47,7 @@ namespace UniversalRPG.Tests.Core;
 /// <c>null</c> after a <c>jumpTo</c> crossed that indent.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("D:/Itch/sister/www")]
 public partial class TestMvEndLoop : TestBase
 {
     private const string Projekt = "D:/Itch/sister/www";

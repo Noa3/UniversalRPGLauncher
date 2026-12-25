@@ -1,3 +1,4 @@
+using UniversalRPG.Mz;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -50,6 +51,9 @@ public sealed class MzPluginHost
 
     /// <summary>How many statements the sandbox may run in one call.</summary>
     public const int StatementBudget = 50_000_000;
+
+    /// <summary>Deepest JavaScript call nesting a game script may reach.</summary>
+    public const int RecursionLimit = 500;
 
     private readonly Engine _engine;
 
@@ -104,6 +108,26 @@ public sealed class MzPluginHost
         }
         catch (Exception ausnahme)
         {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Runs one piece of script and returns what it answered, or the reason it threw.
+    /// </summary>
+    /// <param name="pJavaScript">The script.</param>
+    /// <param name="pError">The exception text, or an empty string.</param>
+    /// <returns>The completion value as text, or null when it threw.</returns>
+    public string? Run(string pJavaScript, out string pError)
+    {
+        try
+        {
+            pError = "";
+            return _engine.Evaluate(pJavaScript).ToString();
+        }
+        catch (Exception ausnahme)
+        {
+            pError = Kurz(ausnahme);
             return null;
         }
     }
@@ -219,7 +243,7 @@ public sealed class MzPluginHost
     /// </returns>
     public static IReadOnlyList<string> ActivePluginNames(string pGameDirectory)
     {
-        var pfad = Path.Combine(pGameDirectory, "js", "plugins.js");
+        var pfad = Path.Combine(ResolveRoot(pGameDirectory), "js", "plugins.js");
         if (!File.Exists(pfad))
         {
             return Array.Empty<string>();
@@ -284,14 +308,17 @@ public sealed class MzPluginHost
         var engine = new Engine(o => o
             .TimeoutInterval(TimeSpan.FromSeconds(TimeoutSeconds))
             .LimitMemory(MemoryLimitBytes)
-            .MaxStatements(StatementBudget));
+            .MaxStatements(StatementBudget)
+            // Without a depth limit a plugin that recurses without end overflows the
+            // native stack and takes the whole app down (reproduced on 2026-12-24).
+            .LimitRecursion(RecursionLimit));
 
         engine.Execute(Sandkasten);
 
-        var jsOrdner = Path.Combine(pGameDirectory, "js");
+        var jsOrdner = Path.Combine(ResolveRoot(pGameDirectory), "js");
         var geladen = new List<string>();
         var problem = "";
-        foreach (var name in EngineFileNames)
+        foreach (var name in EngineFileNamesFor(jsOrdner))
         {
             var pfad = Path.Combine(jsOrdner, name);
             if (!File.Exists(pfad))
@@ -313,7 +340,7 @@ public sealed class MzPluginHost
         if (problem.Length == 0 && geladen.Count == 0)
         {
             problem = "The project has none of the engine's own js/rmmz_*.js "
-                + "files, and a plugin patches an engine that is not there.";
+                + "or js/rpg_*.js files, and a plugin patches an engine that is not there.";
         }
 
         var ok = new List<string>();
@@ -322,6 +349,15 @@ public sealed class MzPluginHost
         {
             LadeDaten(engine, pGameDirectory);
             LadePlugins(engine, pGameDirectory, ok, fehler);
+            try
+            {
+                // The round loop of the script battle, defined after the plugins so it sees their patches.
+                engine.Execute(MzScriptBattle.Script);
+            }
+            catch (Exception ausnahme)
+            {
+                problem = "the battle bridge could not be defined: " + Kurz(ausnahme);
+            }
         }
 
         return new MzPluginHost(
@@ -348,14 +384,61 @@ public sealed class MzPluginHost
         "rmmz_windows.js",
     };
 
+    /// <summary>
+    /// MV keeps its whole web project in <c>www/</c> when it was deployed from
+    /// the editor, MZ keeps it beside the executable. Returns the folder that
+    /// holds <c>js/</c> and <c>data/</c>.
+    /// </summary>
+    public static string ResolveRoot(string pGameDirectory)
+    {
+        if (Directory.Exists(Path.Combine(pGameDirectory, "js")))
+        {
+            return pGameDirectory;
+        }
+
+        var www = Path.Combine(pGameDirectory, "www");
+        return Directory.Exists(Path.Combine(www, "js")) ? www : pGameDirectory;
+    }
+
+    /// <summary>MV's engine files, in load order (the same order as MZ's).</summary>
+    private static readonly string[] MvEngineFileNames =
+    {
+        "rpg_core.js",
+        "rpg_managers.js",
+        "rpg_objects.js",
+        "rpg_scenes.js",
+        "rpg_sprites.js",
+        "rpg_windows.js",
+    };
+
+    /// <summary>
+    /// The engine files of whichever generation the project is: MZ when
+    /// <c>rmmz_core.js</c> exists, MV when <c>rpg_core.js</c> does.
+    /// </summary>
+    private static string[] EngineFileNamesFor(string pJsFolder) =>
+        !File.Exists(Path.Combine(pJsFolder, "rmmz_core.js"))
+            && File.Exists(Path.Combine(pJsFolder, "rpg_core.js"))
+            ? MvEngineFileNames
+            : EngineFileNames;
+
     private static void LadeDaten(Engine pEngine, string pGameDirectory)
     {
+        pGameDirectory = ResolveRoot(pGameDirectory);
         var paare = new (string Global, string Datei)[]
         {
             ("$dataSystem", "System.json"),
             ("$dataMapInfos", "MapInfos.json"),
             ("$dataTilesets", "Tilesets.json"),
             ("$dataActors", "Actors.json"),
+            ("$dataClasses", "Classes.json"),
+            ("$dataSkills", "Skills.json"),
+            ("$dataItems", "Items.json"),
+            ("$dataWeapons", "Weapons.json"),
+            ("$dataArmors", "Armors.json"),
+            ("$dataEnemies", "Enemies.json"),
+            ("$dataTroops", "Troops.json"),
+            ("$dataStates", "States.json"),
+            ("$dataCommonEvents", "CommonEvents.json"),
         };
 
         foreach (var (global, datei) in paare)
@@ -382,6 +465,7 @@ public sealed class MzPluginHost
         Engine pEngine, string pGameDirectory,
         List<string> pOk, List<(string, string)> pFehler)
     {
+        pGameDirectory = ResolveRoot(pGameDirectory);
         var pluginsPfad = Path.Combine(pGameDirectory, "js", "plugins.js");
         if (!File.Exists(pluginsPfad))
         {
@@ -409,6 +493,7 @@ public sealed class MzPluginHost
             }
             try
             {
+                RegisterParameters(pEngine, name);
                 pEngine.Execute(File.ReadAllText(pfad));
                 pOk.Add(name);
             }
@@ -416,6 +501,34 @@ public sealed class MzPluginHost
             {
                 pFehler.Add((name, Kurz(ausnahme)));
             }
+        }
+    }
+
+    /// <summary>
+    /// The engine's own <c>PluginManager.setup</c> hands each plugin its
+    /// parameters before its script runs, and plugins read them at load time
+    /// (<c>PluginManager.parameters(name)</c>). The sandbox does not use
+    /// <c>setup</c>, because that loads scripts through the DOM, so the
+    /// parameters are registered here, one plugin at a time. Without this a
+    /// plugin read <c>undefined</c> for every parameter and failed.
+    /// </summary>
+    private static void RegisterParameters(Engine pEngine, string pName)
+    {
+        pEngine.SetValue("__urpgPluginName", pName);
+        try
+        {
+            pEngine.Execute(
+                "(function(n){ if (typeof PluginManager === 'undefined' "
+                + "|| typeof PluginManager.setParameters !== 'function' "
+                + "|| typeof $plugins === 'undefined') { return; } "
+                + "for (var i = 0; i < $plugins.length; i++) { "
+                + "if ($plugins[i] && $plugins[i].name === n) { "
+                + "PluginManager.setParameters(n, $plugins[i].parameters || {}); "
+                + "return; } } })(__urpgPluginName);");
+        }
+        catch (Exception)
+        {
+            // The plugin then runs without parameters and reports why it fails.
         }
     }
 
@@ -467,15 +580,16 @@ var document = {
     documentElement: { style: {} }
 };
 var window = { addEventListener: function () {}, removeEventListener: function () {},
-    document: document, navigator: { userAgent: 'UniversalRPG' }, location: { href: '' } };
+    document: document, navigator: { userAgent: 'UniversalRPG' }, location: { href: '', search: '' } };
 var navigator = { userAgent: 'UniversalRPG', platform: 'UniversalRPG' };
-var location = { href: '', protocol: 'file:' };
+var location = { href: '', search: '', protocol: 'file:' };
 var performance = { now: function () { return Date.now(); } };
 var requestAnimationFrame = function () { return 0; };
 var Image = function () { this.width = 0; this.height = 0;
     this.addEventListener = function () {}; this.removeEventListener = function () {}; };
 var XMLHttpRequest = function () {
     this.open = function () {}; this.send = function () {}; this.abort = function () {};
+    this.overrideMimeType = function () {}; this.setRequestHeader = function () {};
     this.addEventListener = function () {}; this.removeEventListener = function () {};
 };
 var URL = { createObjectURL: function () { return ''; }, revokeObjectURL: function () {} };

@@ -410,9 +410,9 @@ public partial class TestRm2kScreen : TestBase
 		var (mit, _, _) = Run(Tint(0, 0, 0, 100, 10, pWait: 1));
 		mit.ExecuteFrame();
 		AssertEq(
-			mit.CurrentCommandIndex, 0,
-			"**and a tint that asks to wait holds the page**, for as long as it"
-			+ $" runs; the index is {mit.CurrentCommandIndex}");
+			mit.CurrentCommandIndex, 1,
+			"**and the tint command is done**, its wait delays the next command"
+			+ $" (a held index re-ran the tint for ever); the index is {mit.CurrentCommandIndex}");
 		AssertEq(
 			mit.WaitFramesRemaining, 60,
 			"**and it waits for the same duration the tint runs** — ten tenths is"

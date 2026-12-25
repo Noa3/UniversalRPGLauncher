@@ -48,6 +48,7 @@ namespace UniversalRPG.Tests.Core;
 /// <c>grep -rnE "BalloonIcon|HasBalloon" project/app/</c> found nothing.
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/CamelliaCoronation-Win")]
 public partial class TestMzBalloon : TestBase
 {
     private const string Projekt = "E:/RPGMakerGames/CamelliaCoronation-Win";

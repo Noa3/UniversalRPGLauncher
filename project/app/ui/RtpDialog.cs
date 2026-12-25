@@ -51,6 +51,8 @@ public static class RtpDialog
 		/// <summary>Und der Benutzer will die Laufzeit.</summary>
 		Laden,
 
+		Importieren,
+
 		/// <summary>Und der Benutzer startet ohne.</summary>
 		Trotzdem,
 
@@ -61,31 +63,42 @@ public static class RtpDialog
 	public static async System.Threading.Tasks.Task<Antwort> Fragen(
 		Node pParent, GameLibrary.GameEntry pSpiel, RtpPruefer.Ergebnis pBedarf)
 	{
+		// Test hook for scripted runs: answer without showing the dialog.
+		var hook = System.Environment.GetEnvironmentVariable("URPG_RTP_ANSWER");
+		if (hook == "without") return Antwort.Trotzdem;
+		if (hook == "import") return Antwort.Importieren;
 		var gewaehlt = Antwort.Abbrechen;
 		var dialog = new ConfirmationDialog();
 		dialog.Title = Tr("RTP_DIALOG_TITLE");
 		dialog.DialogText = Text(pSpiel, pBedarf);
 		dialog.OkButtonText = Tr("RTP_DIALOG_DOWNLOAD");
+		// A download that cannot work on this device is not offered: the three Inno Setup RTPs need a tool that is not shipped.
+		var kannLaden = !RtpArchivFakten.Alle().TryGetValue(pBedarf.EngineId, out var fakt)
+			|| fakt.Form == RtpArchivForm.Zip
+			|| System.IO.File.Exists(InnoAufbereiter.StandardPfad());
+		if (!kannLaden) dialog.GetOkButton().Visible = false;
+		dialog.AddButton(Tr("RTP_DIALOG_IMPORT"), false, "import");
 		dialog.CancelButtonText = Tr("RTP_DIALOG_CANCEL");
 
 		// **Und "trotzdem starten"  ist  ein  eigener  Knopf,  und
 		// nicht  der  Abbruch.** --
 		// **Und ein Spiel kann RTP-unabhaengig  sein,  selbst  wenn
 		// seine  `Game.ini`  ein  RTP  nennt.**
-		var ohne = new Button();
-		ohne.Text = Tr("RTP_DIALOG_START_WITHOUT");
-		ohne.Pressed += () =>
+		dialog.AddButton(Tr("RTP_DIALOG_START_WITHOUT"), false, "without");
+		dialog.CustomAction += pAction =>
 		{
-			dialog.Hide();
+			if (pAction.ToString() == "import") { gewaehlt = Antwort.Importieren; dialog.Hide(); return; }
+			if (pAction.ToString() != "without") return;
 			gewaehlt = Antwort.Trotzdem;
+			dialog.Hide();
 		};
-		dialog.AddChild(ohne);
+		dialog.DialogAutowrap = true;
 
 		dialog.Confirmed += () => gewaehlt = Antwort.Laden;
 		dialog.Canceled += () => gewaehlt = Antwort.Abbrechen;
 
 		pParent.AddChild(dialog);
-		dialog.PopupCentered(new Vector2I(560, 260));
+		dialog.PopupCentered(new Vector2I(640, 300));
 
 		// **Und  gewartet  wird  wirklich,  bis  der  Benutzer
 		// entschieden  hat.** --
@@ -115,12 +128,27 @@ public static class RtpDialog
 			? $"{fakt.Bytes / 1024.0 / 1024.0:0.0} MB"
 			: "";
 
-		return Tr("RTP_DIALOG_BODY")
+		return Tr(KannLaden(pBedarf) ? "RTP_DIALOG_BODY" : "RTP_DIALOG_BODY_IMPORT")
 			.Replace("{game}", pSpiel.Title)
 			.Replace("{engine}", pSpiel.Detection.GetEngineName())
-			.Replace("{rtp}", pBedarf.Nennung)
+			.Replace("{rtp}", FriendlyName(pBedarf.Nennung))
 			.Replace("{size}", groesse);
 	}
+
+	private static bool KannLaden(RtpPruefer.Ergebnis pBedarf) =>
+		!RtpArchivFakten.Alle().TryGetValue(pBedarf.EngineId, out var fakt)
+		|| fakt.Form == RtpArchivForm.Zip
+		|| System.IO.File.Exists(InnoAufbereiter.StandardPfad());
+
+	private static string FriendlyName(string pKey) => pKey switch
+	{
+		"rm2k" => "RPG Maker 2000 RTP",
+		"rm2k3" => "RPG Maker 2003 RTP",
+		"rmxp" => "RPG Maker XP RTP (Standard)",
+		"rmvx" => "RPG Maker VX RTP",
+		"rmvxace" => "RPG Maker VX Ace RTP",
+		_ => pKey,
+	};
 
 	private static string Tr(string pKey) =>
 		TranslationServer.Translate(pKey);

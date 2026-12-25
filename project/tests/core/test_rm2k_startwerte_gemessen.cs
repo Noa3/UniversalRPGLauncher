@@ -24,6 +24,7 @@ namespace UniversalRPG.Tests.Core;
 /// else.</strong> -- <strong>And the start is in the map tree.</strong>
 /// </para>
 /// </remarks>
+[UniversalRPG.Tests.Framework.RequiresExternalPaths("E:/RPGMakerGames/Dragon Destiny/Map0001.lmu", "E:/RPGMakerGames/Dragon Destiny/RPG_RT.ini", "E:/RPGMakerGames/Dragon Destiny/RPG_RT.lmt")]
 public partial class TestRm2kStartwerteGemessen : TestBase
 {
     private const string Map1 =
