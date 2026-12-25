@@ -91,4 +91,13 @@ With the full official RPG Maker 2000 RTP (downloaded from the maker's own site,
 - Common events of the database were never read. Now they are: Call Common Event works, and automatic (trigger 3) and parallel (trigger 4) common events with their switch run in the scheduler.
 - A block-end command (code 10) inside a branch ended the whole event. It now only closes the block; at the top level it still ends the event.
 
-Still open for Dragon Destiny: after "Play the Regular Game" the game teleports to map 6 with the screen tinted black, and the intro there starts only when switch 4 is on. Nothing in the data we run turns it on, so the game stays black. With switch 4 forced on, the first map renders (desaturated, as the intro sets it). The reason is not found yet.
+## RPG Maker 2000: Dragon Destiny plays from the title (rc.11)
+
+The black screen after "Play the Regular Game" had four causes, all fixed in the core and none needing a forced switch:
+
+- An event that teleports the hero went on running only if it stayed on the old map. Like RPG_RT, it now carries on after the map change (that is what turned switch 4 on).
+- Move Event (11330) was not connected in the live runtime. Route commands with arguments (switch on/off, change graphic, sound) were read as separate commands; they now read their BER numbers.
+- A message window was opened again every frame while an event waited on it, so it never closed.
+- A parallel page waiting for a key could take the key away from an open message.
+
+Played with the full RTP: title, intro on map 6, the first rooms, walking, the field menu, save and load (position restored), and a battle (attack, win, back to the map). The battle was started by the test probe, not by a random encounter, because the start room has none. Sound and the longer story were not played.

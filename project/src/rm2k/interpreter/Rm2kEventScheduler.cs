@@ -46,7 +46,7 @@ public sealed class Rm2kEventScheduler
     {
         _commonEvents.Clear();
         _commonEvents.AddRange(pEvents);
-        foreach (var key in _active.Keys.Where(k => k < 0).ToList()) _active.Remove(key);
+        foreach (var key in _active.Keys.Where(k => k < 0 && k > -1_000_000).ToList()) _active.Remove(key);
     }
 
     public Rm2kEventScheduler(GameSimulationState pState, PresentationState? pPresentation = null)
@@ -99,7 +99,18 @@ public sealed class Rm2kEventScheduler
         {
             _state.AddDiagnostic($"RM2K event limit reached; input inspection stopped after {MaxEvents} entries.");
         }
+        EventInterpreter? carried = null;
+        if (_transferOwner is { } owner && _active.TryGetValue(owner, out var running) && running.IsRunning)
+        {
+            carried = running;
+        }
+        _transferOwner = null;
         _active.Clear();
+        if (carried != null)
+        {
+            // Keyed apart from the new map's own event ids (and from common events).
+            _active[-1_000_000 - carried.EventId] = carried;
+        }
         _autorunStarted.Clear();
         _parallelStarted.Clear();
     }
@@ -119,6 +130,9 @@ public sealed class Rm2kEventScheduler
     /// this scheduler, so the default resolver answers from its own event list.
     /// </summary>
     public Func<int, int, IReadOnlyList<Rm2kMap.EventCommand>?>? EventCommandResolver { get; set; }
+
+    /// <summary>Starts a Move Event route on a character (an event id, or 10001 for the hero).</summary>
+    public Func<int, int, IReadOnlyList<Rm2kMap.MoveCommand>, bool, bool, bool>? MoveRouteStarter { get; set; }
 
     /// <summary>Moves a map event; returns false when the id is unknown.</summary>
     public Func<int, int, int, int, bool>? EventLocationSetter { get; set; }
@@ -213,7 +227,7 @@ public sealed class Rm2kEventScheduler
             if (common.Commands.Count == 0) continue;
             if (common.Trigger == Parser.Rm2kCommonEvent.TriggerAutomatic && HasBlockingInterpreter) continue;
             _active[key] = new EventInterpreter(_state, key, common.Commands, _presentation,
-                ResolveCommands, ApplyEventLocation, DeactivateEvent)
+                ResolveCommands, ApplyEventLocation, DeactivateEvent, null, MoveRouteStarter)
             {
                 IsParallel = common.Trigger == Parser.Rm2kCommonEvent.TriggerParallel
             };
@@ -360,7 +374,7 @@ public sealed class Rm2kEventScheduler
         var eventData = _events.FirstOrDefault(pEvent => pEvent.Id == pEventId);
         var page = eventData == null ? null : Rm2kEventPageSelector.Select(eventData, _state, pTrigger);
         if (page == null) return false;
-        _active[pEventId] = new EventInterpreter(_state, pEventId, page.Commands, _presentation, ResolveCommands, ApplyEventLocation, DeactivateEvent);
+        _active[pEventId] = new EventInterpreter(_state, pEventId, page.Commands, _presentation, ResolveCommands, ApplyEventLocation, DeactivateEvent, null, MoveRouteStarter);
         return true;
     }
 
@@ -373,7 +387,7 @@ public sealed class Rm2kEventScheduler
             if (page == null) continue;
             if (!restartWhenFinished && pStarted.Contains(eventData.Id)) continue;
             _active[eventData.Id] = new EventInterpreter(_state, eventData.Id, page.Commands, _presentation,
-                ResolveCommands, ApplyEventLocation, DeactivateEvent)
+                ResolveCommands, ApplyEventLocation, DeactivateEvent, null, MoveRouteStarter)
             {
                 IsParallel = pTrigger == Rm2kEventTrigger.Parallel
             };
@@ -457,6 +471,8 @@ public sealed class Rm2kEventScheduler
     /// <summary>Key names pressed since the last frame; read by non-waiting Key Input Processing commands.</summary>
     public IReadOnlyList<string> RecentKeys { get; set; } = Array.Empty<string>();
 
+    private int? _transferOwner;
+
     private void ExecuteActive()
     {
         foreach (var entry in _active.ToArray())
@@ -465,6 +481,11 @@ public sealed class Rm2kEventScheduler
             if (!entry.Value.ExecuteFrame())
             {
                 _active.Remove(entry.Key);
+            }
+            else if (_state.IsTransferPending && _transferOwner == null)
+            {
+                // The event that teleports goes on running after the map change, as in RPG_RT.
+                _transferOwner = entry.Key;
             }
         }
     }

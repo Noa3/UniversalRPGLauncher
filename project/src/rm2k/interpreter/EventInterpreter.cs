@@ -1394,6 +1394,11 @@ public sealed class EventInterpreter
 
 			case ShowMessage:
 			case Comment:
+				if (_messageStartIndex >= 0 && _presentation != null && _presentation.MessageVisible)
+				{
+					// The line is already on screen: hold without opening it again every frame.
+					return true;
+				}
 				ExecuteMessageOrComment(cmd);
 				// **Und  jetzt  wird  gewartet** -- **und  das  war  der
 				//  Grund,  warum  eine  Seite  nach  einem  Dialog
@@ -7437,11 +7442,8 @@ public sealed class EventInterpreter
 			moveFreq = 6;
 	}
 		var skippable = pCmd.Parameters[3] != 0;
-		var route = new List<Rm2kMap.MoveCommand>();
-		for (var i = 4; i < pCmd.Parameters.Count; i++)
-		{
-			route.Add(new Rm2kMap.MoveCommand(pCmd.Parameters[i]));
-	}
+		if (eventId == 0 && _eventId > 0) eventId = _eventId;
+		var route = DecodeMoveRoute(pCmd.Parameters, 4);
 		var started = _moveRouteStarter(
 			eventId, moveFreq, route, repeat, skippable);
 		if (!started)
@@ -7456,6 +7458,64 @@ public sealed class EventInterpreter
 			$"[Event {_eventId}] Move event {eventId}: {route.Count} steps"
 			+ $" at frequency {moveFreq}, repeating is {repeat},"
 			+ $" skippable is {skippable}");
+	}
+
+	/// <summary>
+	/// Reads the route bytes of a Move Event command. Some route commands carry arguments
+	/// as BER numbers or a string in the bytes that follow: switch on/off (32/33), change
+	/// graphic (34) and play sound effect (35).
+	/// </summary>
+	public static List<Rm2kMap.MoveCommand> DecodeMoveRoute(IReadOnlyList<int> pBytes, int pStart)
+	{
+		var route = new List<Rm2kMap.MoveCommand>();
+		var i = pStart;
+		int Ber()
+		{
+			var value = 0;
+			while (i < pBytes.Count)
+			{
+				var b = pBytes[i++] & 0xFF;
+				value = (value << 7) | (b & 0x7F);
+				if ((b & 0x80) == 0) break;
+			}
+			return value;
+		}
+		string Text()
+		{
+			var length = Ber();
+			var chars = new System.Text.StringBuilder();
+			for (var k = 0; k < length && i < pBytes.Count; k++) chars.Append((char)(pBytes[i++] & 0xFF));
+			return chars.ToString();
+		}
+		while (i < pStart + (pBytes.Count - pStart))
+		{
+			var id = pBytes[i++];
+			switch (id)
+			{
+				case 32:
+				case 33:
+					route.Add(new Rm2kMap.MoveCommand(id, "", Ber()));
+					break;
+				case 34:
+				{
+					var name = Text();
+					route.Add(new Rm2kMap.MoveCommand(id, name, Ber()));
+					break;
+				}
+				case 35:
+				{
+					var name = Text();
+					var volume = Ber();
+					var tempo = Ber();
+					route.Add(new Rm2kMap.MoveCommand(id, name, volume, tempo, Ber()));
+					break;
+				}
+				default:
+					route.Add(new Rm2kMap.MoveCommand(id));
+					break;
+			}
+		}
+		return route;
 	}
 
 	private void ExecuteTintScreen(Rm2kMap.EventCommand pCmd)

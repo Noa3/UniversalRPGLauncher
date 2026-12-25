@@ -88,6 +88,47 @@ public partial class EngineFlowProbe : Node
                     while (rt!.Simulation.Switches.Count < id) rt.Simulation.Switches.Add(false);
                     rt.Simulation.Switches[id - 1] = true;
                 }
+                else if (s == "rm2kdump")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
+                    var parser = new UniversalRPG.Rm2k.Parser.Rm2kParser();
+                    var r = parser.ParseMap(System.IO.Path.Combine(rt!.GameDirectory, "Map0350.lmu"));
+                    foreach (var evv in (Godot.Collections.Array<Godot.Collections.Dictionary>)r.Data!["events"])
+                    {
+                        if (evv["id"].AsInt32() != 1) continue;
+                        foreach (var pgv in (Godot.Collections.Array<Godot.Collections.Dictionary>)evv["pages"])
+                        {
+                            GD.Print($"RM2K DUMP page trig={pgv["trigger"]}");
+                            var n = 0;
+                            foreach (var cv in (Godot.Collections.Array<Godot.Collections.Dictionary>)pgv["commands"])
+                                GD.Print($"RM2K DUMP {n++} code={cv["code"]} i={cv["indent"]} p=[{string.Join(",", (Godot.Collections.Array<long>)cv["parameters"])}] '{cv["text"]}'");
+                        }
+                    }
+                }
+                else if (s == "rm2kscan")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = l.GetType().GetProperty("ActiveRuntime")!.GetValue(l) as UniversalRPG.Plugins.Rm2kEngineRuntime;
+                    var parser = new UniversalRPG.Rm2k.Parser.Rm2kParser();
+                    var root = rt!.GameDirectory;
+                    foreach (var f in System.IO.Directory.GetFiles(root, "Map*.lmu").OrderBy(x => x))
+                    {
+                        var r = parser.ParseMap(f);
+                        if (!r.Success) { GD.Print("RM2K SCAN fail " + f); continue; }
+                        foreach (var evv in (Godot.Collections.Array<Godot.Collections.Dictionary>)r.Data!["events"])
+                            foreach (var pgv in (Godot.Collections.Array<Godot.Collections.Dictionary>)evv["pages"])
+                                foreach (var cv in (Godot.Collections.Array<Godot.Collections.Dictionary>)pgv["commands"])
+                                {
+                                    var code = cv["code"].AsInt32();
+                                    if (code != 10210) continue;
+                                    var ps = (Godot.Collections.Array<long>)cv["parameters"];
+                                    if (ps.Count < 4) continue;
+                                    var hit = ps[0] == 0 ? ps[1] == 4 : ps[0] == 1 ? (ps[1] <= 4 && ps[2] >= 4) : ps[0] == 2;
+                                    if (hit) GD.Print($"RM2K SCAN {System.IO.Path.GetFileName(f)} ev{evv["id"]} p=[{string.Join(",", ps)}]");
+                                }
+                    }
+                }
                 else if (s == "rm2kcommon")
                 {
                     var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
@@ -194,6 +235,24 @@ public partial class EngineFlowProbe : Node
                     else if (s == "mzload") GD.Print("MZ LOAD: " + rt.Laden(1) + " problem='" + rt.SaveProblem + "' map=" + rt.CurrentMapId);
                     else { rt.OpenMenu(); GD.Print("MZ MENU: " + string.Join(",", rt.MenuCommands) + " visible=" + rt.MenuVisible); }
                     await Frames(10);
+                }
+                else if (s == "rm2kbattle")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = (UniversalRPG.Plugins.Rm2kEngineRuntime)l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)!;
+                    var sim = rt.Simulation; string err = "";
+                    for (int tid = 1; tid < 80; tid++)
+                    {
+                        if (UniversalRPG.Rm2k.Simulation.Rm2kBegegnungAufbauen.Versuche(sim.DatabaseData, tid, out var beg, out err))
+                        { sim.ActiveTroopId = tid; sim.TroopMembers.Clear(); foreach (var g in beg) sim.TroopMembers.Add(g); sim.IsBattleActive = true; sim.BattleTurn = 0; sim.BattlePhase = 1; GD.Print("RM2K BATTLE troop " + tid); break; }
+                    }
+                }
+                else if (s == "rm2ksave" || s == "rm2kload")
+                {
+                    var l = typeof(Main).GetField("_launcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_main)!;
+                    var rt = (UniversalRPG.Plugins.Rm2kEngineRuntime)l.GetType().GetProperty("ActiveRuntime")!.GetValue(l)!;
+                    string e; bool ok = s == "rm2ksave" ? rt.TrySaveSlot("1", out e) : rt.TryLoadSlot("1", out e);
+                    GD.Print("RM2K " + s + " ok=" + ok + " " + e);
                 }
                 else if (s == "rm2kko")
                 {

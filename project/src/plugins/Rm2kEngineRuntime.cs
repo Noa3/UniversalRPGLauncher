@@ -347,6 +347,7 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
                 // from the player's position and the pan together.
                 Simulation.UpdatePan();
                 _eventScheduler.RecentKeys = _recentKeys.ToArray();
+                UpdatePlayerRoute();
                 _eventScheduler.ExecuteFrame();
                 _recentKeys.Clear();
                 var pf = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -465,7 +466,8 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
             if (names.Length > 0 && _eventScheduler.PressKeys(names))
             {
                 _isRenderDirty = true;
-                return true;
+                // A parallel page that waits for a key does not take it away from an open message.
+                if (!Presentation.MessageVisible) return true;
             }
         }
         return _playerTurn.Apply(pAction);
@@ -980,6 +982,8 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
                 // loop but only one here: this method reads one command per
                 // update, so a route that never steps still advances one
                 // command per update.
+                if (command.CommandId == Rm2kMoveRoute.SwitchOn) SetRouteSwitch(command.ParameterA, true);
+                else if (command.CommandId == Rm2kMoveRoute.SwitchOff) SetRouteSwitch(command.ParameterA, false);
                 ApplyEventRouteFacingCommand(mapEvent, route, command.CommandId);
                 route.Advance();
             }
@@ -2479,6 +2483,8 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
     /// </remarks>
     public void DrueckeFort()
     {
+        // Parallel pages share the wait field; an open message always wins the key.
+        if (Presentation.MessageVisible) Simulation.WaitingFor = GameSimulationState.WaitReason.MessageOpen;
         switch (Simulation.WaitingFor)
         {
             case GameSimulationState.WaitReason.MessageOpen:
@@ -3897,6 +3903,7 @@ public sealed partial class Rm2kEngineRuntime : IEngineRuntime, IRuntimeSaveTool
             }
         }
         _eventScheduler.SetEvents(events);
+        _eventScheduler.MoveRouteStarter = StartMoveRoute;
         if (System.Environment.GetEnvironmentVariable("URPG_RM2K_NOCOMMON") != "1") _eventScheduler.SetCommonEvents(ReadCommonEvents());
         _mapEvents = events;
     }
